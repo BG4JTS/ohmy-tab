@@ -33,8 +33,22 @@ export default defineConfig({
     plugins: [tailwindcss(), pureMaterialColorUtilities()],
     build: {
       target: 'esnext',
-      rollupOptions: {
-        output: {
+    },
+  }),
+  hooks: {
+    'vite:build:extendConfig': (_entrypoints, viteConfig) => {
+      // Only apply vendor chunk splitting to multi-page HTML builds (e.g. newtab),
+      // never to IIFE library builds (dev-reload background or content scripts)
+      // where Vite 8 / Rolldown disables codeSplitting.
+      if (viteConfig.build?.lib) {
+        return;
+      }
+      viteConfig.build ??= {};
+      viteConfig.build.rollupOptions ??= {};
+      const existingOutput = viteConfig.build.rollupOptions.output;
+      if (!Array.isArray(existingOutput)) {
+        viteConfig.build.rollupOptions.output = {
+          ...existingOutput,
           manualChunks(id) {
             if (id.includes('material-color-utilities')) {
               return 'm3-color-engine';
@@ -47,8 +61,8 @@ export default defineConfig({
             }
             return undefined;
           },
-        },
-      },
+        };
+      }
     },
-  }),
+  },
 });
