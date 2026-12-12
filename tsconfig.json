@@ -1,0 +1,17 @@
+{
+  "extends": "./.wxt/tsconfig.json",
+  "compilerOptions": {
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "jsx": "react-jsx",
+    "types": ["vitest/globals", "@testing-library/jest-dom"]
+  },
+  "include": [
+    ".wxt/wxt.d.ts",
+    "src/**/*",
+    "tests/**/*",
+    "wxt.config.ts",
+    "vitest.config.ts"
+  ]
+}

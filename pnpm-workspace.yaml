@@ -1,0 +1,5 @@
+nodeLinker: hoisted
+symlink: false
+onlyBuiltDependencies:
+  - esbuild
+  - lefthook

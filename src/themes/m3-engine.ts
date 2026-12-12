@@ -1,0 +1,113 @@
+import {
+  argbFromHex,
+  blueFromArgb,
+  type DynamicScheme,
+  greenFromArgb,
+  Hct,
+  hexFromArgb,
+  MaterialDynamicColors,
+  redFromArgb,
+  SchemeExpressive,
+  SchemeMonochrome,
+  SchemeTonalSpot,
+  SchemeVibrant,
+} from '@material/material-color-utilities';
+import type { M3Variant, ResolvedColorMode, ThemeTokens } from './types';
+
+export const DEFAULT_SEED_COLOR = '#2f6f5e';
+
+const HEX_COLOR_RE = /^#([0-9a-fA-F]{6})$/;
+const mdc = new MaterialDynamicColors();
+
+export function normalizeSeedHex(hex: string): string {
+  const trimmed = hex.trim();
+  if (HEX_COLOR_RE.test(trimmed)) {
+    return trimmed.toLowerCase();
+  }
+  return DEFAULT_SEED_COLOR;
+}
+
+function createM3Scheme(
+  sourceHct: Hct,
+  isDark: boolean,
+  variant: M3Variant,
+): DynamicScheme {
+  switch (variant) {
+    case 'vibrant':
+      return new SchemeVibrant(sourceHct, isDark, 0.0);
+    case 'expressive':
+      return new SchemeExpressive(sourceHct, isDark, 0.0);
+    case 'monochrome':
+      return new SchemeMonochrome(sourceHct, isDark, 0.0);
+    default:
+      return new SchemeTonalSpot(sourceHct, isDark, 0.0);
+  }
+}
+
+function argbToRgba(argb: number, alpha: number): string {
+  const r = redFromArgb(argb);
+  const g = greenFromArgb(argb);
+  const b = blueFromArgb(argb);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
+/**
+ * Generates authentic Google Material Design 3 (Material You) design tokens
+ * using HCT perceptually uniform color space and Tonal Surface Elevation.
+ */
+export function buildMaterialYouM3Tokens(
+  seedColor: string,
+  resolvedMode: ResolvedColorMode,
+  variant: M3Variant = 'tonal-spot',
+): ThemeTokens {
+  const safeHex = normalizeSeedHex(seedColor);
+  const sourceArgb = argbFromHex(safeHex);
+  const sourceHct = Hct.fromInt(sourceArgb);
+  const isDark = resolvedMode === 'dark';
+  const scheme = createM3Scheme(sourceHct, isDark, variant);
+
+  const surfaceArgb = mdc.surface().getArgb(scheme);
+  const onSurfaceArgb = mdc.onSurface().getArgb(scheme);
+  const primaryArgb = mdc.primary().getArgb(scheme);
+  const tertiaryContainerArgb = mdc.tertiaryContainer().getArgb(scheme);
+
+  return {
+    '--omt-bg': hexFromArgb(surfaceArgb),
+    '--omt-bg-accent': `radial-gradient(circle at 82% 8%, ${argbToRgba(primaryArgb, isDark ? 0.1 : 0.07)}, transparent 46%), radial-gradient(circle at 12% 88%, ${argbToRgba(tertiaryContainerArgb, isDark ? 0.12 : 0.18)}, transparent 50%)`,
+    '--omt-surface-lowest': hexFromArgb(mdc.surfaceContainerLowest().getArgb(scheme)),
+    '--omt-surface-low': hexFromArgb(mdc.surfaceContainerLow().getArgb(scheme)),
+    '--omt-surface': hexFromArgb(mdc.surfaceContainer().getArgb(scheme)),
+    '--omt-surface-high': hexFromArgb(mdc.surfaceContainerHigh().getArgb(scheme)),
+    '--omt-surface-highest': hexFromArgb(mdc.surfaceContainerHighest().getArgb(scheme)),
+    '--omt-on-bg': hexFromArgb(mdc.onBackground().getArgb(scheme)),
+    '--omt-on-surface': hexFromArgb(onSurfaceArgb),
+    '--omt-on-surface-variant': hexFromArgb(mdc.onSurfaceVariant().getArgb(scheme)),
+    '--omt-primary': hexFromArgb(primaryArgb),
+    '--omt-on-primary': hexFromArgb(mdc.onPrimary().getArgb(scheme)),
+    '--omt-primary-container': hexFromArgb(mdc.primaryContainer().getArgb(scheme)),
+    '--omt-on-primary-container': hexFromArgb(mdc.onPrimaryContainer().getArgb(scheme)),
+    '--omt-secondary-container': hexFromArgb(mdc.secondaryContainer().getArgb(scheme)),
+    '--omt-on-secondary-container': hexFromArgb(
+      mdc.onSecondaryContainer().getArgb(scheme),
+    ),
+    '--omt-tertiary-container': hexFromArgb(tertiaryContainerArgb),
+    '--omt-on-tertiary-container': hexFromArgb(
+      mdc.onTertiaryContainer().getArgb(scheme),
+    ),
+    '--omt-outline': hexFromArgb(mdc.outline().getArgb(scheme)),
+    '--omt-outline-variant': argbToRgba(
+      mdc.outlineVariant().getArgb(scheme),
+      isDark ? 0.45 : 0.55,
+    ),
+    '--omt-state-hover': argbToRgba(onSurfaceArgb, 0.08),
+    '--omt-state-press': argbToRgba(onSurfaceArgb, 0.12),
+    '--omt-radius-card': '28px',
+    '--omt-radius-control': '16px',
+    '--omt-radius-pill': '9999px',
+    '--omt-surface-blur': '0px',
+    '--omt-card-border-width': '0px',
+    '--omt-shadow-card': 'none',
+    '--omt-ease': 'cubic-bezier(0.05, 0.7, 0.1, 1)',
+    '--omt-duration': '320ms',
+  };
+}

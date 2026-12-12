@@ -1,0 +1,53 @@
+name: Quality Gate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    name: Lint, Typecheck, Test, MV3 Build & Budget Gate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Gate 1 - Biome Format & Lint
+        run: pnpm check
+
+      - name: Gate 2 - TypeScript Strict Check
+        run: pnpm typecheck
+
+      - name: Gate 3 - Vitest Unit & Component Tests
+        run: pnpm test:run
+
+      - name: Gate 4 - Build Chrome & MS Edge MV3 Targets
+        run: |
+          pnpm build
+          pnpm build:edge
+
+      - name: Gate 5 - Bundle Size & Zero-Sensitive-Permission Audit
+        run: pnpm audit:budget
+
+      - name: Upload Chromium MV3 Extension Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ohmytab-chromium-mv3
+          path: .output/chrome-mv3

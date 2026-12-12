@@ -1,0 +1,56 @@
+{
+  "name": "ohmy-tab",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Ultra-lightweight, open-source New Tab extension for Chrome & MS Edge featuring Multi-Paradigm Themes & Google Material Design 3.",
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "dev": "wxt",
+    "dev:edge": "wxt -b edge",
+    "build": "wxt build",
+    "build:edge": "wxt build -b edge",
+    "zip": "wxt zip",
+    "zip:edge": "wxt zip -b edge",
+    "check": "biome check .",
+    "lint": "biome lint .",
+    "format": "biome format --write .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest",
+    "test:run": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "audit:budget": "node scripts/quality-gate.mjs",
+    "gate": "pnpm check && pnpm typecheck && pnpm test:run && pnpm build && pnpm audit:budget",
+    "validate:commit": "node scripts/validate-commit-msg.mjs",
+    "postinstall": "wxt prepare"
+  },
+  "dependencies": {
+    "@material/material-color-utilities": "^0.4.0",
+    "@phosphor-icons/react": "^2.1.10",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "valibot": "^1.6.0",
+    "zustand": "^5.1.0"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.10",
+    "@tailwindcss/vite": "^4.3.5",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.15",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "@wxt-dev/module-react": "^1.2.2",
+    "jsdom": "^31.2.0",
+    "lefthook": "^2.3.2",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2",
+    "wxt": "^0.21.5"
+  }
+}

@@ -1,0 +1,135 @@
+@import "tailwindcss";
+
+:root {
+  /* Fallback baseline tokens (Zen Bento Dark) prior to L1 boot script */
+  --omt-bg: #0f1214;
+  --omt-bg-accent: radial-gradient(
+    circle at 18% 12%,
+    rgba(47, 111, 94, 0.14),
+    transparent 52%
+  );
+  --omt-surface-lowest: #0a0c0e;
+  --omt-surface-low: rgba(22, 27, 31, 0.78);
+  --omt-surface: rgba(28, 34, 39, 0.86);
+  --omt-surface-high: rgba(35, 42, 48, 0.92);
+  --omt-surface-highest: #2b343c;
+  --omt-on-bg: #f1f5f4;
+  --omt-on-surface: #e6ecea;
+  --omt-on-surface-variant: #94a39e;
+  --omt-primary: #3b8f77;
+  --omt-on-primary: #062119;
+  --omt-primary-container: rgba(59, 143, 119, 0.18);
+  --omt-on-primary-container: #9ee5cf;
+  --omt-secondary-container: rgba(148, 163, 158, 0.14);
+  --omt-on-secondary-container: #d0dbd7;
+  --omt-tertiary-container: rgba(96, 140, 168, 0.18);
+  --omt-on-tertiary-container: #c2e2f5;
+  --omt-outline: #4d5d58;
+  --omt-outline-variant: rgba(255, 255, 255, 0.08);
+  --omt-state-hover: rgba(255, 255, 255, 0.05);
+  --omt-state-press: rgba(255, 255, 255, 0.09);
+  --omt-radius-card: 16px;
+  --omt-radius-control: 10px;
+  --omt-radius-pill: 12px;
+  --omt-surface-blur: 14px;
+  --omt-card-border-width: 1px;
+  --omt-shadow-card: 0 10px 30px -14px rgba(0, 0, 0, 0.45);
+  --omt-ease: cubic-bezier(0.2, 0, 0, 1);
+  --omt-duration: 180ms;
+
+  font-family:
+    "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont, system-ui,
+    sans-serif;
+  color-scheme: dark;
+}
+
+:root[data-mode="light"] {
+  color-scheme: light;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  min-height: 100dvh;
+  background-color: var(--omt-bg);
+  color: var(--omt-on-surface);
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  background-image: var(--omt-bg-accent);
+  background-attachment: fixed;
+  transition:
+    background-color var(--omt-duration) var(--omt-ease),
+    color var(--omt-duration) var(--omt-ease);
+}
+
+.omt-card {
+  background-color: var(--omt-surface-low);
+  color: var(--omt-on-surface);
+  border-radius: var(--omt-radius-card);
+  border: var(--omt-card-border-width) solid var(--omt-outline-variant);
+  box-shadow: var(--omt-shadow-card);
+  backdrop-filter: blur(var(--omt-surface-blur));
+  transition:
+    background-color var(--omt-duration) var(--omt-ease),
+    border-radius var(--omt-duration) var(--omt-ease),
+    border-color var(--omt-duration) var(--omt-ease),
+    transform var(--omt-duration) var(--omt-ease);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .omt-card {
+    backdrop-filter: none;
+    background-color: var(--omt-surface);
+  }
+}
+
+.omt-omnibar {
+  background-color: var(--omt-surface-high);
+  border-radius: var(--omt-radius-pill);
+  border: 1px solid var(--omt-outline-variant);
+  backdrop-filter: blur(var(--omt-surface-blur));
+  transition:
+    background-color var(--omt-duration) var(--omt-ease),
+    border-radius var(--omt-duration) var(--omt-ease),
+    border-color var(--omt-duration) var(--omt-ease),
+    box-shadow var(--omt-duration) var(--omt-ease);
+}
+
+.omt-omnibar:focus-within {
+  border-color: var(--omt-primary);
+  box-shadow: 0 0 0 3px var(--omt-primary-container);
+}
+
+.omt-interactive {
+  transition:
+    background-color var(--omt-duration) var(--omt-ease),
+    border-radius var(--omt-duration) var(--omt-ease),
+    transform 120ms var(--omt-ease);
+}
+
+.omt-interactive:hover {
+  background-color: var(--omt-state-hover);
+}
+
+.omt-interactive:active {
+  background-color: var(--omt-state-press);
+  transform: scale(0.98);
+}
+
+/* Material Design 3 Expressive Shape Morphing on active press */
+:root[data-paradigm="material-you-m3"] .omt-m3-morph:active {
+  border-radius: 16px;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}

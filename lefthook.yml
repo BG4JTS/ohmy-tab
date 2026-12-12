@@ -1,0 +1,17 @@
+pre-commit:
+  parallel: true
+  commands:
+    biome:
+      run: pnpm check
+    typecheck:
+      run: pnpm typecheck
+
+commit-msg:
+  commands:
+    conventional-commit:
+      run: node scripts/validate-commit-msg.mjs {1}
+
+pre-push:
+  commands:
+    unit-tests:
+      run: pnpm test:run
