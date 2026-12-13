@@ -17,9 +17,9 @@
 
 ## 2. Performance & React Optimization Guardrails
 
-1. **Zero-FOUC Cold Start (`src/entrypoints/newtab/boot.ts`)**:
-   - Every theme change MUST synchronously update the L1 snapshot in `localStorage` (`omt:l1:theme-snapshot`).
-   - `boot.ts` runs synchronously before React mounts so frame 1 (`< 16ms`) already has accurate `--omt-*` CSS variables and `data-paradigm` / `data-mode` attributes on `<html>`.
+1. **Zero-FOUC Cold Start (`public/boot.js`)**:
+   - Every theme change MUST synchronously update the L1 snapshot in `localStorage` (`omt:l1:theme-snapshot`) (or asynchronously on first lazy M3 activation).
+   - `public/boot.js` runs synchronously via classic `<script src="/boot.js">` in `<head>` before CSS/React mounts so frame 1 (`< 16ms`) already has accurate `--omt-*` CSS variables and `data-paradigm` / `data-mode` attributes on `<html>`.
 2. **Atomic Zustand Subscriptions**:
    - NEVER call `useSettingsStore()` without a selector. Always subscribe to narrow slices: `useSettingsStore((s) => s.theme.paradigm)`.
 3. **High-Frequency State Leaf Isolation**:

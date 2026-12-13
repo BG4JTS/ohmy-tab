@@ -13,7 +13,8 @@ When designing, refactoring, or reviewing any module in **OhMyTab**, strictly en
 ## 1. Cold-Start Budget (< 16ms Frame-1 Paint)
 
 - Never block initial render on `browser.storage.local.get()`, network requests, or `IndexedDB` reads.
-- `src/entrypoints/newtab/boot.ts` must remain dependency-free (`< 1.5KB` minified) and synchronously apply the serialized CSS token map from `localStorage.getItem('omt:l1:theme-snapshot')`.
+- `public/boot.js` must remain a dependency-free classic script (`<= 1.5KB` raw, loaded synchronously via `<script src="/boot.js">` in `<head>`) that applies the serialized CSS token map from `localStorage.getItem('omt:l1:theme-snapshot')` before CSS/React mount.
+- Keep `@material/material-color-utilities` (`m3-color-engine`) lazily loaded on M3 activation (never eagerly `modulepreload`ed in `newtab.html`), and keep `valibot` Dotfiles parsing out of the cold-start `newtab` chunk.
 - Whenever user settings mutate theme properties (`paradigm`, `mode`, `seedColor`, `m3Variant`, `customCss`), immediately recompute tokens, apply to `document.documentElement`, and update the L1 snapshot.
 
 ## 2. React 19 + Zustand Memory & Render Discipline

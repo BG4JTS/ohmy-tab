@@ -1,9 +1,10 @@
-import { buildMaterialYouM3Tokens } from './m3-engine';
-import { buildZenBentoTokens } from './presets';
+import { buildTerminalMonoTokens, buildZenBentoTokens } from './presets';
 import {
   type ColorMode,
+  type FontFamilyPreference,
   L1_SNAPSHOT_STORAGE_KEY,
   type L1ThemeSnapshot,
+  type M3Variant,
   type ResolvedColorMode,
   THEME_CSS_VARS,
   type ThemeConfig,
@@ -11,6 +12,35 @@ import {
 } from './types';
 
 const CUSTOM_CSS_STYLE_ID = 'omt-custom-css';
+
+type M3TokenBuilder = (
+  seedColor: string,
+  resolvedMode: ResolvedColorMode,
+  variant?: M3Variant,
+  fontFamily?: FontFamilyPreference,
+) => ThemeTokens;
+
+let cachedM3Builder: M3TokenBuilder | null = null;
+let m3LoaderPromise: Promise<M3TokenBuilder> | null = null;
+let applySequence = 0;
+
+/**
+ * Lazily loads Google's @material/material-color-utilities HCT engine only when
+ * Material Design 3 is activated, keeping the default zen-bento cold-start free
+ * of the 21 KB gzipped color-science bundle.
+ */
+export function ensureM3Engine(): Promise<M3TokenBuilder> {
+  if (cachedM3Builder) {
+    return Promise.resolve(cachedM3Builder);
+  }
+  if (!m3LoaderPromise) {
+    m3LoaderPromise = import('./m3-engine').then((mod) => {
+      cachedM3Builder = mod.buildMaterialYouM3Tokens;
+      return cachedM3Builder;
+    });
+  }
+  return m3LoaderPromise;
+}
 
 export function resolveColorMode(
   mode: ColorMode,
@@ -32,10 +62,14 @@ export function buildThemeTokens(
   config: ThemeConfig,
   resolvedMode: ResolvedColorMode,
 ): ThemeTokens {
-  if (config.paradigm === 'material-you-m3') {
-    return buildMaterialYouM3Tokens(config.seedColor, resolvedMode, config.m3Variant);
+  const font = config.fontFamily ?? 'sans';
+  if (config.paradigm === 'material-you-m3' && cachedM3Builder) {
+    return cachedM3Builder(config.seedColor, resolvedMode, config.m3Variant, font);
   }
-  return buildZenBentoTokens(config.seedColor, resolvedMode);
+  if (config.paradigm === 'terminal-mono') {
+    return buildTerminalMonoTokens(config.seedColor, resolvedMode, font);
+  }
+  return buildZenBentoTokens(config.seedColor, resolvedMode, font);
 }
 
 /**
@@ -101,14 +135,55 @@ export function persistL1Snapshot(snapshot: L1ThemeSnapshot): void {
   }
 }
 
-export function applyAndPersistTheme(
-  config: ThemeConfig,
-  doc?: Document,
-): L1ThemeSnapshot {
+function commitSnapshot(config: ThemeConfig, doc?: Document): L1ThemeSnapshot {
   const snapshot = buildL1Snapshot(config);
   if (typeof document !== 'undefined' || doc) {
     applySnapshotToDocument(snapshot, doc ?? document);
   }
   persistL1Snapshot(snapshot);
   return snapshot;
+}
+
+/**
+ * Applies theme tokens synchronously for Zen Bento & Terminal Mono (and for M3
+ * once the HCT engine is loaded). On the very first M3 activation, marks the
+ * document paradigm immediately and resolves the lazy HCT chunk asynchronously
+ * with sequence protection against rapid updates.
+ */
+export function applyAndPersistTheme(
+  config: ThemeConfig,
+  doc?: Document,
+): L1ThemeSnapshot | null {
+  const seq = ++applySequence;
+
+  if (config.paradigm !== 'material-you-m3' || cachedM3Builder) {
+    return commitSnapshot(config, doc);
+  }
+
+  const targetDoc = doc ?? (typeof document !== 'undefined' ? document : undefined);
+  if (targetDoc) {
+    targetDoc.documentElement.dataset.paradigm = 'material-you-m3';
+    targetDoc.documentElement.dataset.mode = resolveColorMode(config.mode);
+  }
+
+  void ensureM3Engine().then(() => {
+    if (seq !== applySequence) return;
+    commitSnapshot(config, targetDoc);
+  });
+
+  return null;
+}
+
+export async function applyAndPersistThemeAsync(
+  config: ThemeConfig,
+  doc?: Document,
+): Promise<L1ThemeSnapshot> {
+  const seq = ++applySequence;
+  if (config.paradigm === 'material-you-m3' && !cachedM3Builder) {
+    await ensureM3Engine();
+  }
+  if (seq !== applySequence) {
+    return buildL1Snapshot(config);
+  }
+  return commitSnapshot(config, doc);
 }

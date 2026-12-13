@@ -1,0 +1,55 @@
+import { type ComponentType, lazy } from 'react';
+import type { MessageKey } from '@/i18n/messages';
+import type { WidgetId } from '@/schemas/dotfiles';
+
+const LazyQuickLinksWidget = lazy(() => import('./quick-links/QuickLinksWidget'));
+const LazyScratchpadWidget = lazy(() => import('./scratchpad/ScratchpadWidget'));
+const LazyTodoWidget = lazy(() => import('./todo/TodoWidget'));
+const LazyPomodoroWidget = lazy(() => import('./pomodoro/PomodoroWidget'));
+const LazyCountdownWidget = lazy(() => import('./countdown/CountdownWidget'));
+const LazyWeatherWidget = lazy(() => import('./weather/WeatherWidget'));
+const LazyBookmarksWidget = lazy(() => import('./bookmarks/BookmarksWidget'));
+
+export interface WidgetRegistryEntry {
+  id: WidgetId;
+  titleKey: MessageKey;
+  component: ComponentType;
+}
+
+export const WIDGET_REGISTRY: Record<WidgetId, WidgetRegistryEntry> = {
+  'quick-links': {
+    id: 'quick-links',
+    titleKey: 'quickLinks.title',
+    component: LazyQuickLinksWidget,
+  },
+  scratchpad: {
+    id: 'scratchpad',
+    titleKey: 'scratchpad.title',
+    component: LazyScratchpadWidget,
+  },
+  todo: {
+    id: 'todo',
+    titleKey: 'todo.title',
+    component: LazyTodoWidget,
+  },
+  pomodoro: {
+    id: 'pomodoro',
+    titleKey: 'pomodoro.title',
+    component: LazyPomodoroWidget,
+  },
+  countdown: {
+    id: 'countdown',
+    titleKey: 'countdown.title',
+    component: LazyCountdownWidget,
+  },
+  weather: {
+    id: 'weather',
+    titleKey: 'weather.title',
+    component: LazyWeatherWidget,
+  },
+  bookmarks: {
+    id: 'bookmarks',
+    titleKey: 'bookmarks.title',
+    component: LazyBookmarksWidget,
+  },
+};

@@ -1,10 +1,12 @@
-export type ThemeParadigm = 'zen-bento' | 'material-you-m3';
+export type ThemeParadigm = 'zen-bento' | 'material-you-m3' | 'terminal-mono';
 
 export type ColorMode = 'system' | 'light' | 'dark';
 
 export type ResolvedColorMode = 'light' | 'dark';
 
 export type M3Variant = 'tonal-spot' | 'vibrant' | 'expressive' | 'monochrome';
+
+export type FontFamilyPreference = 'sans' | 'serif' | 'mono';
 
 export interface ThemeConfig {
   /** Active design language paradigm. Default is 'zen-bento' (NOT M3). */
@@ -15,6 +17,8 @@ export interface ThemeConfig {
   seedColor: string;
   /** Material Design 3 dynamic scheme variant when paradigm === 'material-you-m3'. */
   m3Variant: M3Variant;
+  /** Typography family preference. */
+  fontFamily: FontFamilyPreference;
   /** User-supplied Custom CSS overrides. */
   customCss: string;
 }
@@ -50,6 +54,7 @@ export const THEME_CSS_VARS = [
   '--omt-shadow-card',
   '--omt-ease',
   '--omt-duration',
+  '--omt-font-family',
 ] as const;
 
 export type ThemeCssVar = (typeof THEME_CSS_VARS)[number];

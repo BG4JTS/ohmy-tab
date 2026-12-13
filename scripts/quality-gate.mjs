@@ -1,11 +1,15 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { extname, join, relative } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
 const OUTPUT_DIR = join(process.cwd(), '.output', 'chrome-mv3');
 const ALLOWED_REQUIRED_PERMISSIONS = new Set(['storage', 'unlimitedStorage']);
+const REQUIRED_ICON_SIZES = ['16', '32', '48', '128'];
+const MAX_BOOT_JS_RAW_KB = 1.5;
+const MAX_ENTRY_JS_GZIP_KB = 35;
 const MAX_SINGLE_JS_CHUNK_GZIP_KB = 80;
-const MAX_TOTAL_BUNDLE_GZIP_KB = 140;
+const MAX_TOTAL_CODE_GZIP_KB = 200;
+const MAX_TOTAL_BUNDLE_GZIP_KB = 215;
 
 function collectFiles(dir) {
   const results = [];
@@ -65,10 +69,55 @@ function runQualityGate() {
     }
   }
 
+  // Verify extension icons required for Chrome Web Store & Edge Add-ons
+  const icons = manifest.icons ?? {};
+  for (const size of REQUIRED_ICON_SIZES) {
+    const iconRel = icons[size];
+    if (!iconRel) {
+      errors.push(`Missing manifest.icons["${size}"] entry.`);
+    } else if (!existsSync(join(OUTPUT_DIR, iconRel))) {
+      errors.push(`Declared icon "${iconRel}" not found in build output.`);
+    }
+  }
+
+  // Verify true synchronous Zero-FOUC boot.js and lazy M3 loading in newtab.html
+  const bootPath = join(OUTPUT_DIR, 'boot.js');
+  let bootRawKb = 0;
+  if (!existsSync(bootPath)) {
+    errors.push('Missing synchronous L1 boot script at build root (boot.js).');
+  } else {
+    bootRawKb = statSync(bootPath).size / 1024;
+    if (bootRawKb > MAX_BOOT_JS_RAW_KB) {
+      errors.push(
+        `boot.js (${bootRawKb.toFixed(2)} KB raw) exceeds ${MAX_BOOT_JS_RAW_KB} KB Zero-FOUC budget.`,
+      );
+    }
+  }
+
+  const newtabHtmlPath = join(OUTPUT_DIR, 'newtab.html');
+  if (existsSync(newtabHtmlPath)) {
+    const html = readFileSync(newtabHtmlPath, 'utf8');
+    if (!/<script\s+src="\/boot\.js"><\/script>/i.test(html)) {
+      errors.push(
+        'newtab.html must load synchronous <script src="/boot.js"></script> in <head>.',
+      );
+    }
+    if (/modulepreload[^>]+m3-color-engine/i.test(html)) {
+      errors.push(
+        'm3-color-engine must be lazily loaded on M3 activation, not modulepreloaded on cold start.',
+      );
+    }
+  } else {
+    errors.push('Missing newtab.html in build output.');
+  }
+
   const files = collectFiles(OUTPUT_DIR);
   let totalGzipBytes = 0;
+  let totalCodeGzipBytes = 0;
   let largestJsChunkGzipBytes = 0;
   let largestJsChunkName = '';
+  let entryJsGzipBytes = 0;
+  let entryJsName = '';
 
   console.log('\n=== OhMyTab MV3 Build & Security Budget Audit ===');
   for (const file of files) {
@@ -78,9 +127,19 @@ function runQualityGate() {
     const gzipBytes = gzipSync(content).length;
     totalGzipBytes += gzipBytes;
 
-    if (extname(file) === '.js' && gzipBytes > largestJsChunkGzipBytes) {
+    const ext = extname(file);
+    if (ext === '.js' || ext === '.css' || ext === '.html') {
+      totalCodeGzipBytes += gzipBytes;
+    }
+
+    if (ext === '.js' && gzipBytes > largestJsChunkGzipBytes) {
       largestJsChunkGzipBytes = gzipBytes;
       largestJsChunkName = rel;
+    }
+
+    if (/^chunks\/newtab-[^/]+\.js$/.test(rel)) {
+      entryJsGzipBytes = gzipBytes;
+      entryJsName = rel;
     }
 
     console.log(
@@ -88,12 +147,23 @@ function runQualityGate() {
     );
   }
 
+  const entryJsKb = entryJsGzipBytes / 1024;
   const largestJsKb = largestJsChunkGzipBytes / 1024;
+  const totalCodeGzipKb = totalCodeGzipBytes / 1024;
   const totalGzipKb = totalGzipBytes / 1024;
 
   console.log('-------------------------------------------------');
   console.log(
+    `  Synchronous L1 boot.js: ${bootRawKb.toFixed(2)} KB raw (budget <= ${MAX_BOOT_JS_RAW_KB} KB)`,
+  );
+  console.log(
+    `  Cold-start entry JS (${entryJsName || 'n/a'}): ${entryJsKb.toFixed(2)} KB gzip (budget <= ${MAX_ENTRY_JS_GZIP_KB} KB)`,
+  );
+  console.log(
     `  Largest JS chunk (${largestJsChunkName || 'n/a'}): ${largestJsKb.toFixed(2)} KB gzip (budget <= ${MAX_SINGLE_JS_CHUNK_GZIP_KB} KB)`,
+  );
+  console.log(
+    `  Total code (JS/CSS/HTML): ${totalCodeGzipKb.toFixed(2)} KB gzip (budget <= ${MAX_TOTAL_CODE_GZIP_KB} KB)`,
   );
   console.log(
     `  Total extension package: ${totalGzipKb.toFixed(2)} KB gzip (budget <= ${MAX_TOTAL_BUNDLE_GZIP_KB} KB)`,
@@ -101,10 +171,25 @@ function runQualityGate() {
   console.log(
     `  Required permissions: [${permissions.join(', ')}] (zero sensitive permissions)`,
   );
+  console.log(
+    `  Manifest icons: [${REQUIRED_ICON_SIZES.filter((s) => icons[s]).join(', ')}]`,
+  );
+
+  if (entryJsKb > MAX_ENTRY_JS_GZIP_KB) {
+    errors.push(
+      `Cold-start entry JS ${entryJsName} (${entryJsKb.toFixed(2)} KB gzip) exceeds ${MAX_ENTRY_JS_GZIP_KB} KB budget.`,
+    );
+  }
 
   if (largestJsKb > MAX_SINGLE_JS_CHUNK_GZIP_KB) {
     errors.push(
       `Largest JS chunk ${largestJsChunkName} (${largestJsKb.toFixed(2)} KB gzip) exceeds ${MAX_SINGLE_JS_CHUNK_GZIP_KB} KB budget.`,
+    );
+  }
+
+  if (totalCodeGzipKb > MAX_TOTAL_CODE_GZIP_KB) {
+    errors.push(
+      `Total code gzipped bundle (${totalCodeGzipKb.toFixed(2)} KB) exceeds ${MAX_TOTAL_CODE_GZIP_KB} KB budget.`,
     );
   }
 
@@ -122,7 +207,7 @@ function runQualityGate() {
     process.exit(1);
   }
 
-  console.log('\n[PASS] All MV3 permission & performance budget gates passed.\n');
+  console.log('\n[PASS] All MV3 permission, icon, Zero-FOUC & budget gates passed.\n');
 }
 
 runQualityGate();

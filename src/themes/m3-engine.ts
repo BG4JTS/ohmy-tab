@@ -12,20 +12,17 @@ import {
   SchemeTonalSpot,
   SchemeVibrant,
 } from '@material/material-color-utilities';
-import type { M3Variant, ResolvedColorMode, ThemeTokens } from './types';
+import { DEFAULT_SEED_COLOR, FONT_STACKS, normalizeSeedHex } from './tokens-shared';
+import type {
+  FontFamilyPreference,
+  M3Variant,
+  ResolvedColorMode,
+  ThemeTokens,
+} from './types';
 
-export const DEFAULT_SEED_COLOR = '#2f6f5e';
+export { DEFAULT_SEED_COLOR, FONT_STACKS, normalizeSeedHex };
 
-const HEX_COLOR_RE = /^#([0-9a-fA-F]{6})$/;
 const mdc = new MaterialDynamicColors();
-
-export function normalizeSeedHex(hex: string): string {
-  const trimmed = hex.trim();
-  if (HEX_COLOR_RE.test(trimmed)) {
-    return trimmed.toLowerCase();
-  }
-  return DEFAULT_SEED_COLOR;
-}
 
 function createM3Scheme(
   sourceHct: Hct,
@@ -59,6 +56,7 @@ export function buildMaterialYouM3Tokens(
   seedColor: string,
   resolvedMode: ResolvedColorMode,
   variant: M3Variant = 'tonal-spot',
+  fontFamily: FontFamilyPreference = 'sans',
 ): ThemeTokens {
   const safeHex = normalizeSeedHex(seedColor);
   const sourceArgb = argbFromHex(safeHex);
@@ -109,5 +107,6 @@ export function buildMaterialYouM3Tokens(
     '--omt-shadow-card': 'none',
     '--omt-ease': 'cubic-bezier(0.05, 0.7, 0.1, 1)',
     '--omt-duration': '320ms',
+    '--omt-font-family': FONT_STACKS[fontFamily],
   };
 }

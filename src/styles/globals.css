@@ -36,10 +36,11 @@
   --omt-shadow-card: 0 10px 30px -14px rgba(0, 0, 0, 0.45);
   --omt-ease: cubic-bezier(0.2, 0, 0, 1);
   --omt-duration: 180ms;
-
-  font-family:
+  --omt-font-family:
     "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont, system-ui,
     sans-serif;
+
+  font-family: var(--omt-font-family);
   color-scheme: dark;
 }
 
@@ -76,13 +77,112 @@ body {
   color: var(--omt-on-surface);
   border-radius: var(--omt-radius-card);
   border: var(--omt-card-border-width) solid var(--omt-outline-variant);
-  box-shadow: var(--omt-shadow-card);
+  box-shadow:
+    var(--omt-shadow-card),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
   backdrop-filter: blur(var(--omt-surface-blur));
   transition:
     background-color var(--omt-duration) var(--omt-ease),
     border-radius var(--omt-duration) var(--omt-ease),
     border-color var(--omt-duration) var(--omt-ease),
+    box-shadow var(--omt-duration) var(--omt-ease),
     transform var(--omt-duration) var(--omt-ease);
+}
+
+:root[data-mode="light"] .omt-card {
+  box-shadow:
+    var(--omt-shadow-card),
+    inset 0 1px 0 rgba(255, 255, 255, 0.65);
+}
+
+/* One UI Squircle App Tile — frameless, airy, tactile */
+.omt-app-tile {
+  display: flex;
+  height: 100%;
+  width: 100%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: var(--omt-radius-card);
+  padding: 0.5rem 0.25rem;
+  text-align: center;
+  text-decoration: none;
+  outline: none;
+  transition:
+    transform var(--omt-duration) var(--omt-ease),
+    background-color var(--omt-duration) var(--omt-ease);
+}
+
+.omt-app-tile:hover {
+  background-color: var(--omt-state-hover);
+}
+
+.omt-app-tile:focus-visible {
+  outline: 2px solid var(--omt-primary);
+  outline-offset: 2px;
+}
+
+.omt-squircle {
+  position: relative;
+  display: flex;
+  height: 3.5rem;
+  width: 3.5rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 30%;
+  box-shadow:
+    0 10px 24px -10px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.26);
+  transition:
+    transform 200ms var(--omt-ease),
+    box-shadow 200ms var(--omt-ease);
+}
+
+.omt-app-tile:hover .omt-squircle {
+  transform: translateY(-2px) scale(1.04);
+  box-shadow:
+    0 14px 28px -10px rgba(0, 0, 0, 0.58),
+    inset 0 1px 0 rgba(255, 255, 255, 0.34);
+}
+
+.omt-app-tile:active .omt-squircle {
+  transform: scale(0.95);
+}
+
+:root[data-paradigm="terminal-mono"] .omt-squircle {
+  border-radius: 6px;
+}
+
+/* Minimalist Floating Utility Dock (One UI bottom anchor) */
+.omt-floating-dock {
+  background-color: var(--omt-surface-high);
+  border: 1px solid var(--omt-outline-variant);
+  border-radius: 9999px;
+  backdrop-filter: blur(calc(var(--omt-surface-blur) + 4px));
+  box-shadow:
+    0 12px 32px -12px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  opacity: 0.72;
+  transition:
+    opacity 200ms var(--omt-ease),
+    transform 200ms var(--omt-ease),
+    background-color var(--omt-duration) var(--omt-ease);
+}
+
+.omt-floating-dock:hover,
+.omt-floating-dock:focus-within {
+  opacity: 1;
+}
+
+.omt-clock-shadow {
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.24);
+}
+
+:root[data-mode="light"] .omt-clock-shadow {
+  text-shadow: none;
 }
 
 @media (prefers-reduced-transparency: reduce) {
@@ -132,4 +232,191 @@ body {
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+/* Mobile Home-Screen Launcher Grid & Strict Tile Isolation */
+.omt-widget-slot {
+  container-type: inline-size;
+  container-name: omt-widget;
+  min-width: 0;
+  min-height: 0;
+  position: relative;
+}
+
+.omt-widget-shell {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+.omt-desktop-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: 112px;
+  grid-auto-flow: dense;
+  gap: 0.875rem;
+}
+
+@media (min-width: 640px) {
+  .omt-desktop-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-auto-rows: 116px;
+    gap: 1rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .omt-desktop-grid {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    grid-auto-rows: 120px;
+    gap: 1rem;
+  }
+}
+
+.omt-tile-1x1 {
+  grid-column: span 1 / span 1;
+  grid-row: span 1 / span 1;
+}
+
+.omt-tile-2x1 {
+  grid-column: span 2 / span 2;
+  grid-row: span 1 / span 1;
+}
+
+.omt-tile-2x2 {
+  grid-column: span 2 / span 2;
+  grid-row: span 2 / span 2;
+}
+
+.omt-tile-4x2 {
+  grid-column: span 2 / span 2;
+  grid-row: span 2 / span 2;
+}
+
+.omt-tile-4x3 {
+  grid-column: span 2 / span 2;
+  grid-row: span 3 / span 3;
+}
+
+@media (min-width: 640px) {
+  .omt-tile-4x2 {
+    grid-column: span 4 / span 4;
+    grid-row: span 2 / span 2;
+  }
+
+  .omt-tile-4x3 {
+    grid-column: span 4 / span 4;
+    grid-row: span 3 / span 3;
+  }
+}
+
+@keyframes omt-tile-jiggle {
+  0%,
+  100% {
+    transform: rotate(-0.45deg);
+  }
+  50% {
+    transform: rotate(0.45deg);
+  }
+}
+
+.omt-tile-editing {
+  animation: omt-tile-jiggle 280ms ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .omt-tile-editing {
+    animation: none;
+  }
+}
+
+/* Live Dynamic Wallpaper Animations */
+@keyframes omt-aurora-drift {
+  0%,
+  100% {
+    transform: translate3d(-4%, -3%, 0) scale(1.08);
+  }
+  50% {
+    transform: translate3d(4%, 3%, 0) scale(1.14);
+  }
+}
+
+@keyframes omt-waves-flow {
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+.omt-live-aurora {
+  animation: omt-aurora-drift 18s ease-in-out infinite;
+}
+
+.omt-live-waves {
+  background-size: 240% 240%;
+  animation: omt-waves-flow 16s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .omt-live-aurora,
+  .omt-live-waves {
+    animation: none;
+  }
+}
+
+/* Container-query adaptive grids inside widgets */
+.omt-ql-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.625rem;
+}
+
+@container omt-widget (min-width: 340px) {
+  .omt-ql-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container omt-widget (min-width: 560px) {
+  .omt-ql-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.omt-bm-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.375rem;
+}
+
+@container omt-widget (min-width: 380px) {
+  .omt-bm-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Subtle theme-aware scrollbar for locked-height widget bodies */
+.omt-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--omt-outline-variant) transparent;
+}
+
+.omt-scroll::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+.omt-scroll::-webkit-scrollbar-thumb {
+  background-color: var(--omt-outline-variant);
+  border-radius: 9999px;
+}
+
+.omt-scroll::-webkit-scrollbar-track {
+  background: transparent;
 }
