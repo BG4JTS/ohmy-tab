@@ -1,6 +1,11 @@
 import { type ComponentType, lazy } from 'react';
 import type { MessageKey } from '@/i18n/messages';
-import type { WidgetId } from '@/schemas/dotfiles';
+import type { WidgetId, WidgetInstanceConfig } from '@/schemas/dotfiles';
+
+export interface WidgetRuntimeProps {
+  itemId?: string;
+  instanceConfig?: WidgetInstanceConfig;
+}
 
 const LazyQuickLinksWidget = lazy(() => import('./quick-links/QuickLinksWidget'));
 const LazyScratchpadWidget = lazy(() => import('./scratchpad/ScratchpadWidget'));
@@ -13,7 +18,7 @@ const LazyBookmarksWidget = lazy(() => import('./bookmarks/BookmarksWidget'));
 export interface WidgetRegistryEntry {
   id: WidgetId;
   titleKey: MessageKey;
-  component: ComponentType;
+  component: ComponentType<WidgetRuntimeProps>;
 }
 
 export const WIDGET_REGISTRY: Record<WidgetId, WidgetRegistryEntry> = {

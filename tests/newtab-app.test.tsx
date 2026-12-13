@@ -29,7 +29,7 @@ describe('NewTabApp v0.2 Integration', () => {
 
     expect(input).toHaveValue('ohmy-tab');
     const engineTrigger = screen.getByRole('button', {
-      name: /Switch search engine \(GitHub\)/i,
+      name: /Switch search engine: GitHub/i,
     });
     expect(engineTrigger).toBeInTheDocument();
 
@@ -37,7 +37,7 @@ describe('NewTabApp v0.2 Integration', () => {
     await user.click(engineTrigger);
     await user.click(screen.getByRole('menuitemradio', { name: /DuckDuckGo/i }));
     expect(
-      screen.getByRole('button', { name: /Switch search engine \(DuckDuckGo\)/i }),
+      screen.getByRole('button', { name: /Switch search engine: DuckDuckGo/i }),
     ).toBeInTheDocument();
 
     // Inline math calculator

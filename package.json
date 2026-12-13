@@ -1,6 +1,6 @@
 {
   "name": "ohmy-tab",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "Ultra-lightweight, open-source New Tab extension for Chrome & MS Edge featuring Multi-Paradigm Themes & Google Material Design 3.",
   "license": "GPL-3.0-or-later",
@@ -23,7 +23,10 @@
     "test:run": "vitest run",
     "test:coverage": "vitest run --coverage",
     "audit:budget": "node scripts/quality-gate.mjs",
-    "gate": "pnpm check && pnpm typecheck && pnpm test:run && pnpm build && pnpm audit:budget",
+    "audit:hygiene": "node scripts/design-hygiene-gate.mjs",
+    "validate:registry": "node scripts/validate-registry.mjs",
+    "gate": "pnpm check && pnpm typecheck && pnpm audit:hygiene && pnpm validate:registry && pnpm test:run && pnpm build && pnpm audit:budget",
+    "gate:visual": "playwright test",
     "validate:commit": "node scripts/validate-commit-msg.mjs",
     "postinstall": "wxt prepare"
   },
@@ -36,7 +39,9 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@biomejs/biome": "^2.6.10",
+    "@playwright/test": "^1.66.0",
     "@tailwindcss/vite": "^4.3.5",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",

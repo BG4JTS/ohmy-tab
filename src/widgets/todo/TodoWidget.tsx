@@ -1,11 +1,13 @@
 import { CheckCircle, Circle, ListChecks, Plus, Trash } from '@phosphor-icons/react';
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, useId, useState } from 'react';
 import { WidgetShell } from '@/components/WidgetShell';
 import { useI18n } from '@/i18n/use-i18n';
 import { useSettingsStore } from '@/stores/use-settings-store';
+import { Badge, Button, IconButton, Input } from '@/ui';
 
 export default function TodoWidget() {
   const { t } = useI18n();
+  const headingId = useId();
   const todos = useSettingsStore((s) => s.todos);
   const addTodo = useSettingsStore((s) => s.addTodo);
   const toggleTodo = useSettingsStore((s) => s.toggleTodo);
@@ -24,92 +26,82 @@ export default function TodoWidget() {
 
   return (
     <WidgetShell
-      ariaLabelledBy="omt-todo-heading"
+      ariaLabelledBy={headingId}
       header={
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
+        <div className="flex min-w-0 items-center justify-between gap-1.5">
+          <div className="flex min-w-0 items-center gap-1.5">
             <ListChecks
               size={18}
               weight="duotone"
               aria-hidden="true"
+              className="shrink-0"
               style={{ color: 'var(--omt-primary)' }}
             />
             <h2
-              id="omt-todo-heading"
-              className="text-base font-semibold tracking-tight"
+              id={headingId}
+              className="min-w-0 truncate text-base font-semibold tracking-tight"
               style={{ color: 'var(--omt-on-surface)' }}
             >
               {t('todo.title')}
             </h2>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1">
             {todos.length > 0 ? (
-              <span
-                className="tabular-nums px-2 py-0.5 text-xs font-medium"
-                style={{
-                  backgroundColor: 'var(--omt-tertiary-container)',
-                  color: 'var(--omt-on-tertiary-container)',
-                  borderRadius: 'var(--omt-radius-pill)',
-                }}
-              >
+              <Badge tone="tertiary" size="sm" className="tabular-nums">
                 {t('todo.progress', { done: doneCount, total: todos.length })}
-              </span>
+              </Badge>
             ) : null}
 
             {doneCount > 0 ? (
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                size="sm"
+                aria-label={t('todo.clearDone')}
                 onClick={clearCompletedTodos}
-                className="cursor-pointer text-xs font-medium opacity-75 hover:opacity-100"
+                className="px-1.5 py-1"
                 style={{ color: 'var(--omt-primary)' }}
               >
-                {t('todo.clearDone')}
-              </button>
+                <Trash size={12} aria-hidden="true" />
+                <span className="omt-compact-label">{t('todo.clearDone')}</span>
+              </Button>
             ) : null}
           </div>
         </div>
       }
     >
-      <form onSubmit={handleSubmit} className="flex items-center gap-2">
-        <input
+      <form onSubmit={handleSubmit} className="flex min-w-0 items-center gap-1.5">
+        <Input
           type="text"
+          size="sm"
           value={input}
           onChange={(e) => setInput(e.target.value)}
           placeholder={t('todo.placeholder')}
           aria-label={t('todo.placeholder')}
-          className="min-w-0 flex-1 px-3 py-2 text-sm outline-none placeholder:opacity-55"
-          style={{
-            backgroundColor: 'var(--omt-surface)',
-            color: 'var(--omt-on-surface)',
-            borderRadius: 'var(--omt-radius-control)',
-            border: '1px solid var(--omt-outline-variant)',
-          }}
+          className="min-w-0 flex-1"
         />
-        <button
+        <Button
           type="submit"
+          variant="primary"
+          size="sm"
+          pill
           aria-label={t('todo.add')}
-          className="omt-m3-morph flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center"
-          style={{
-            backgroundColor: 'var(--omt-primary)',
-            color: 'var(--omt-on-primary)',
-            borderRadius: 'var(--omt-radius-pill)',
-          }}
+          className="h-8 w-8 shrink-0 px-0 py-0"
         >
-          <Plus size={16} weight="bold" aria-hidden="true" />
-        </button>
+          <Plus size={15} weight="bold" aria-hidden="true" />
+        </Button>
       </form>
 
       {todos.length === 0 ? (
-        <p className="py-4 text-xs" style={{ color: 'var(--omt-on-surface-variant)' }}>
+        <p className="py-3 text-xs" style={{ color: 'var(--omt-on-surface-variant)' }}>
           {t('todo.empty')}
         </p>
       ) : (
-        <ul className="flex flex-col gap-1.5">
+        <ul className="flex min-w-0 flex-col gap-1.5">
           {todos.map((item) => (
             <li
               key={item.id}
-              className="group flex items-center justify-between gap-2 px-2.5 py-2"
+              className="group flex min-w-0 items-center justify-between gap-1.5 px-2.5 py-2"
               style={{
                 backgroundColor: 'var(--omt-surface)',
                 borderRadius: 'var(--omt-radius-control)',
@@ -118,7 +110,7 @@ export default function TodoWidget() {
               <button
                 type="button"
                 onClick={() => toggleTodo(item.id)}
-                className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 text-left text-sm"
+                className="omt-focus-ring flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-left text-sm"
               >
                 {item.done ? (
                   <CheckCircle
@@ -145,18 +137,15 @@ export default function TodoWidget() {
                 </span>
               </button>
 
-              <button
-                type="button"
+              <IconButton
+                variant="ghost"
+                size="sm"
                 aria-label={`Remove ${item.text}`}
                 onClick={() => removeTodo(item.id)}
-                className="omt-interactive cursor-pointer p-1 opacity-0 focus:opacity-100 group-hover:opacity-100"
-                style={{
-                  color: 'var(--omt-on-surface-variant)',
-                  borderRadius: 'var(--omt-radius-control)',
-                }}
+                className="opacity-0 focus:opacity-100 group-hover:opacity-100"
               >
                 <Trash size={13} aria-hidden="true" />
-              </button>
+              </IconButton>
             </li>
           ))}
         </ul>

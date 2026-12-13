@@ -6,10 +6,75 @@ import {
   applyAndPersistThemeAsync,
   buildMaterialYouM3Tokens,
   buildTerminalMonoTokens,
+  buildZenBentoTokens,
   DEFAULT_THEME_CONFIG,
   L1_SNAPSHOT_STORAGE_KEY,
   THEME_CSS_VARS,
+  type ThemeTokens,
 } from '@/themes';
+import { SEED_COLOR_PRESETS } from '@/themes/studio-presets';
+
+type Rgba = readonly [number, number, number, number];
+
+function parseColor(raw: string): Rgba {
+  const s = raw.trim();
+  const hex6 = /^#([0-9a-f]{6})$/i.exec(s);
+  if (hex6?.[1]) {
+    const h = hex6[1];
+    return [
+      Number.parseInt(h.slice(0, 2), 16),
+      Number.parseInt(h.slice(2, 4), 16),
+      Number.parseInt(h.slice(4, 6), 16),
+      1,
+    ];
+  }
+  const rgba =
+    /^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+))?\s*\)$/i.exec(
+      s,
+    );
+  if (rgba?.[1] && rgba[2] && rgba[3]) {
+    return [
+      Number(rgba[1]),
+      Number(rgba[2]),
+      Number(rgba[3]),
+      rgba[4] !== undefined ? Number(rgba[4]) : 1,
+    ];
+  }
+  throw new Error(`Unsupported color token format: "${raw}"`);
+}
+
+function compositeOver(fg: Rgba, bg: Rgba): Rgba {
+  const a = fg[3];
+  return [
+    fg[0] * a + bg[0] * (1 - a),
+    fg[1] * a + bg[1] * (1 - a),
+    fg[2] * a + bg[2] * (1 - a),
+    1,
+  ];
+}
+
+function relativeLuminance(rgb: Rgba): number {
+  const linearize = (channel: number) => {
+    const c = channel / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  return (
+    0.2126 * linearize(rgb[0]) + 0.7152 * linearize(rgb[1]) + 0.0722 * linearize(rgb[2])
+  );
+}
+
+function contrastRatio(fgRaw: string, bgRaw: string, backdropRaw: string): number {
+  const backdrop = parseColor(backdropRaw);
+  const bgParsed = parseColor(bgRaw);
+  const bgOpaque = bgParsed[3] < 1 ? compositeOver(bgParsed, backdrop) : bgParsed;
+  const fgParsed = parseColor(fgRaw);
+  const fgOpaque = fgParsed[3] < 1 ? compositeOver(fgParsed, bgOpaque) : fgParsed;
+  const l1 = relativeLuminance(fgOpaque);
+  const l2 = relativeLuminance(bgOpaque);
+  const lighter = Math.max(l1, l2);
+  const darker = Math.min(l1, l2);
+  return (lighter + 0.05) / (darker + 0.05);
+}
 
 describe('Multi-Paradigm Theme Engine & Google Material Design 3', () => {
   it('keeps zen-bento (non-M3) as the out-of-the-box default theme', () => {
@@ -109,5 +174,60 @@ describe('Multi-Paradigm Theme Engine & Google Material Design 3', () => {
     expect(document.getElementById('omt-custom-css')?.textContent).toContain(
       '.omt-boot-check',
     );
+  });
+
+  it('Gate 7: enforces WCAG AA (>= 4.5:1) contrast across all 36 paradigm × mode × seed combinations', () => {
+    const paradigms = ['zen-bento', 'material-you-m3', 'terminal-mono'] as const;
+    const modes = ['light', 'dark'] as const;
+    const pairs: ReadonlyArray<readonly [keyof ThemeTokens, keyof ThemeTokens]> = [
+      ['--omt-on-bg', '--omt-bg'],
+      ['--omt-on-surface', '--omt-surface-low'],
+      ['--omt-on-surface', '--omt-surface'],
+      ['--omt-on-surface', '--omt-surface-high'],
+      ['--omt-on-surface-variant', '--omt-surface'],
+      ['--omt-on-primary', '--omt-primary'],
+      ['--omt-on-primary-container', '--omt-primary-container'],
+      ['--omt-on-danger', '--omt-danger'],
+    ];
+
+    let combinationsChecked = 0;
+    const failures: string[] = [];
+
+    for (const paradigm of paradigms) {
+      for (const mode of modes) {
+        for (const seed of SEED_COLOR_PRESETS) {
+          combinationsChecked += 1;
+          const tokens: ThemeTokens =
+            paradigm === 'material-you-m3'
+              ? buildMaterialYouM3Tokens(seed.hex, mode, 'tonal-spot')
+              : paradigm === 'terminal-mono'
+                ? buildTerminalMonoTokens(seed.hex, mode)
+                : buildZenBentoTokens(seed.hex, mode);
+
+          for (const cssVar of THEME_CSS_VARS) {
+            expect(
+              tokens[cssVar],
+              `${paradigm}/${mode}/${seed.id} ${cssVar}`,
+            ).toBeTruthy();
+          }
+
+          for (const [fgKey, bgKey] of pairs) {
+            const ratio = contrastRatio(
+              tokens[fgKey],
+              tokens[bgKey],
+              tokens['--omt-bg'],
+            );
+            if (ratio < 4.5) {
+              failures.push(
+                `${paradigm}/${mode}/${seed.id} (${seed.hex}): ${fgKey} (${tokens[fgKey]}) on ${bgKey} (${tokens[bgKey]}) = ${ratio.toFixed(2)}:1 (< 4.5:1)`,
+              );
+            }
+          }
+        }
+      }
+    }
+
+    expect(combinationsChecked).toBe(36);
+    expect(failures).toEqual([]);
   });
 });

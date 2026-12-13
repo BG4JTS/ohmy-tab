@@ -144,7 +144,12 @@ export function WidgetMiniaturePreview({ widgetId }: { widgetId: WidgetId }) {
               >
                 25m
               </span>
-              <span className="text-[9px] opacity-55">5m</span>
+              <span
+                className="text-[9px]"
+                style={{ color: 'var(--omt-on-surface-variant)' }}
+              >
+                5m
+              </span>
             </div>
             <span
               className="tabular-nums text-2xl font-semibold tracking-tight"
@@ -188,7 +193,12 @@ export function WidgetMiniaturePreview({ widgetId }: { widgetId: WidgetId }) {
               >
                 Ideas.md
               </span>
-              <span className="px-1.5 py-0.5 text-[9px] opacity-50">Specs</span>
+              <span
+                className="px-1.5 py-0.5 text-[9px]"
+                style={{ color: 'var(--omt-on-surface-variant)' }}
+              >
+                Specs
+              </span>
             </div>
             <div className="flex flex-col gap-1.5">
               <span className="h-1.5 w-4/5 rounded-full bg-current opacity-65" />
@@ -212,10 +222,18 @@ export function WidgetMiniaturePreview({ widgetId }: { widgetId: WidgetId }) {
                 <span className="tabular-nums text-xl leading-none font-semibold">
                   24°C
                 </span>
-                <span className="mt-1 text-[10px] opacity-65">Tokyo · Clear</span>
+                <span
+                  className="mt-1 text-[10px]"
+                  style={{ color: 'var(--omt-on-surface-variant)' }}
+                >
+                  Tokyo · Clear
+                </span>
               </div>
             </div>
-            <div className="flex flex-col items-end gap-1 text-[9px] opacity-60">
+            <div
+              className="flex flex-col items-end gap-1 text-[9px]"
+              style={{ color: 'var(--omt-on-surface-variant)' }}
+            >
               <span>52% RH</span>
               <span>Feels 25°</span>
             </div>
@@ -269,7 +287,12 @@ export function WidgetMiniaturePreview({ widgetId }: { widgetId: WidgetId }) {
               >
                 Dev
               </span>
-              <span className="text-[9px] opacity-55">Read</span>
+              <span
+                className="text-[9px]"
+                style={{ color: 'var(--omt-on-surface-variant)' }}
+              >
+                Read
+              </span>
             </div>
             <div className="grid grid-cols-2 gap-1.5">
               {['GitHub', 'MDN', 'Linear', 'WXT'].map((label) => (
@@ -292,9 +315,10 @@ export function WidgetMiniaturePreview({ widgetId }: { widgetId: WidgetId }) {
         {widgetId === 'bookmarks' ? (
           <div className="flex h-full flex-col justify-between gap-1.5">
             <div
-              className="flex items-center gap-1.5 px-2 py-1 text-[9px] opacity-65"
+              className="flex items-center gap-1.5 px-2 py-1 text-[9px]"
               style={{
                 backgroundColor: 'var(--omt-surface)',
+                color: 'var(--omt-on-surface-variant)',
                 borderRadius: 'var(--omt-radius-control)',
                 border: '1px solid var(--omt-outline-variant)',
               }}

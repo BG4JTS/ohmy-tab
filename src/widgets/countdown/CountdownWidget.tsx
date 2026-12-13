@@ -1,8 +1,9 @@
 import { CalendarCheck, GlobeHemisphereEast, Plus, Trash } from '@phosphor-icons/react';
-import { type FormEvent, useEffect, useState } from 'react';
+import { type FormEvent, useEffect, useId, useMemo, useState } from 'react';
 import { WidgetShell } from '@/components/WidgetShell';
 import { useI18n } from '@/i18n/use-i18n';
 import { useSettingsStore } from '@/stores/use-settings-store';
+import { Badge, Button, IconButton, Input, SegmentedControl } from '@/ui';
 
 const COMMON_ZONES = [
   { label: 'New York', timeZone: 'America/New_York' },
@@ -28,6 +29,7 @@ function computeDayDelta(targetDate: string): number {
 
 export default function CountdownWidget() {
   const { t, resolvedLocale } = useI18n();
+  const headingId = useId();
   const worldClocks = useSettingsStore((s) => s.worldClocks);
   const countdowns = useSettingsStore((s) => s.countdowns);
   const use24Hour = useSettingsStore((s) => s.clock.use24Hour);
@@ -46,6 +48,23 @@ export default function CountdownWidget() {
     return () => window.clearInterval(timer);
   }, []);
 
+  const tabOptions = useMemo(
+    () =>
+      [
+        {
+          value: 'world',
+          label: <span className="truncate">{t('countdown.worldTab')}</span>,
+          ariaLabel: t('countdown.worldTab'),
+        },
+        {
+          value: 'events',
+          label: <span className="truncate">{t('countdown.eventsTab')}</span>,
+          ariaLabel: t('countdown.eventsTab'),
+        },
+      ] as const,
+    [t],
+  );
+
   const handleAddCountdown = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!eventTitle.trim() || !eventDate) return;
@@ -56,15 +75,16 @@ export default function CountdownWidget() {
 
   return (
     <WidgetShell
-      ariaLabelledBy="omt-countdown-heading"
+      ariaLabelledBy={headingId}
       header={
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
+        <div className="flex min-w-0 items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-1.5">
             {tab === 'world' ? (
               <GlobeHemisphereEast
                 size={18}
                 weight="duotone"
                 aria-hidden="true"
+                className="shrink-0"
                 style={{ color: 'var(--omt-primary)' }}
               />
             ) : (
@@ -72,63 +92,32 @@ export default function CountdownWidget() {
                 size={18}
                 weight="duotone"
                 aria-hidden="true"
+                className="shrink-0"
                 style={{ color: 'var(--omt-primary)' }}
               />
             )}
             <h2
-              id="omt-countdown-heading"
-              className="text-base font-semibold tracking-tight"
+              id={headingId}
+              className="min-w-0 truncate text-base font-semibold tracking-tight"
             >
               {t('countdown.title')}
             </h2>
           </div>
-
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={() => setTab('world')}
-              aria-pressed={tab === 'world'}
-              className="cursor-pointer px-2.5 py-1 text-xs font-medium"
-              style={{
-                backgroundColor:
-                  tab === 'world'
-                    ? 'var(--omt-primary-container)'
-                    : 'var(--omt-surface)',
-                color:
-                  tab === 'world'
-                    ? 'var(--omt-on-primary-container)'
-                    : 'var(--omt-on-surface-variant)',
-                borderRadius: 'var(--omt-radius-pill)',
-              }}
-            >
-              {t('countdown.worldTab')}
-            </button>
-            <button
-              type="button"
-              onClick={() => setTab('events')}
-              aria-pressed={tab === 'events'}
-              className="cursor-pointer px-2.5 py-1 text-xs font-medium"
-              style={{
-                backgroundColor:
-                  tab === 'events'
-                    ? 'var(--omt-primary-container)'
-                    : 'var(--omt-surface)',
-                color:
-                  tab === 'events'
-                    ? 'var(--omt-on-primary-container)'
-                    : 'var(--omt-on-surface-variant)',
-                borderRadius: 'var(--omt-radius-pill)',
-              }}
-            >
-              {t('countdown.eventsTab')}
-            </button>
-          </div>
         </div>
       }
     >
+      <SegmentedControl
+        ariaLabel={t('countdown.title')}
+        options={tabOptions}
+        value={tab}
+        onChange={setTab}
+        size="sm"
+        fullWidth
+      />
+
       {tab === 'world' ? (
-        <div className="flex flex-col gap-2">
-          <ul className="flex flex-col gap-1.5">
+        <div className="flex min-w-0 flex-col gap-2">
+          <ul className="flex min-w-0 flex-col gap-1.5">
             {worldClocks.map((zone) => {
               let timeStr = '--:--';
               try {
@@ -144,25 +133,28 @@ export default function CountdownWidget() {
               return (
                 <li
                   key={zone.id}
-                  className="group flex items-center justify-between px-3 py-2"
+                  className="group flex min-w-0 items-center justify-between gap-2 px-2.5 py-2"
                   style={{
                     backgroundColor: 'var(--omt-surface)',
                     borderRadius: 'var(--omt-radius-control)',
                   }}
                 >
-                  <span className="text-sm font-medium">{zone.label}</span>
-                  <div className="flex items-center gap-2">
+                  <span className="min-w-0 truncate text-sm font-medium">
+                    {zone.label}
+                  </span>
+                  <div className="flex shrink-0 items-center gap-1">
                     <span className="tabular-nums text-sm font-semibold">
                       {timeStr}
                     </span>
-                    <button
-                      type="button"
+                    <IconButton
+                      variant="ghost"
+                      size="sm"
                       aria-label={`Remove ${zone.label}`}
                       onClick={() => removeWorldClock(zone.id)}
-                      className="cursor-pointer opacity-0 group-hover:opacity-80"
+                      className="opacity-0 focus:opacity-100 group-hover:opacity-100"
                     >
                       <Trash size={12} aria-hidden="true" />
-                    </button>
+                    </IconButton>
                   </div>
                 </li>
               );
@@ -179,13 +171,8 @@ export default function CountdownWidget() {
                 e.target.value = '';
               }
             }}
-            className="px-2.5 py-1.5 text-xs outline-none"
-            style={{
-              backgroundColor: 'var(--omt-surface)',
-              color: 'var(--omt-on-surface-variant)',
-              borderRadius: 'var(--omt-radius-control)',
-              border: '1px solid var(--omt-outline-variant)',
-            }}
+            className="omt-input w-full min-w-0 px-2.5 py-1.5 text-xs"
+            style={{ color: 'var(--omt-on-surface-variant)' }}
           >
             <option value="">+ {t('countdown.addZone')}</option>
             {COMMON_ZONES.map((z) => (
@@ -196,47 +183,39 @@ export default function CountdownWidget() {
           </select>
         </div>
       ) : (
-        <div className="flex flex-col gap-2">
-          <form onSubmit={handleAddCountdown} className="flex flex-wrap gap-1.5">
-            <input
+        <div className="flex min-w-0 flex-col gap-2">
+          <form
+            onSubmit={handleAddCountdown}
+            className="flex min-w-0 flex-wrap gap-1.5"
+          >
+            <Input
               type="text"
+              size="sm"
               value={eventTitle}
               onChange={(e) => setEventTitle(e.target.value)}
               placeholder={t('countdown.eventTitle')}
               aria-label={t('countdown.eventTitle')}
-              className="min-w-0 flex-1 px-2.5 py-1.5 text-xs outline-none"
-              style={{
-                backgroundColor: 'var(--omt-surface)',
-                color: 'var(--omt-on-surface)',
-                borderRadius: 'var(--omt-radius-control)',
-                border: '1px solid var(--omt-outline-variant)',
-              }}
+              className="min-w-[110px] flex-1"
             />
-            <input
-              type="date"
-              value={eventDate}
-              onChange={(e) => setEventDate(e.target.value)}
-              aria-label={t('countdown.eventDate')}
-              className="px-2 py-1.5 text-xs outline-none"
-              style={{
-                backgroundColor: 'var(--omt-surface)',
-                color: 'var(--omt-on-surface)',
-                borderRadius: 'var(--omt-radius-control)',
-                border: '1px solid var(--omt-outline-variant)',
-              }}
-            />
-            <button
-              type="submit"
-              aria-label={t('countdown.addEvent')}
-              className="cursor-pointer px-2.5 py-1.5 text-xs font-semibold"
-              style={{
-                backgroundColor: 'var(--omt-primary)',
-                color: 'var(--omt-on-primary)',
-                borderRadius: 'var(--omt-radius-control)',
-              }}
-            >
-              <Plus size={13} weight="bold" aria-hidden="true" />
-            </button>
+            <div className="flex min-w-0 flex-1 items-center gap-1.5">
+              <Input
+                type="date"
+                size="sm"
+                value={eventDate}
+                onChange={(e) => setEventDate(e.target.value)}
+                aria-label={t('countdown.eventDate')}
+                className="min-w-0 flex-1"
+              />
+              <Button
+                type="submit"
+                variant="primary"
+                size="sm"
+                aria-label={t('countdown.addEvent')}
+                className="h-8 w-8 shrink-0 px-0 py-0"
+              >
+                <Plus size={14} weight="bold" aria-hidden="true" />
+              </Button>
+            </div>
           </form>
 
           {countdowns.length === 0 ? (
@@ -247,7 +226,7 @@ export default function CountdownWidget() {
               {t('countdown.emptyEvents')}
             </p>
           ) : (
-            <ul className="flex flex-col gap-1.5">
+            <ul className="flex min-w-0 flex-col gap-1.5">
               {countdowns.map((item) => {
                 const delta = computeDayDelta(item.targetDate);
                 const badge =
@@ -259,7 +238,7 @@ export default function CountdownWidget() {
                 return (
                   <li
                     key={item.id}
-                    className="group flex items-center justify-between px-3 py-2"
+                    className="group flex min-w-0 items-center justify-between gap-2 px-2.5 py-2"
                     style={{
                       backgroundColor: 'var(--omt-surface)',
                       borderRadius: 'var(--omt-radius-control)',
@@ -268,31 +247,25 @@ export default function CountdownWidget() {
                     <div className="flex min-w-0 flex-col">
                       <span className="truncate text-sm font-medium">{item.title}</span>
                       <span
-                        className="text-[11px]"
+                        className="truncate text-[11px]"
                         style={{ color: 'var(--omt-on-surface-variant)' }}
                       >
                         {item.targetDate}
                       </span>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <span
-                        className="tabular-nums px-2 py-0.5 text-xs font-semibold"
-                        style={{
-                          backgroundColor: 'var(--omt-primary-container)',
-                          color: 'var(--omt-on-primary-container)',
-                          borderRadius: 'var(--omt-radius-pill)',
-                        }}
-                      >
+                    <div className="flex shrink-0 items-center gap-1">
+                      <Badge tone="primary" size="sm" className="tabular-nums">
                         {badge}
-                      </span>
-                      <button
-                        type="button"
+                      </Badge>
+                      <IconButton
+                        variant="ghost"
+                        size="sm"
                         aria-label={`Remove ${item.title}`}
                         onClick={() => removeCountdown(item.id)}
-                        className="cursor-pointer opacity-0 group-hover:opacity-80"
+                        className="opacity-0 focus:opacity-100 group-hover:opacity-100"
                       >
                         <Trash size={12} aria-hidden="true" />
-                      </button>
+                      </IconButton>
                     </div>
                   </li>
                 );

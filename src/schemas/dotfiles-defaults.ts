@@ -1,4 +1,5 @@
 import type { LocalePreference } from '@/i18n/messages';
+import type { OnlineWidgetManifest } from '@/marketplace/registry-schema';
 import { DEFAULT_THEME_CONFIG } from '@/themes/presets';
 import type { ThemeConfig } from '@/themes/types';
 
@@ -44,9 +45,6 @@ export const DEFAULT_SEARCH_ENGINES: SearchEnginePreset[] = [
   },
 ];
 
-/** Backward-compatible alias for v0.1 consumers & tests */
-export const SEARCH_ENGINES = DEFAULT_SEARCH_ENGINES;
-
 export interface QuickLinkGroup {
   id: string;
   name: string;
@@ -64,7 +62,14 @@ export interface ClockSettings {
   showSeconds: boolean;
 }
 
-export type WallpaperSource = 'none' | 'preset' | 'bing' | 'online' | 'live' | 'local';
+export type WallpaperSource =
+  | 'none'
+  | 'preset'
+  | 'bing'
+  | 'online'
+  | 'live'
+  | 'local'
+  | 'pack';
 export type OnlineWallpaperCategory =
   | 'nature'
   | 'minimal'
@@ -72,15 +77,37 @@ export type OnlineWallpaperCategory =
   | 'space'
   | 'dark'
   | 'custom';
-export type LiveWallpaperId = 'aurora' | 'starfield' | 'rain' | 'waves';
+export type LiveWallpaperId =
+  | 'aurora'
+  | 'starfield'
+  | 'rain'
+  | 'waves'
+  | 'constellation'
+  | 'mesh-flow'
+  | 'matrix';
+export type WallpaperRotation = 'off' | 'tab' | 'hourly' | 'daily';
+export type BingMarket = 'zh-CN' | 'en-US' | 'ja-JP';
+export type BingResolution = '1920' | 'UHD';
+export type PrimitiveConfigValue = string | number | boolean;
+export type WidgetInstanceConfig = Record<string, PrimitiveConfigValue>;
 
 export interface WallpaperConfig {
   source: WallpaperSource;
   presetId: string;
   bingIndex: number;
+  bingMarket?: BingMarket;
+  bingResolution?: BingResolution;
   onlineCategory: OnlineWallpaperCategory;
   customUrl: string;
   liveId: LiveWallpaperId;
+  activeLocalId?: string;
+  packId?: string;
+  packProperties?: WidgetInstanceConfig;
+  rotation?: WallpaperRotation;
+  lastRotatedAt?: number;
+  onlineTitle?: string;
+  onlineAuthor?: string;
+  onlineDominantColor?: string;
   blur: number;
   dim: number;
   autoExtractM3: boolean;
@@ -143,15 +170,8 @@ export type WidgetId =
   | 'weather'
   | 'bookmarks';
 
-export type WidgetColSpan = 4 | 6 | 8 | 12;
 export type WidgetTileSize = '2x1' | '2x2' | '4x2' | '4x3';
 export type DesktopTileSize = '1x1' | WidgetTileSize;
-
-export interface WidgetLayoutItem {
-  id: WidgetId;
-  enabled: boolean;
-  colSpan: WidgetColSpan;
-}
 
 export interface DesktopAppItem {
   id: string;
@@ -167,20 +187,28 @@ export interface DesktopWidgetItem {
   kind: 'widget';
   widgetId: WidgetId;
   size: WidgetTileSize;
+  instanceConfig?: WidgetInstanceConfig;
 }
 
-export type DesktopItem = DesktopAppItem | DesktopWidgetItem;
+export interface DesktopOnlineWidgetItem {
+  id: string;
+  kind: 'online-widget';
+  size: WidgetTileSize;
+  manifest: OnlineWidgetManifest;
+}
+
+export type DesktopItem = DesktopAppItem | DesktopWidgetItem | DesktopOnlineWidgetItem;
 
 export interface LayoutConfig {
   zenMode: boolean;
   useFavicons: boolean;
-  widgets: WidgetLayoutItem[];
   desktopItems: DesktopItem[];
 }
 
 export interface OhMyTabDotfiles {
   version: 2;
   locale: LocalePreference;
+  registryBaseUrl?: string;
   theme: ThemeConfig;
   wallpaper: WallpaperConfig;
   bgm: BgmConfig;
@@ -207,6 +235,15 @@ export function isSafeHttpUrl(candidate: string): boolean {
   try {
     const parsed = new URL(candidate);
     return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
+export function isSafeHttpsUrl(candidate: string): boolean {
+  try {
+    const parsed = new URL(candidate.trim());
+    return parsed.protocol === 'https:';
   } catch {
     return false;
   }
@@ -246,16 +283,6 @@ export const DEFAULT_QUICK_LINKS: QuickLinkItem[] = [
     url: 'https://news.ycombinator.com',
     groupId: 'read',
   },
-];
-
-export const DEFAULT_WIDGET_LAYOUT: WidgetLayoutItem[] = [
-  { id: 'quick-links', enabled: true, colSpan: 8 },
-  { id: 'scratchpad', enabled: true, colSpan: 4 },
-  { id: 'todo', enabled: true, colSpan: 4 },
-  { id: 'pomodoro', enabled: true, colSpan: 4 },
-  { id: 'countdown', enabled: true, colSpan: 4 },
-  { id: 'weather', enabled: false, colSpan: 4 },
-  { id: 'bookmarks', enabled: false, colSpan: 6 },
 ];
 
 export const DEFAULT_DESKTOP_ITEMS: DesktopItem[] = [
@@ -350,9 +377,12 @@ export const DEFAULT_DOTFILES: OhMyTabDotfiles = {
     source: 'preset',
     presetId: 'aurora-mist',
     bingIndex: 0,
+    bingMarket: 'zh-CN',
+    bingResolution: '1920',
     onlineCategory: 'nature',
     customUrl: '',
     liveId: 'aurora',
+    rotation: 'off',
     blur: 0,
     dim: 0.12,
     autoExtractM3: true,
@@ -389,7 +419,6 @@ export const DEFAULT_DOTFILES: OhMyTabDotfiles = {
   layout: {
     zenMode: false,
     useFavicons: false,
-    widgets: DEFAULT_WIDGET_LAYOUT,
     desktopItems: DEFAULT_DESKTOP_ITEMS,
   },
 };

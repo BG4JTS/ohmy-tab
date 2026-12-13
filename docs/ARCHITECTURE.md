@@ -37,8 +37,17 @@ OhMyTab 通过以下四层架构确保原生级瞬开体验：
 - **高频状态叶节点化**：每秒刷新的时钟逻辑被严格封闭在 `src/widgets/clock/ClockWidget.tsx` 内部，父级画布与相邻组件保持 **0 重渲染**。
 - **低频重面板懒加载**：`ThemeStudioDrawer`（包含颜色选择器、M3 变体调节、JSON 导入导出与 Custom CSS 编辑器）通过 `React.lazy()` 异步分包，不占用日常打开新标签页的解析开销。
 
+### 1.4 UI 原语层、Portal 浮层层级与响应式容器架构（v0.2.3 目标架构）
+
+为解决多组件视觉割裂、固定行高挤压与层叠上下文污染，v0.2.3 在表现层确立四项结构性约束（完整实施路线见 [`PLAN-v0.2.3.md`](./PLAN-v0.2.3.md)）：
+
+1. **统一 UI 原语层 (`src/ui/`)**：所有控件通过统一原语复用语义化 `--omt-*` 令牌与交互状态层，严禁在业务组件中硬编码色值或手写零散内联表面样式。
+2. **全局 Portal 浮层与 Z-Index 阶梯**：所有弹出面板（BGM、OmniBar 下拉、右键菜单、Modal、Drawer）必须经由 `createPortal(..., document.body)` 脱离 `backdrop-filter` / `opacity` 祖先层叠上下文，严格遵守 `backdrop (-10) < canvas (0) < dock (20) < omnibar (30) < popover (40) < modal/drawer (50)` 层级契约。
+3. **双轴容器查询自适应 (`container-type: size`)**：桌面 Widget 必须依据容器宽高响应 `2x1`（Compact）/ `2x2`（Square）/ `4x2`（Wide）/ `4x3`（Tall）四档排版密度，严禁双滚动条与多实例静态 `id` 冲突。
+4. **原生轻量 Motion 体系**：优先采用 Chromium 原生 `@starting-style` + `transition-behavior: allow-discrete` 与 Pointer FLIP 拖拽，禁用 `transition-all`，守住 MV3 极简包体预算。
+
 ## 2. 最小权限与安全边界
 
 - `manifest.permissions` 仅保留 `["storage", "unlimitedStorage"]`。
-- 所有用户导入的 `Dotfiles JSON` 必须经过 `src/schemas/dotfiles.ts`（基于轻量级 `valibot`）校验，拒绝 `javascript:`、`vbscript:`、`data:text/html` 等危险协议 URL，防止配置分享引发存储型 XSS。
-- `scripts/quality-gate.mjs` 在每次构建后自动校验产物包体积与 `manifest.json` 权限白名单，违规直接阻断构建与 CI。
+- 所有用户导入的 `Dotfiles JSON` 必须经过 `src/schemas/dotfiles.ts`（基于轻量级 `valibot`）校验，拒绝 `javascript:`、`vbscript:`、`data:text/html` 等危险协议 URL，防止配置分享引发存储型 XSS（Dev 预发布阶段采用断代升级策略，不保留旧版历史 Schema 兼容包袱）。
+- `scripts/quality-gate.mjs` 在每次构建后自动校验产物包体积与 `manifest.json` 权限白名单，违规直接阻断构建与 CI；v0.2.3 进一步将质量门禁扩充至 **Gate 6（Design Hygiene 静态规范）**、**Gate 7（36 组 WCAG AA 对比度矩阵）**、**Gate 8（Playwright 真实 Chromium 零重叠/零挤压/穿透审计）** 与 **Gate 9（视觉回归截图 + Axe A11y）**。

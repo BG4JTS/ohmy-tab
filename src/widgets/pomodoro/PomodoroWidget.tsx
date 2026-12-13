@@ -1,8 +1,9 @@
 import { ArrowCounterClockwise, Pause, Play, Timer } from '@phosphor-icons/react';
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import { WidgetShell } from '@/components/WidgetShell';
 import { useI18n } from '@/i18n/use-i18n';
 import { useSettingsStore } from '@/stores/use-settings-store';
+import { Badge, Button, SegmentedControl } from '@/ui';
 
 type PomodoroPhase = 'focus' | 'break';
 
@@ -18,6 +19,7 @@ function formatTimer(totalSeconds: number): string {
  */
 export default function PomodoroWidget() {
   const { t } = useI18n();
+  const headingId = useId();
   const focusMinutes = useSettingsStore((s) => s.pomodoro.focusMinutes);
   const breakMinutes = useSettingsStore((s) => s.pomodoro.breakMinutes);
 
@@ -49,8 +51,8 @@ export default function PomodoroWidget() {
     return () => window.clearInterval(timer);
   }, [running, phase, focusMinutes, breakMinutes]);
 
-  const progressPct =
-    totalSec > 0 ? Math.min(100, ((totalSec - remainingSec) / totalSec) * 100) : 0;
+  const progressRatio =
+    totalSec > 0 ? Math.min(1, Math.max(0, (totalSec - remainingSec) / totalSec)) : 0;
 
   const switchPhase = (next: PomodoroPhase) => {
     setRunning(false);
@@ -58,66 +60,77 @@ export default function PomodoroWidget() {
     setRemainingSec((next === 'focus' ? focusMinutes : breakMinutes) * 60);
   };
 
+  const phaseOptions = useMemo(
+    () =>
+      [
+        {
+          value: 'focus',
+          label: (
+            <span className="inline-flex min-w-0 items-center gap-1 truncate">
+              <span className="truncate">{t('pomodoro.focus')}</span>
+              <span className="omt-hide-narrow tabular-nums opacity-80">
+                {focusMinutes}
+                {t('pomodoro.minSuffix')}
+              </span>
+            </span>
+          ),
+          ariaLabel: `${t('pomodoro.focus')} ${focusMinutes}${t('pomodoro.minSuffix')}`,
+        },
+        {
+          value: 'break',
+          label: (
+            <span className="inline-flex min-w-0 items-center gap-1 truncate">
+              <span className="truncate">{t('pomodoro.break')}</span>
+              <span className="omt-hide-narrow tabular-nums opacity-80">
+                {breakMinutes}
+                {t('pomodoro.minSuffix')}
+              </span>
+            </span>
+          ),
+          ariaLabel: `${t('pomodoro.break')} ${breakMinutes}${t('pomodoro.minSuffix')}`,
+        },
+      ] as const,
+    [t, focusMinutes, breakMinutes],
+  );
+
+  const activeMinutes = phase === 'focus' ? focusMinutes : breakMinutes;
+
   return (
     <WidgetShell
-      ariaLabelledBy="omt-pomodoro-heading"
+      ariaLabelledBy={headingId}
       bodyClassName="justify-center"
       header={
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
+        <div className="flex min-w-0 items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-1.5">
             <Timer
               size={18}
               weight="duotone"
               aria-hidden="true"
+              className="shrink-0"
               style={{ color: 'var(--omt-primary)' }}
             />
             <h2
-              id="omt-pomodoro-heading"
-              className="text-base font-semibold tracking-tight"
+              id={headingId}
+              className="min-w-0 truncate text-base font-semibold tracking-tight"
             >
               {t('pomodoro.title')}
             </h2>
           </div>
 
-          <div className="flex items-center gap-1">
-            {(['focus', 'break'] as const).map((item) => (
-              <button
-                key={item}
-                type="button"
-                onClick={() => switchPhase(item)}
-                aria-pressed={phase === item}
-                className="cursor-pointer px-2.5 py-1 text-xs font-medium"
-                style={{
-                  backgroundColor:
-                    phase === item
-                      ? 'var(--omt-primary-container)'
-                      : 'var(--omt-surface)',
-                  color:
-                    phase === item
-                      ? 'var(--omt-on-primary-container)'
-                      : 'var(--omt-on-surface-variant)',
-                  borderRadius: 'var(--omt-radius-pill)',
-                }}
-              >
-                {item === 'focus'
-                  ? `${t('pomodoro.focus')} ${focusMinutes}${t('pomodoro.minSuffix')}`
-                  : `${t('pomodoro.break')} ${breakMinutes}${t('pomodoro.minSuffix')}`}
-              </button>
-            ))}
-          </div>
+          <Badge tone="primary" size="sm" className="tabular-nums">
+            {activeMinutes}
+            {t('pomodoro.minSuffix')}
+          </Badge>
         </div>
       }
       footer={
-        <div className="flex items-center justify-center gap-2">
-          <button
-            type="button"
+        <div className="flex min-w-0 items-center justify-center gap-2">
+          <Button
+            variant="primary"
+            size="sm"
+            pill
             onClick={() => setRunning((r) => !r)}
-            className="omt-m3-morph inline-flex cursor-pointer items-center gap-1.5 px-4 py-2 text-xs font-semibold"
-            style={{
-              backgroundColor: 'var(--omt-primary)',
-              color: 'var(--omt-on-primary)',
-              borderRadius: 'var(--omt-radius-pill)',
-            }}
+            className="px-4 font-semibold"
           >
             {running ? (
               <>
@@ -130,31 +143,36 @@ export default function PomodoroWidget() {
                 {t('pomodoro.start')}
               </>
             )}
-          </button>
+          </Button>
 
-          <button
-            type="button"
+          <Button
+            variant="secondary"
+            size="sm"
+            pill
+            aria-label={t('pomodoro.reset')}
             onClick={() => {
               setRunning(false);
               setRemainingSec(totalSec);
             }}
-            aria-label={t('pomodoro.reset')}
-            className="omt-m3-morph inline-flex cursor-pointer items-center gap-1 px-3 py-2 text-xs font-medium"
-            style={{
-              backgroundColor: 'var(--omt-secondary-container)',
-              color: 'var(--omt-on-secondary-container)',
-              borderRadius: 'var(--omt-radius-pill)',
-            }}
           >
             <ArrowCounterClockwise size={14} aria-hidden="true" />
-            {t('pomodoro.reset')}
-          </button>
+            <span className="omt-compact-label">{t('pomodoro.reset')}</span>
+          </Button>
         </div>
       }
     >
-      <div className="flex flex-col items-center gap-3 py-2">
+      <div className="flex min-w-0 flex-col items-center gap-2.5">
+        <SegmentedControl
+          ariaLabel={t('pomodoro.title')}
+          options={phaseOptions}
+          value={phase}
+          onChange={switchPhase}
+          size="sm"
+          fullWidth
+        />
+
         <span
-          className="tabular-nums text-4xl font-semibold tracking-tight"
+          className="tabular-nums text-4xl font-semibold leading-none tracking-tight"
           style={{ color: 'var(--omt-on-bg)' }}
         >
           {formatTimer(remainingSec)}
@@ -168,9 +186,9 @@ export default function PomodoroWidget() {
           }}
         >
           <div
-            className="h-full transition-all duration-300"
+            className="h-full w-full origin-left transition-transform duration-300"
             style={{
-              width: `${progressPct}%`,
+              transform: `scaleX(${progressRatio})`,
               backgroundColor: 'var(--omt-primary)',
             }}
           />

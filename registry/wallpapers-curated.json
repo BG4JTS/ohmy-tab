@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-13T00:00:00.000Z",
+  "items": [
+    {
+      "id": "reg-wp-yosemite",
+      "provider": "unsplash",
+      "title": "Yosemite Valley Dawn",
+      "author": "Bailey Zindel",
+      "attributionUrl": "https://unsplash.com/photos/NRQV-hBF10M",
+      "thumbUrl": "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=640&q=75",
+      "fullUrl": "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=2560&q=85",
+      "resolution": "2560×1440",
+      "dominantColor": "#35607a",
+      "mediaKind": "image",
+      "category": "nature"
+    },
+    {
+      "id": "reg-wp-alpine-stars",
+      "provider": "wallhaven",
+      "title": "Starlit Alpine Peaks",
+      "author": "Benjamin Voros",
+      "attributionUrl": "https://unsplash.com/photos/phIFdC6lA4E",
+      "thumbUrl": "https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=640&q=75",
+      "fullUrl": "https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=2560&q=85",
+      "resolution": "3840×2160",
+      "dominantColor": "#1f2d47",
+      "mediaKind": "image",
+      "category": "dark"
+    },
+    {
+      "id": "reg-wp-emerald-lake",
+      "provider": "pexels",
+      "title": "Calm Emerald Lake",
+      "author": "Pexels Curated",
+      "attributionUrl": "https://www.pexels.com",
+      "thumbUrl": "https://images.pexels.com/photos/3225517/pexels-photo-3225517.jpeg?auto=compress&cs=tinysrgb&w=640",
+      "fullUrl": "https://images.pexels.com/photos/3225517/pexels-photo-3225517.jpeg?auto=compress&cs=tinysrgb&w=2560",
+      "resolution": "2560×1440",
+      "dominantColor": "#255c54",
+      "mediaKind": "image",
+      "category": "nature"
+    }
+  ]
+}

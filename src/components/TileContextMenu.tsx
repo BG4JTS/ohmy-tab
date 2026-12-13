@@ -1,7 +1,7 @@
-import { ArrowSquareOut, Layout, Storefront, Trash } from '@phosphor-icons/react';
-import { useEffect, useRef } from 'react';
+import { ArrowUpRight, Layout, Storefront, Trash } from '@phosphor-icons/react';
 import { useI18n } from '@/i18n/use-i18n';
 import type { DesktopItem, WidgetTileSize } from '@/schemas/dotfiles';
+import { ContextMenu, ContextMenuDivider, ContextMenuItem } from '@/ui';
 
 const WIDGET_SIZES: readonly WidgetTileSize[] = ['2x1', '2x2', '4x2', '4x3'];
 
@@ -29,49 +29,9 @@ export function TileContextMenu({
   onOpenGallery,
 }: TileContextMenuProps) {
   const { t } = useI18n();
-  const menuRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const onPointerDown = (event: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
-        onClose();
-      }
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        onClose();
-      }
-    };
-
-    window.addEventListener('mousedown', onPointerDown);
-    window.addEventListener('keydown', onKeyDown);
-    return () => {
-      window.removeEventListener('mousedown', onPointerDown);
-      window.removeEventListener('keydown', onKeyDown);
-    };
-  }, [onClose]);
-
-  const clampedX =
-    typeof window !== 'undefined'
-      ? Math.max(12, Math.min(x, window.innerWidth - 224))
-      : x;
-  const clampedY =
-    typeof window !== 'undefined'
-      ? Math.max(12, Math.min(y, window.innerHeight - 230))
-      : y;
 
   return (
-    <div
-      ref={menuRef}
-      role="menu"
-      aria-label={label}
-      className="omt-card fixed z-50 flex w-52 flex-col gap-1 p-1.5 shadow-2xl"
-      style={{
-        left: `${clampedX}px`,
-        top: `${clampedY}px`,
-        backgroundColor: 'var(--omt-surface-highest)',
-      }}
-    >
+    <ContextMenu open x={x} y={y} onClose={onClose} ariaLabel={label} className="w-52">
       <div
         className="truncate px-2.5 py-1 text-[11px] font-semibold"
         style={{ color: 'var(--omt-on-surface-variant)' }}
@@ -86,14 +46,10 @@ export function TileContextMenu({
           rel="noopener noreferrer"
           role="menuitem"
           onClick={onClose}
-          className="omt-interactive flex items-center gap-2 px-2.5 py-2 text-xs font-medium no-underline"
-          style={{
-            borderRadius: 'var(--omt-radius-control)',
-            color: 'var(--omt-on-surface)',
-          }}
+          className="omt-btn omt-btn-ghost w-full justify-start px-2.5 py-1.5 text-left text-xs no-underline"
         >
-          <ArrowSquareOut size={14} aria-hidden="true" />
-          <span>{t('context.openNewTab')}</span>
+          <ArrowUpRight size={14} aria-hidden="true" className="shrink-0" />
+          <span className="min-w-0 flex-1 truncate">{t('context.openNewTab')}</span>
         </a>
       ) : (
         <div className="flex flex-col gap-1.5 px-2.5 py-1.5">
@@ -116,14 +72,9 @@ export function TileContextMenu({
                     onResize(item.id, sz);
                     onClose();
                   }}
-                  className="tabular-nums cursor-pointer py-1 text-[11px] font-semibold transition-colors"
-                  style={{
-                    borderRadius: 'var(--omt-radius-control)',
-                    backgroundColor: active
-                      ? 'var(--omt-primary)'
-                      : 'var(--omt-surface)',
-                    color: active ? 'var(--omt-on-primary)' : 'var(--omt-on-surface)',
-                  }}
+                  className={`omt-btn tabular-nums py-1 text-[11px] font-semibold ${
+                    active ? 'omt-btn-primary' : 'omt-btn-secondary'
+                  }`}
                 >
                   {sz}
                 </button>
@@ -134,64 +85,41 @@ export function TileContextMenu({
       )}
 
       {onOpenGallery ? (
-        <button
-          type="button"
-          role="menuitem"
+        <ContextMenuItem
+          icon={<Storefront size={14} aria-hidden="true" />}
           onClick={() => {
             onOpenGallery();
             onClose();
           }}
-          className="omt-interactive flex w-full cursor-pointer items-center gap-2 px-2.5 py-2 text-left text-xs font-medium"
-          style={{
-            borderRadius: 'var(--omt-radius-control)',
-            color: 'var(--omt-on-surface)',
-          }}
         >
-          <Storefront size={14} aria-hidden="true" />
-          <span>{t('desktop.galleryTitle')}</span>
-        </button>
+          {t('desktop.galleryTitle')}
+        </ContextMenuItem>
       ) : null}
 
       {onToggleEditMode ? (
-        <button
-          type="button"
-          role="menuitem"
+        <ContextMenuItem
+          icon={<Layout size={14} aria-hidden="true" />}
           onClick={() => {
             onToggleEditMode();
             onClose();
           }}
-          className="omt-interactive flex w-full cursor-pointer items-center gap-2 px-2.5 py-2 text-left text-xs font-medium"
-          style={{
-            borderRadius: 'var(--omt-radius-control)',
-            color: 'var(--omt-on-surface)',
-          }}
         >
-          <Layout size={14} aria-hidden="true" />
-          <span>{t('context.editDesktop')}</span>
-        </button>
+          {t('context.editDesktop')}
+        </ContextMenuItem>
       ) : null}
 
-      <div
-        className="my-0.5 h-px"
-        style={{ backgroundColor: 'var(--omt-outline-variant)' }}
-      />
+      <ContextMenuDivider />
 
-      <button
-        type="button"
-        role="menuitem"
+      <ContextMenuItem
+        danger
+        icon={<Trash size={14} aria-hidden="true" />}
         onClick={() => {
           onRemove(item.id);
           onClose();
         }}
-        className="omt-interactive flex w-full cursor-pointer items-center gap-2 px-2.5 py-2 text-left text-xs font-medium"
-        style={{
-          borderRadius: 'var(--omt-radius-control)',
-          color: '#f87171',
-        }}
       >
-        <Trash size={14} aria-hidden="true" />
-        <span>{t('context.remove')}</span>
-      </button>
-    </div>
+        {t('context.remove')}
+      </ContextMenuItem>
+    </ContextMenu>
   );
 }

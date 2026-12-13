@@ -1,7 +1,9 @@
 import * as v from 'valibot';
 import {
-  DEFAULT_DESKTOP_ITEMS,
-  DEFAULT_DOTFILES,
+  isSafeHttpsUrl,
+  OnlineWidgetManifestSchema,
+} from '@/marketplace/registry-schema';
+import {
   isSafeHttpUrl,
   isSafeSearchTemplate,
   type OhMyTabDotfiles,
@@ -52,14 +54,6 @@ export const QuickLinkSchema = v.object({
   groupId: v.optional(v.pipe(v.string(), v.maxLength(32))),
 });
 
-const ThemeConfigV1Schema = v.object({
-  paradigm: v.picklist(['zen-bento', 'material-you-m3']),
-  mode: v.picklist(['system', 'light', 'dark']),
-  seedColor: HexColorSchema,
-  m3Variant: v.picklist(['tonal-spot', 'vibrant', 'expressive', 'monochrome']),
-  customCss: v.pipe(v.string(), v.maxLength(16384)),
-});
-
 export const ThemeConfigSchema = v.object({
   paradigm: v.picklist(['zen-bento', 'material-you-m3', 'terminal-mono']),
   mode: v.picklist(['system', 'light', 'dark']),
@@ -69,19 +63,61 @@ export const ThemeConfigSchema = v.object({
   customCss: v.pipe(v.string(), v.maxLength(16384)),
 });
 
+const FORBIDDEN_CONFIG_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
+export const WidgetInstanceConfigSchema = v.pipe(
+  v.unknown(),
+  v.check((val): val is Record<string, unknown> => {
+    if (!val || typeof val !== 'object' || Array.isArray(val)) return false;
+    const keys = Object.keys(val as Record<string, unknown>);
+    if (keys.length > 24) return false;
+    return keys.every((k) => !FORBIDDEN_CONFIG_KEYS.has(k));
+  }, 'Invalid or forbidden instanceConfig keys'),
+  v.record(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxLength(48),
+      v.check((k) => !FORBIDDEN_CONFIG_KEYS.has(k), 'Forbidden property key'),
+    ),
+    v.union([v.pipe(v.string(), v.maxLength(256)), v.number(), v.boolean()]),
+  ),
+);
+
 const WallpaperSchema = v.object({
-  source: v.picklist(['none', 'preset', 'bing', 'online', 'live', 'local']),
+  source: v.picklist(['none', 'preset', 'bing', 'online', 'live', 'local', 'pack']),
   presetId: v.pipe(v.string(), v.maxLength(48)),
   bingIndex: v.optional(
     v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(7)),
     0,
   ),
+  bingMarket: v.optional(v.picklist(['zh-CN', 'en-US', 'ja-JP']), 'zh-CN'),
+  bingResolution: v.optional(v.picklist(['1920', 'UHD']), '1920'),
   onlineCategory: v.optional(
     v.picklist(['nature', 'minimal', 'architecture', 'space', 'dark', 'custom']),
     'nature',
   ),
   customUrl: v.optional(v.pipe(v.string(), v.maxLength(2048)), ''),
-  liveId: v.optional(v.picklist(['aurora', 'starfield', 'rain', 'waves']), 'aurora'),
+  liveId: v.optional(
+    v.picklist([
+      'aurora',
+      'starfield',
+      'rain',
+      'waves',
+      'constellation',
+      'mesh-flow',
+      'matrix',
+    ]),
+    'aurora',
+  ),
+  activeLocalId: v.optional(v.pipe(v.string(), v.maxLength(64))),
+  packId: v.optional(v.pipe(v.string(), v.maxLength(64))),
+  packProperties: v.optional(WidgetInstanceConfigSchema),
+  rotation: v.optional(v.picklist(['off', 'tab', 'hourly', 'daily']), 'off'),
+  lastRotatedAt: v.optional(v.number()),
+  onlineTitle: v.optional(v.pipe(v.string(), v.maxLength(160))),
+  onlineAuthor: v.optional(v.pipe(v.string(), v.maxLength(120))),
+  onlineDominantColor: v.optional(HexColorSchema),
   blur: v.pipe(v.number(), v.minValue(0), v.maxValue(32)),
   dim: v.pipe(v.number(), v.minValue(0), v.maxValue(0.85)),
   autoExtractM3: v.boolean(),
@@ -131,12 +167,6 @@ const WidgetIdPicklist = v.picklist([
   'bookmarks',
 ]);
 
-const WidgetLayoutItemSchema = v.object({
-  id: WidgetIdPicklist,
-  enabled: v.boolean(),
-  colSpan: v.picklist([4, 6, 8, 12]),
-});
-
 const DesktopAppItemSchema = v.object({
   id: v.pipe(v.string(), v.minLength(1), v.maxLength(64)),
   kind: v.literal('app'),
@@ -151,28 +181,36 @@ const DesktopWidgetItemSchema = v.object({
   kind: v.literal('widget'),
   widgetId: WidgetIdPicklist,
   size: v.picklist(['2x1', '2x2', '4x2', '4x3']),
+  instanceConfig: v.optional(WidgetInstanceConfigSchema),
+});
+
+const DesktopOnlineWidgetItemSchema = v.object({
+  id: v.pipe(v.string(), v.minLength(1), v.maxLength(64)),
+  kind: v.literal('online-widget'),
+  size: v.picklist(['2x1', '2x2', '4x2', '4x3']),
+  manifest: OnlineWidgetManifestSchema,
 });
 
 const DesktopItemSchema = v.variant('kind', [
   DesktopAppItemSchema,
   DesktopWidgetItemSchema,
+  DesktopOnlineWidgetItemSchema,
 ]);
 
-export const DotfilesV1Schema = v.object({
-  version: v.literal(1),
-  theme: ThemeConfigV1Schema,
-  defaultEngine: v.picklist(['google', 'bing', 'duckduckgo', 'github', 'mdn']),
-  clock: v.object({
-    use24Hour: v.boolean(),
-    showSeconds: v.boolean(),
-  }),
-  quickLinks: v.pipe(v.array(QuickLinkSchema), v.maxLength(36)),
-  scratchpad: v.pipe(v.string(), v.maxLength(8192)),
-});
-
-export const DotfilesV2Schema = v.object({
+export const DotfilesSchema = v.object({
   version: v.literal(2),
   locale: v.picklist(['auto', 'zh-CN', 'en-US']),
+  registryBaseUrl: v.optional(
+    v.pipe(
+      v.string(),
+      v.trim(),
+      v.maxLength(512),
+      v.check(
+        (val) => val === '' || isSafeHttpsUrl(val),
+        'registryBaseUrl must be empty or a valid https:// URL',
+      ),
+    ),
+  ),
   theme: ThemeConfigSchema,
   wallpaper: WallpaperSchema,
   bgm: v.optional(BgmSchema, {
@@ -207,36 +245,9 @@ export const DotfilesV2Schema = v.object({
   layout: v.object({
     zenMode: v.boolean(),
     useFavicons: v.boolean(),
-    widgets: v.pipe(v.array(WidgetLayoutItemSchema), v.minLength(1), v.maxLength(12)),
-    desktopItems: v.optional(v.pipe(v.array(DesktopItemSchema), v.maxLength(64))),
+    desktopItems: v.pipe(v.array(DesktopItemSchema), v.maxLength(64)),
   }),
 });
-
-export const DotfilesSchema = DotfilesV2Schema;
-
-export function migrateV1ToV2(
-  v1: v.InferOutput<typeof DotfilesV1Schema>,
-): OhMyTabDotfiles {
-  return {
-    ...DEFAULT_DOTFILES,
-    theme: {
-      ...v1.theme,
-      fontFamily: 'sans',
-    },
-    defaultEngine: v1.defaultEngine,
-    clock: v1.clock,
-    quickLinks: v1.quickLinks,
-    notes: [
-      {
-        id: 'note-1',
-        title: 'Quick Note',
-        content: v1.scratchpad,
-        updatedAt: Date.now(),
-      },
-    ],
-    activeNoteId: 'note-1',
-  };
-}
 
 export function parseDotfilesJson(rawJson: string): ParseDotfilesResult {
   const trimmed = rawJson.trim();
@@ -251,26 +262,7 @@ export function parseDotfilesJson(rawJson: string): ParseDotfilesResult {
     return { ok: false, error: 'Invalid JSON syntax.' };
   }
 
-  if (
-    typeof parsedUnknown === 'object' &&
-    parsedUnknown !== null &&
-    (parsedUnknown as { version?: unknown }).version === 1
-  ) {
-    const v1Result = v.safeParse(DotfilesV1Schema, parsedUnknown);
-    if (!v1Result.success) {
-      const firstIssue = v1Result.issues[0];
-      const pathLabel = firstIssue.path
-        ?.map((segment) => String(segment.key))
-        .join('.');
-      return {
-        ok: false,
-        error: pathLabel ? `${pathLabel}: ${firstIssue.message}` : firstIssue.message,
-      };
-    }
-    return { ok: true, data: migrateV1ToV2(v1Result.output) };
-  }
-
-  const result = v.safeParse(DotfilesV2Schema, parsedUnknown);
+  const result = v.safeParse(DotfilesSchema, parsedUnknown);
   if (!result.success) {
     const firstIssue = result.issues[0];
     const pathLabel = firstIssue.path?.map((segment) => String(segment.key)).join('.');
@@ -280,16 +272,7 @@ export function parseDotfilesJson(rawJson: string): ParseDotfilesResult {
     };
   }
 
-  return {
-    ok: true,
-    data: {
-      ...result.output,
-      layout: {
-        ...result.output.layout,
-        desktopItems: result.output.layout.desktopItems ?? DEFAULT_DESKTOP_ITEMS,
-      },
-    },
-  };
+  return { ok: true, data: result.output };
 }
 
 export function encodeShareCode(dotfiles: OhMyTabDotfiles): string {

@@ -50,7 +50,7 @@ export const WORKSPACE_PRESETS: readonly WorkspacePreset[] = [
       m3Variant: 'expressive',
       fontFamily: 'sans',
     },
-    wallpaper: { source: 'preset', presetId: 'aurora-mist', blur: 0, dim: 0.2 },
+    wallpaper: { source: 'none', blur: 0, dim: 0 },
     enabledWidgets: ['quick-links', 'scratchpad', 'todo', 'pomodoro', 'countdown'],
   },
   {

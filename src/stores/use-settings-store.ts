@@ -1,14 +1,15 @@
 import { create } from 'zustand';
-import { createJSONStorage, persist, type StateStorage } from 'zustand/middleware';
-import type { LocalePreference } from '@/i18n/messages';
+import { createJSONStorage, persist } from 'zustand/middleware';
+import { type LocalePreference, persistLocaleL1 } from '@/i18n/core';
+import type { OnlineWidgetManifest } from '@/marketplace/registry-schema';
 import {
   type BgmConfig,
   type ClockSettings,
   type CountdownItem,
   DEFAULT_DESKTOP_ITEMS,
   DEFAULT_DOTFILES,
-  DEFAULT_WIDGET_LAYOUT,
   type DesktopItem,
+  isSafeHttpsUrl,
   isSafeHttpUrl,
   isSafeSearchTemplate,
   type OhMyTabDotfiles,
@@ -19,9 +20,14 @@ import {
   type WallpaperConfig,
   type WeatherSettings,
   type WidgetId,
+  type WidgetInstanceConfig,
   type WidgetTileSize,
   type WorldClockItem,
 } from '@/schemas/dotfiles-defaults';
+import {
+  createDebouncedStorage,
+  subscribeCrossTabStorage,
+} from '@/stores/debounced-storage';
 import { applyAndPersistTheme } from '@/themes/apply-theme';
 import type {
   ColorMode,
@@ -31,81 +37,40 @@ import type {
   ThemeParadigm,
 } from '@/themes/types';
 
-const L2_STORAGE_KEY = 'omt:l2:settings';
+export const L2_STORAGE_KEY = 'omt:l2:settings';
+const FORBIDDEN_CONFIG_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
-interface ExtensionStorageArea {
-  get: (key: string) => Promise<Record<string, unknown>>;
-  set: (items: Record<string, unknown>) => Promise<void>;
-  remove: (key: string) => Promise<void>;
+const storageController = createDebouncedStorage(300);
+
+export function flushSettingsStorage(): Promise<void> {
+  return storageController.flush();
 }
 
-function getExtensionLocalStorage(): ExtensionStorageArea | null {
-  const globalChrome = (
-    globalThis as unknown as {
-      chrome?: { storage?: { local?: ExtensionStorageArea } };
+function sanitizeInstanceConfig(
+  current: WidgetInstanceConfig | undefined,
+  patch: WidgetInstanceConfig,
+): WidgetInstanceConfig {
+  const next: WidgetInstanceConfig = { ...(current ?? {}) };
+  for (const [key, value] of Object.entries(patch)) {
+    if (!key || key.length > 48 || FORBIDDEN_CONFIG_KEYS.has(key)) continue;
+    if (typeof value === 'string') {
+      next[key] = value.slice(0, 256);
+    } else if (
+      (typeof value === 'number' && Number.isFinite(value)) ||
+      typeof value === 'boolean'
+    ) {
+      next[key] = value;
     }
-  ).chrome;
-  if (globalChrome?.storage?.local) {
-    return globalChrome.storage.local;
   }
-  return null;
+  const entries = Object.entries(next).slice(0, 24);
+  return Object.fromEntries(entries);
 }
-
-const extensionOrWebStorage: StateStorage = {
-  getItem: async (name: string): Promise<string | null> => {
-    const extStorage = getExtensionLocalStorage();
-    if (extStorage) {
-      const record = await extStorage.get(name);
-      const val = record[name];
-      return typeof val === 'string' ? val : null;
-    }
-    if (typeof localStorage !== 'undefined') {
-      return localStorage.getItem(name);
-    }
-    return null;
-  },
-  setItem: async (name: string, value: string): Promise<void> => {
-    const extStorage = getExtensionLocalStorage();
-    if (extStorage) {
-      await extStorage.set({ [name]: value });
-      return;
-    }
-    if (typeof localStorage !== 'undefined') {
-      localStorage.setItem(name, value);
-    }
-  },
-  removeItem: async (name: string): Promise<void> => {
-    const extStorage = getExtensionLocalStorage();
-    if (extStorage) {
-      await extStorage.remove(name);
-      return;
-    }
-    if (typeof localStorage !== 'undefined') {
-      localStorage.removeItem(name);
-    }
-  },
-};
 
 function defaultSizeForWidget(widgetId: WidgetId): WidgetTileSize {
   if (widgetId === 'quick-links' || widgetId === 'bookmarks') return '4x2';
   if (widgetId === 'weather') return '2x1';
   if (widgetId === 'todo' || widgetId === 'scratchpad') return '4x2';
   return '2x2';
-}
-
-function syncWidgetEnabledFlags(
-  widgets: OhMyTabDotfiles['layout']['widgets'],
-  desktopItems: DesktopItem[],
-) {
-  const activeIds = new Set(
-    desktopItems
-      .filter(
-        (item): item is Extract<DesktopItem, { kind: 'widget' }> =>
-          item.kind === 'widget',
-      )
-      .map((item) => item.widgetId),
-  );
-  return widgets.map((w) => ({ ...w, enabled: activeIds.has(w.id) }));
 }
 
 function makeId(prefix: string): string {
@@ -115,6 +80,7 @@ function makeId(prefix: string): string {
 export interface SettingsState extends OhMyTabDotfiles {
   /** Backward-compatible active note content getter/setter */
   setLocale: (locale: LocalePreference) => void;
+  setRegistryBaseUrl: (url: string) => void;
   setParadigm: (paradigm: ThemeParadigm) => void;
   setColorMode: (mode: ColorMode) => void;
   setSeedColor: (seedColor: string) => void;
@@ -187,7 +153,16 @@ export interface SettingsState extends OhMyTabDotfiles {
     url: string,
     accentColor?: string,
   ) => { ok: boolean; error?: string };
-  addDesktopWidget: (widgetId: WidgetId, size?: WidgetTileSize) => void;
+  addDesktopWidget: (
+    widgetId: WidgetId,
+    size?: WidgetTileSize,
+    instanceConfig?: WidgetInstanceConfig,
+  ) => void;
+  addOnlineDesktopWidget: (
+    manifest: OnlineWidgetManifest,
+    size?: WidgetTileSize,
+  ) => void;
+  updateDesktopWidgetConfig: (itemId: string, patch: WidgetInstanceConfig) => void;
   removeDesktopItem: (id: string) => void;
   removeDesktopWidgetsByType: (widgetId: WidgetId) => void;
   resizeDesktopItem: (id: string, size: WidgetTileSize) => void;
@@ -213,6 +188,7 @@ function extractDotfiles(state: SettingsState): OhMyTabDotfiles {
   return {
     version: 2,
     locale: state.locale,
+    ...(state.registryBaseUrl ? { registryBaseUrl: state.registryBaseUrl } : {}),
     theme: state.theme,
     wallpaper: state.wallpaper,
     bgm: state.bgm,
@@ -237,7 +213,17 @@ export const useSettingsStore = create<SettingsState>()(
     (set, get) => ({
       ...DEFAULT_DOTFILES,
 
-      setLocale: (locale) => set({ locale }),
+      setLocale: (locale) => {
+        persistLocaleL1(locale);
+        set({ locale });
+      },
+
+      setRegistryBaseUrl: (rawUrl) => {
+        const trimmed = rawUrl.trim();
+        if (trimmed === '' || isSafeHttpsUrl(trimmed)) {
+          set({ registryBaseUrl: trimmed || undefined });
+        }
+      },
 
       setParadigm: (paradigm) =>
         set((state) => ({
@@ -598,9 +584,6 @@ export const useSettingsStore = create<SettingsState>()(
           return {
             layout: {
               ...state.layout,
-              widgets: state.layout.widgets.map((w) =>
-                w.id === id ? { ...w, enabled: !exists } : w,
-              ),
               desktopItems,
             },
           };
@@ -668,23 +651,59 @@ export const useSettingsStore = create<SettingsState>()(
         return { ok: true };
       },
 
-      addDesktopWidget: (widgetId, size) =>
+      addDesktopWidget: (widgetId, size, instanceConfig) =>
         set((state) => {
+          const sanitizedConfig = instanceConfig
+            ? sanitizeInstanceConfig(undefined, instanceConfig)
+            : undefined;
           const nextItem: DesktopItem = {
             id: makeId('w'),
             kind: 'widget',
             widgetId,
             size: size ?? defaultSizeForWidget(widgetId),
+            ...(sanitizedConfig && Object.keys(sanitizedConfig).length > 0
+              ? { instanceConfig: sanitizedConfig }
+              : {}),
           };
           const desktopItems = [...state.layout.desktopItems, nextItem].slice(0, 64);
           return {
             layout: {
               ...state.layout,
-              widgets: syncWidgetEnabledFlags(state.layout.widgets, desktopItems),
               desktopItems,
             },
           };
         }),
+
+      addOnlineDesktopWidget: (manifest, size) =>
+        set((state) => {
+          const nextItem: DesktopItem = {
+            id: makeId('ow'),
+            kind: 'online-widget',
+            size: size ?? manifest.defaultSize,
+            manifest,
+          };
+          return {
+            layout: {
+              ...state.layout,
+              desktopItems: [...state.layout.desktopItems, nextItem].slice(0, 64),
+            },
+          };
+        }),
+
+      updateDesktopWidgetConfig: (itemId, patch) =>
+        set((state) => ({
+          layout: {
+            ...state.layout,
+            desktopItems: state.layout.desktopItems.map((item) =>
+              item.id === itemId && item.kind === 'widget'
+                ? {
+                    ...item,
+                    instanceConfig: sanitizeInstanceConfig(item.instanceConfig, patch),
+                  }
+                : item,
+            ),
+          },
+        })),
 
       removeDesktopItem: (id) =>
         set((state) => {
@@ -694,7 +713,6 @@ export const useSettingsStore = create<SettingsState>()(
           return {
             layout: {
               ...state.layout,
-              widgets: syncWidgetEnabledFlags(state.layout.widgets, desktopItems),
               desktopItems,
             },
           };
@@ -708,7 +726,6 @@ export const useSettingsStore = create<SettingsState>()(
           return {
             layout: {
               ...state.layout,
-              widgets: syncWidgetEnabledFlags(state.layout.widgets, desktopItems),
               desktopItems,
             },
           };
@@ -719,7 +736,10 @@ export const useSettingsStore = create<SettingsState>()(
           layout: {
             ...state.layout,
             desktopItems: state.layout.desktopItems.map((item) =>
-              item.id === id && item.kind === 'widget' ? { ...item, size } : item,
+              item.id === id &&
+              (item.kind === 'widget' || item.kind === 'online-widget')
+                ? { ...item, size }
+                : item,
             ),
           },
         })),
@@ -759,17 +779,12 @@ export const useSettingsStore = create<SettingsState>()(
                 ),
               ].slice(0, 64)
             : state.layout.desktopItems;
-          const nextWidgets = syncWidgetEnabledFlags(
-            state.layout.widgets,
-            nextDesktopItems,
-          );
           return {
             theme: nextTheme,
             wallpaper: nextWallpaper,
             layout: {
               ...state.layout,
               zenMode: false,
-              widgets: nextWidgets,
               desktopItems: nextDesktopItems,
             },
           };
@@ -792,92 +807,39 @@ export const useSettingsStore = create<SettingsState>()(
     {
       name: L2_STORAGE_KEY,
       version: 2,
-      storage: createJSONStorage(() => extensionOrWebStorage),
+      storage: createJSONStorage(() => storageController.storage),
       migrate: (persisted: unknown): OhMyTabDotfiles => {
         if (!persisted || typeof persisted !== 'object') {
           return DEFAULT_DOTFILES;
         }
         const raw = persisted as Record<string, unknown>;
-        if (raw.version === 2) {
-          const rawLayout = raw.layout as
-            | Partial<OhMyTabDotfiles['layout']>
-            | undefined;
-          const desktopItems =
-            rawLayout?.desktopItems && rawLayout.desktopItems.length > 0
-              ? rawLayout.desktopItems
-              : DEFAULT_DESKTOP_ITEMS;
-          return {
-            ...DEFAULT_DOTFILES,
-            ...(raw as Partial<OhMyTabDotfiles>),
-            theme: {
-              ...DEFAULT_DOTFILES.theme,
-              ...((raw.theme as Partial<ThemeConfig> | undefined) ?? {}),
-            },
-            wallpaper: {
-              ...DEFAULT_DOTFILES.wallpaper,
-              ...((raw.wallpaper as Partial<WallpaperConfig> | undefined) ?? {}),
-            },
-            bgm: {
-              ...DEFAULT_DOTFILES.bgm,
-              ...((raw.bgm as Partial<BgmConfig> | undefined) ?? {}),
-            },
-            layout: {
-              ...DEFAULT_DOTFILES.layout,
-              ...(rawLayout ?? {}),
-              widgets:
-                rawLayout?.widgets && rawLayout.widgets.length > 0
-                  ? rawLayout.widgets
-                  : DEFAULT_WIDGET_LAYOUT,
-              desktopItems,
-            },
-          };
+        if (raw.version !== 2) {
+          return DEFAULT_DOTFILES;
         }
-        // Lightweight v1 -> v2 L2 migration without pulling Valibot into cold-start bundle
-        const rawTheme = raw.theme as Partial<ThemeConfig> | undefined;
-        const rawClock = raw.clock as Partial<ClockSettings> | undefined;
-        const rawLinks = Array.isArray(raw.quickLinks)
-          ? (raw.quickLinks as QuickLinkItem[]).filter(
-              (item) =>
-                item &&
-                typeof item.id === 'string' &&
-                typeof item.title === 'string' &&
-                typeof item.url === 'string' &&
-                isSafeHttpUrl(item.url),
-            )
-          : DEFAULT_DOTFILES.quickLinks;
-        const rawScratchpad =
-          typeof raw.scratchpad === 'string' ? raw.scratchpad.slice(0, 8192) : '';
+        const rawLayout = raw.layout as Partial<OhMyTabDotfiles['layout']> | undefined;
+        const desktopItems = Array.isArray(rawLayout?.desktopItems)
+          ? rawLayout.desktopItems
+          : DEFAULT_DESKTOP_ITEMS;
         return {
           ...DEFAULT_DOTFILES,
+          ...(raw as Partial<OhMyTabDotfiles>),
           theme: {
             ...DEFAULT_DOTFILES.theme,
-            ...(rawTheme ?? {}),
-            fontFamily: rawTheme?.fontFamily ?? 'sans',
+            ...((raw.theme as Partial<ThemeConfig> | undefined) ?? {}),
           },
-          defaultEngine:
-            typeof raw.defaultEngine === 'string' && raw.defaultEngine
-              ? raw.defaultEngine
-              : DEFAULT_DOTFILES.defaultEngine,
-          clock: {
-            use24Hour:
-              typeof rawClock?.use24Hour === 'boolean'
-                ? rawClock.use24Hour
-                : DEFAULT_DOTFILES.clock.use24Hour,
-            showSeconds:
-              typeof rawClock?.showSeconds === 'boolean'
-                ? rawClock.showSeconds
-                : DEFAULT_DOTFILES.clock.showSeconds,
+          wallpaper: {
+            ...DEFAULT_DOTFILES.wallpaper,
+            ...((raw.wallpaper as Partial<WallpaperConfig> | undefined) ?? {}),
           },
-          quickLinks: rawLinks,
-          notes: [
-            {
-              id: 'note-1',
-              title: 'Quick Note',
-              content: rawScratchpad,
-              updatedAt: Date.now(),
-            },
-          ],
-          activeNoteId: 'note-1',
+          bgm: {
+            ...DEFAULT_DOTFILES.bgm,
+            ...((raw.bgm as Partial<BgmConfig> | undefined) ?? {}),
+          },
+          layout: {
+            zenMode: rawLayout?.zenMode ?? DEFAULT_DOTFILES.layout.zenMode,
+            useFavicons: rawLayout?.useFavicons ?? DEFAULT_DOTFILES.layout.useFavicons,
+            desktopItems,
+          },
         };
       },
       partialize: (state): OhMyTabDotfiles => extractDotfiles(state),
@@ -885,7 +847,67 @@ export const useSettingsStore = create<SettingsState>()(
         if (hydratedState?.theme) {
           applyAndPersistTheme(hydratedState.theme);
         }
+        if (hydratedState?.locale) {
+          persistLocaleL1(hydratedState.locale);
+        }
       },
     },
   ),
+);
+
+/**
+ * Applies a persisted Zustand JSON snapshot received from another New Tab
+ * (via `chrome.storage.onChanged` or `window` `storage` event) and syncs
+ * theme CSS tokens + L1 locale cache immediately.
+ */
+export function applyExternalStorageSnapshot(rawJson: string): boolean {
+  try {
+    const parsed = JSON.parse(rawJson) as {
+      state?: Partial<OhMyTabDotfiles>;
+      version?: number;
+    };
+    if (!parsed?.state || typeof parsed.state !== 'object') {
+      return false;
+    }
+    const incoming = parsed.state;
+    const prev = useSettingsStore.getState();
+    const nextTheme: ThemeConfig = incoming.theme
+      ? { ...DEFAULT_DOTFILES.theme, ...incoming.theme }
+      : prev.theme;
+    const nextWallpaper: WallpaperConfig = incoming.wallpaper
+      ? { ...DEFAULT_DOTFILES.wallpaper, ...incoming.wallpaper }
+      : prev.wallpaper;
+    const nextLayout = incoming.layout
+      ? {
+          zenMode: incoming.layout.zenMode ?? prev.layout.zenMode,
+          useFavicons: incoming.layout.useFavicons ?? prev.layout.useFavicons,
+          desktopItems: Array.isArray(incoming.layout.desktopItems)
+            ? incoming.layout.desktopItems
+            : prev.layout.desktopItems,
+        }
+      : prev.layout;
+
+    useSettingsStore.setState({
+      ...incoming,
+      theme: nextTheme,
+      wallpaper: nextWallpaper,
+      layout: nextLayout,
+    });
+
+    if (incoming.theme) {
+      applyAndPersistTheme(nextTheme);
+    }
+    if (incoming.locale) {
+      persistLocaleL1(incoming.locale);
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+subscribeCrossTabStorage(
+  L2_STORAGE_KEY,
+  storageController.getLastWritten,
+  applyExternalStorageSnapshot,
 );

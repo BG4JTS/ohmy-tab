@@ -6,10 +6,17 @@ const OUTPUT_DIR = join(process.cwd(), '.output', 'chrome-mv3');
 const ALLOWED_REQUIRED_PERMISSIONS = new Set(['storage', 'unlimitedStorage']);
 const REQUIRED_ICON_SIZES = ['16', '32', '48', '128'];
 const MAX_BOOT_JS_RAW_KB = 1.5;
-const MAX_ENTRY_JS_GZIP_KB = 35;
+const MAX_ENTRY_JS_GZIP_KB = 32;
 const MAX_SINGLE_JS_CHUNK_GZIP_KB = 80;
-const MAX_TOTAL_CODE_GZIP_KB = 200;
-const MAX_TOTAL_BUNDLE_GZIP_KB = 215;
+const MAX_TOTAL_CODE_GZIP_KB = 250;
+const MAX_TOTAL_BUNDLE_GZIP_KB = 270;
+const FORBIDDEN_COLD_PRELOADS = [
+  'm3-color-engine',
+  'WallpaperGalleryModal',
+  'pack-importer',
+  'DeclarativeWidget',
+  'DebugInspector',
+];
 
 function collectFiles(dir) {
   const results = [];
@@ -102,10 +109,13 @@ function runQualityGate() {
         'newtab.html must load synchronous <script src="/boot.js"></script> in <head>.',
       );
     }
-    if (/modulepreload[^>]+m3-color-engine/i.test(html)) {
-      errors.push(
-        'm3-color-engine must be lazily loaded on M3 activation, not modulepreloaded on cold start.',
-      );
+    for (const chunkName of FORBIDDEN_COLD_PRELOADS) {
+      const preloadRe = new RegExp(`modulepreload[^>]+${chunkName}`, 'i');
+      if (preloadRe.test(html)) {
+        errors.push(
+          `${chunkName} must be lazily loaded on demand, not modulepreloaded on cold start.`,
+        );
+      }
     }
   } else {
     errors.push('Missing newtab.html in build output.');

@@ -1,12 +1,13 @@
-import { useCallback } from 'react';
+import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import { useSettingsStore } from '@/stores/use-settings-store';
+import { type LocalePreference, type ResolvedLocale, resolveLocale } from './core';
+import type { MessageKey } from './messages-en';
 import {
-  type LocalePreference,
-  type MessageKey,
-  type ResolvedLocale,
-  resolveLocale,
-  translate,
-} from './messages';
+  ensureLocaleLoaded,
+  getLocaleStoreVersion,
+  subscribeLocaleStore,
+  translateRuntime,
+} from './runtime';
 
 export function useI18n(): {
   locale: LocalePreference;
@@ -15,10 +16,24 @@ export function useI18n(): {
 } {
   const locale = useSettingsStore((s) => s.locale);
   const resolvedLocale = resolveLocale(locale);
-  const t = useCallback(
-    (key: MessageKey, params?: Record<string, string | number>) =>
-      translate(resolvedLocale, key, params),
-    [resolvedLocale],
+  const version = useSyncExternalStore(
+    subscribeLocaleStore,
+    getLocaleStoreVersion,
+    getLocaleStoreVersion,
   );
+
+  useEffect(() => {
+    void ensureLocaleLoaded(resolvedLocale);
+  }, [resolvedLocale]);
+
+  const t = useCallback(
+    (key: MessageKey, params?: Record<string, string | number>) => {
+      // Reference `version` so callbacks re-evaluate once the active locale chunk resolves
+      void version;
+      return translateRuntime(resolvedLocale, key, params);
+    },
+    [resolvedLocale, version],
+  );
+
   return { locale, resolvedLocale, t };
 }

@@ -1,7 +1,8 @@
 import { ArrowUpRight, BookmarksSimple, LockKeyOpen } from '@phosphor-icons/react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useId, useState } from 'react';
 import { WidgetShell } from '@/components/WidgetShell';
 import { useI18n } from '@/i18n/use-i18n';
+import { Badge, Button, Input, Surface } from '@/ui';
 import {
   type BrowserBookmarkEntry,
   fetchBrowserBookmarks,
@@ -11,6 +12,7 @@ import {
 
 export default function BookmarksWidget() {
   const { t } = useI18n();
+  const headingId = useId();
   const [granted, setGranted] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
   const [entries, setEntries] = useState<BrowserBookmarkEntry[]>([]);
@@ -50,67 +52,63 @@ export default function BookmarksWidget() {
 
   return (
     <WidgetShell
-      ariaLabelledBy="omt-bookmarks-heading"
+      ariaLabelledBy={headingId}
       header={
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
+        <div className="flex min-w-0 items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-1.5">
             <BookmarksSimple
               size={18}
               weight="duotone"
               aria-hidden="true"
+              className="shrink-0"
               style={{ color: 'var(--omt-primary)' }}
             />
             <h2
-              id="omt-bookmarks-heading"
-              className="text-base font-semibold tracking-tight"
+              id={headingId}
+              className="min-w-0 truncate text-base font-semibold tracking-tight"
             >
               {t('bookmarks.title')}
             </h2>
           </div>
+
+          {granted && entries.length > 0 ? (
+            <Badge tone="secondary" size="sm" className="omt-hide-narrow tabular-nums">
+              {entries.length}
+            </Badge>
+          ) : null}
         </div>
       }
     >
       {!granted ? (
-        <div
-          className="flex flex-col items-start gap-2.5 p-4"
-          style={{
-            backgroundColor: 'var(--omt-surface)',
-            borderRadius: 'var(--omt-radius-control)',
-          }}
+        <Surface
+          variant="default"
+          rounded="control"
+          className="flex min-w-0 flex-col items-start gap-2.5 p-3.5"
         >
           <p className="text-sm font-medium">{t('bookmarks.grantTitle')}</p>
           <p className="text-xs" style={{ color: 'var(--omt-on-surface-variant)' }}>
             {unavailable ? t('bookmarks.unavailable') : t('bookmarks.grantDesc')}
           </p>
-          <button
-            type="button"
+          <Button
+            variant="primary"
+            size="sm"
+            pill
             onClick={() => void handleGrant()}
-            className="omt-m3-morph inline-flex cursor-pointer items-center gap-1.5 px-3 py-1.5 text-xs font-semibold"
-            style={{
-              backgroundColor: 'var(--omt-primary)',
-              color: 'var(--omt-on-primary)',
-              borderRadius: 'var(--omt-radius-pill)',
-            }}
+            className="font-semibold"
           >
             <LockKeyOpen size={14} aria-hidden="true" />
             {t('bookmarks.grantBtn')}
-          </button>
-        </div>
+          </Button>
+        </Surface>
       ) : (
         <>
-          <input
+          <Input
             type="text"
+            size="sm"
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
             placeholder={t('bookmarks.searchPlaceholder')}
             aria-label={t('bookmarks.searchPlaceholder')}
-            className="px-3 py-1.5 text-xs outline-none"
-            style={{
-              backgroundColor: 'var(--omt-surface)',
-              color: 'var(--omt-on-surface)',
-              borderRadius: 'var(--omt-radius-control)',
-              border: '1px solid var(--omt-outline-variant)',
-            }}
           />
 
           {filtered.length === 0 ? (
@@ -118,19 +116,19 @@ export default function BookmarksWidget() {
               {t('bookmarks.empty')}
             </p>
           ) : (
-            <ul className="omt-bm-grid">
+            <ul className="omt-bm-grid min-w-0">
               {filtered.map((item) => (
-                <li key={item.id}>
+                <li key={item.id} className="min-w-0">
                   <a
                     href={item.url}
-                    className="omt-interactive flex items-center justify-between gap-2 px-3 py-2 text-xs no-underline"
+                    className="omt-interactive omt-focus-ring flex min-w-0 items-center justify-between gap-2 px-2.5 py-2 text-xs no-underline"
                     style={{
                       backgroundColor: 'var(--omt-surface)',
                       color: 'var(--omt-on-surface)',
                       borderRadius: 'var(--omt-radius-control)',
                     }}
                   >
-                    <span className="truncate font-medium">{item.title}</span>
+                    <span className="min-w-0 truncate font-medium">{item.title}</span>
                     <ArrowUpRight
                       size={13}
                       aria-hidden="true"

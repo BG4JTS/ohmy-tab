@@ -8,10 +8,11 @@ import {
   Plus,
   Trash,
 } from '@phosphor-icons/react';
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { WidgetShell } from '@/components/WidgetShell';
 import { useI18n } from '@/i18n/use-i18n';
 import { useSettingsStore } from '@/stores/use-settings-store';
+import { Button, IconButton } from '@/ui';
 
 function SafeMarkdownPreview({
   content,
@@ -33,7 +34,7 @@ function SafeMarkdownPreview({
   }
 
   return (
-    <div className="flex flex-col gap-1.5 text-sm leading-relaxed">
+    <div className="flex min-w-0 flex-col gap-1.5 break-words text-sm leading-relaxed">
       {lines.map((line, index) => {
         const key = `${index}-${line.slice(0, 12)}`;
         const todoMatch = line.match(/^\s*-\s\[( |x|X)\]\s+(.*)$/);
@@ -45,7 +46,7 @@ function SafeMarkdownPreview({
                 type="checkbox"
                 checked={checked}
                 onChange={() => onToggleChecklist(index)}
-                className="mt-1 accent-[var(--omt-primary)]"
+                className="mt-1 shrink-0 accent-[var(--omt-primary)]"
               />
               <span className={checked ? 'line-through opacity-60' : ''}>
                 {todoMatch[2]}
@@ -93,6 +94,10 @@ function SafeMarkdownPreview({
 
 export function ScratchpadWidget() {
   const { t } = useI18n();
+  const uid = useId();
+  const headingId = `${uid}-heading`;
+  const textareaId = `${uid}-textarea`;
+
   const notes = useSettingsStore((s) => s.notes);
   const activeNoteId = useSettingsStore((s) => s.activeNoteId);
   const addNote = useSettingsStore((s) => s.addNote);
@@ -156,144 +161,133 @@ export function ScratchpadWidget() {
 
   return (
     <WidgetShell
-      ariaLabelledBy="omt-scratchpad-heading"
+      ariaLabelledBy={headingId}
+      scrollableBody={false}
+      bodyClassName="overflow-hidden"
       header={
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
+        <div className="flex min-w-0 items-center justify-between gap-1.5">
+          <div className="flex min-w-0 items-center gap-1.5">
             <NotePencil
               size={18}
               weight="duotone"
               aria-hidden="true"
+              className="shrink-0"
               style={{ color: 'var(--omt-primary)' }}
             />
             <label
-              id="omt-scratchpad-heading"
-              htmlFor="omt-scratchpad-textarea"
-              className="text-base font-semibold tracking-tight"
+              id={headingId}
+              htmlFor={textareaId}
+              className="min-w-0 truncate text-base font-semibold tracking-tight"
               style={{ color: 'var(--omt-on-surface)' }}
             >
               {t('scratchpad.title')}
             </label>
           </div>
 
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={() => setIsPreview((p) => !p)}
+          <div className="flex shrink-0 items-center gap-0.5">
+            <Button
+              variant={isPreview ? 'tonal' : 'secondary'}
+              size="sm"
+              pill
               aria-pressed={isPreview}
-              className="omt-interactive inline-flex cursor-pointer items-center gap-1 px-2 py-1 text-xs font-medium"
-              style={{
-                backgroundColor: isPreview
-                  ? 'var(--omt-primary-container)'
-                  : 'var(--omt-secondary-container)',
-                color: isPreview
-                  ? 'var(--omt-on-primary-container)'
-                  : 'var(--omt-on-secondary-container)',
-                borderRadius: 'var(--omt-radius-pill)',
-              }}
+              aria-label={isPreview ? t('scratchpad.edit') : t('scratchpad.preview')}
+              onClick={() => setIsPreview((p) => !p)}
+              className="px-2 py-1"
             >
               {isPreview ? (
                 <>
                   <PencilSimple size={12} aria-hidden="true" />
-                  {t('scratchpad.edit')}
+                  <span className="omt-compact-label">{t('scratchpad.edit')}</span>
                 </>
               ) : (
                 <>
                   <Eye size={12} aria-hidden="true" />
-                  {t('scratchpad.preview')}
+                  <span className="omt-compact-label">{t('scratchpad.preview')}</span>
                 </>
               )}
-            </button>
+            </Button>
 
-            <button
-              type="button"
-              onClick={() => void handleCopy()}
+            <IconButton
+              variant="ghost"
+              size="sm"
               aria-label={t('scratchpad.copy')}
-              className="omt-interactive cursor-pointer p-1.5"
-              style={{
-                color: 'var(--omt-on-surface-variant)',
-                borderRadius: 'var(--omt-radius-control)',
-              }}
+              onClick={() => void handleCopy()}
             >
               {copied ? (
                 <Check size={14} weight="bold" aria-hidden="true" />
               ) : (
                 <Copy size={14} aria-hidden="true" />
               )}
-            </button>
+            </IconButton>
 
-            <button
-              type="button"
-              onClick={handleExportMd}
+            <IconButton
+              variant="ghost"
+              size="sm"
               aria-label={t('scratchpad.exportMd')}
-              className="omt-interactive cursor-pointer p-1.5"
-              style={{
-                color: 'var(--omt-on-surface-variant)',
-                borderRadius: 'var(--omt-radius-control)',
-              }}
+              onClick={handleExportMd}
+              className="omt-hide-narrow"
             >
               <DownloadSimple size={14} aria-hidden="true" />
-            </button>
+            </IconButton>
           </div>
         </div>
       }
     >
-      {/* Multi-note tabs */}
-      <div className="flex flex-wrap items-center gap-1">
-        {notes.map((note) => {
-          const isActive = note.id === activeNote?.id;
-          return (
-            <div
-              key={note.id}
-              className="inline-flex items-center"
-              style={{
-                backgroundColor: isActive
-                  ? 'var(--omt-primary-container)'
-                  : 'var(--omt-surface)',
-                color: isActive
-                  ? 'var(--omt-on-primary-container)'
-                  : 'var(--omt-on-surface-variant)',
-                borderRadius: 'var(--omt-radius-control)',
-              }}
-            >
-              <button
-                type="button"
-                onClick={() => selectNote(note.id)}
-                className="cursor-pointer px-2 py-1 text-xs font-medium"
+      {/* Single-row note tabs with horizontal overflow containment */}
+      <div className="flex min-w-0 shrink-0 items-center gap-1">
+        <div className="omt-scroll flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
+          {notes.map((note) => {
+            const isActive = note.id === activeNote?.id;
+            return (
+              <div
+                key={note.id}
+                className="inline-flex max-w-[116px] shrink-0 items-center overflow-hidden"
+                style={{
+                  backgroundColor: isActive
+                    ? 'var(--omt-primary-container)'
+                    : 'var(--omt-surface)',
+                  color: isActive
+                    ? 'var(--omt-on-primary-container)'
+                    : 'var(--omt-on-surface-variant)',
+                  borderRadius: 'var(--omt-radius-control)',
+                }}
               >
-                {note.title}
-              </button>
-              {notes.length > 1 ? (
                 <button
                   type="button"
-                  aria-label={t('scratchpad.deleteNote')}
-                  onClick={() => deleteNote(note.id)}
-                  className="cursor-pointer pr-1.5 opacity-60 hover:opacity-100"
+                  onClick={() => selectNote(note.id)}
+                  className="omt-focus-ring min-w-0 flex-1 cursor-pointer truncate px-2 py-1 text-xs font-medium"
                 >
-                  <Trash size={11} aria-hidden="true" />
+                  {note.title}
                 </button>
-              ) : null}
-            </div>
-          );
-        })}
+                {notes.length > 1 ? (
+                  <button
+                    type="button"
+                    aria-label={t('scratchpad.deleteNote')}
+                    onClick={() => deleteNote(note.id)}
+                    className="omt-focus-ring shrink-0 cursor-pointer pr-1.5 opacity-60 transition-opacity hover:opacity-100"
+                  >
+                    <Trash size={11} aria-hidden="true" />
+                  </button>
+                ) : null}
+              </div>
+            );
+          })}
+        </div>
 
-        <button
-          type="button"
-          onClick={() => addNote(t('scratchpad.untitled', { n: notes.length + 1 }))}
+        <IconButton
+          variant="ghost"
+          size="sm"
           aria-label={t('scratchpad.newNote')}
-          className="omt-interactive cursor-pointer p-1"
-          style={{
-            color: 'var(--omt-on-surface-variant)',
-            borderRadius: 'var(--omt-radius-control)',
-          }}
+          onClick={() => addNote(t('scratchpad.untitled', { n: notes.length + 1 }))}
         >
           <Plus size={13} weight="bold" aria-hidden="true" />
-        </button>
+        </IconButton>
       </div>
 
+      {/* Single primary scrollable region — owns scrolling exclusively */}
       {isPreview ? (
         <div
-          className="omt-scroll min-h-[120px] flex-1 overflow-y-auto p-3.5"
+          className="omt-scroll min-h-0 flex-1 overflow-y-auto p-3"
           style={{
             backgroundColor: 'var(--omt-surface)',
             borderRadius: 'var(--omt-radius-control)',
@@ -307,18 +301,12 @@ export function ScratchpadWidget() {
         </div>
       ) : (
         <textarea
-          id="omt-scratchpad-textarea"
+          id={textareaId}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           placeholder={t('scratchpad.placeholder')}
-          rows={5}
-          className="omt-scroll min-h-[120px] w-full flex-1 resize-none p-3.5 text-sm leading-relaxed outline-none placeholder:opacity-55"
-          style={{
-            backgroundColor: 'var(--omt-surface)',
-            color: 'var(--omt-on-surface)',
-            borderRadius: 'var(--omt-radius-control)',
-            border: '1px solid var(--omt-outline-variant)',
-          }}
+          className="omt-input omt-scroll min-h-0 w-full flex-1 resize-none overflow-y-auto p-3 text-sm leading-relaxed"
+          style={{ backgroundColor: 'var(--omt-surface)' }}
         />
       )}
     </WidgetShell>

@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-13T00:00:00.000Z",
+  "market": "zh-CN",
+  "items": [
+    {
+      "index": 0,
+      "title": "Alpine Lake Dawn",
+      "copyright": "Bing Daily Wallpaper Mirror",
+      "url1920": "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1920&q=85",
+      "urlUhd": "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=3840&q=85",
+      "thumbUrl": "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=640&q=75",
+      "dominantColor": "#35607a"
+    },
+    {
+      "index": 1,
+      "title": "Starlit Alpine Peaks",
+      "copyright": "Bing Daily Wallpaper Mirror",
+      "url1920": "https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=1920&q=85",
+      "urlUhd": "https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=3840&q=85",
+      "thumbUrl": "https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=640&q=75",
+      "dominantColor": "#1f2d47"
+    }
+  ]
+}

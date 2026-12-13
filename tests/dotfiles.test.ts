@@ -7,7 +7,7 @@ import {
 } from '@/schemas/dotfiles';
 import { useSettingsStore } from '@/stores/use-settings-store';
 
-describe('Dotfiles JSON Schema, v1 Migration & Share Codes', () => {
+describe('Dotfiles JSON Schema (Single-Source v2) & Share Codes', () => {
   it('round-trips exported Dotfiles v2 configuration including Material 3 settings', () => {
     useSettingsStore.getState().setParadigm('material-you-m3');
     useSettingsStore.getState().setM3Variant('expressive');
@@ -24,10 +24,11 @@ describe('Dotfiles JSON Schema, v1 Migration & Share Codes', () => {
       expect(parsed.data.theme.paradigm).toBe('material-you-m3');
       expect(parsed.data.theme.m3Variant).toBe('expressive');
       expect(parsed.data.theme.seedColor).toBe('#2563eb');
+      expect(Array.isArray(parsed.data.layout.desktopItems)).toBe(true);
     }
   });
 
-  it('migrates legacy v1 Dotfiles JSON seamlessly into v2', () => {
+  it('rejects legacy v1 Dotfiles JSON and payloads missing required layout.desktopItems', () => {
     const legacyV1 = {
       version: 1,
       theme: {
@@ -43,14 +44,18 @@ describe('Dotfiles JSON Schema, v1 Migration & Share Codes', () => {
       scratchpad: 'Legacy note content',
     };
 
-    const parsed = parseDotfilesJson(JSON.stringify(legacyV1));
-    expect(parsed.ok).toBe(true);
-    if (parsed.ok) {
-      expect(parsed.data.version).toBe(2);
-      expect(parsed.data.defaultEngine).toBe('github');
-      expect(parsed.data.notes[0]?.content).toBe('Legacy note content');
-      expect(parsed.data.theme.fontFamily).toBe('sans');
-    }
+    const parsedV1 = parseDotfilesJson(JSON.stringify(legacyV1));
+    expect(parsedV1.ok).toBe(false);
+
+    const missingDesktopItems = {
+      ...DEFAULT_DOTFILES,
+      layout: {
+        zenMode: false,
+        useFavicons: false,
+      },
+    };
+    const parsedMissing = parseDotfilesJson(JSON.stringify(missingDesktopItems));
+    expect(parsedMissing.ok).toBe(false);
   });
 
   it('round-trips omt2: Base64URL share codes safely', () => {

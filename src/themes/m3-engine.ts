@@ -92,6 +92,8 @@ export function buildMaterialYouM3Tokens(
     '--omt-on-tertiary-container': hexFromArgb(
       mdc.onTertiaryContainer().getArgb(scheme),
     ),
+    '--omt-danger': hexFromArgb(mdc.error().getArgb(scheme)),
+    '--omt-on-danger': hexFromArgb(mdc.onError().getArgb(scheme)),
     '--omt-outline': hexFromArgb(mdc.outline().getArgb(scheme)),
     '--omt-outline-variant': argbToRgba(
       mdc.outlineVariant().getArgb(scheme),
@@ -102,8 +104,11 @@ export function buildMaterialYouM3Tokens(
     '--omt-radius-card': '28px',
     '--omt-radius-control': '16px',
     '--omt-radius-pill': '9999px',
+    '--omt-radius-dock': '9999px',
+    '--omt-radius-app-icon': '28%',
     '--omt-surface-blur': '0px',
     '--omt-card-border-width': '0px',
+    '--omt-card-inset-highlight': 'none',
     '--omt-shadow-card': 'none',
     '--omt-ease': 'cubic-bezier(0.05, 0.7, 0.1, 1)',
     '--omt-duration': '320ms',

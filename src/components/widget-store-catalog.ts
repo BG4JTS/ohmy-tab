@@ -350,6 +350,17 @@ export const STORE_COPY = {
   },
 } as const;
 
+export const APP_ACCENT_SWATCHES: readonly string[] = [
+  '#2563eb',
+  '#0f766e',
+  '#ea580c',
+  '#7c3aed',
+  '#db2777',
+  '#16a34a',
+  '#ca8a04',
+  '#475569',
+];
+
 export function pickLocaleText(locale: ResolvedLocale, text: LocalizedText): string {
   return text[locale] ?? text['en-US'];
 }

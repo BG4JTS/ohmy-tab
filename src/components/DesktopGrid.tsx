@@ -1,31 +1,25 @@
-import { Plus, Storefront } from '@phosphor-icons/react';
-import { type DragEvent, type MouseEvent, Suspense, useState } from 'react';
+import { Plus, Storefront, X } from '@phosphor-icons/react';
+import {
+  type KeyboardEvent,
+  lazy,
+  type MouseEvent,
+  Suspense,
+  useMemo,
+  useState,
+} from 'react';
+import { AppIconTile } from '@/components/AppIconTile';
 import { TileContextMenu } from '@/components/TileContextMenu';
+import { usePointerFlip } from '@/components/use-pointer-flip';
 import { useI18n } from '@/i18n/use-i18n';
-import type {
-  DesktopAppItem,
-  DesktopItem,
-  DesktopTileSize,
-  WidgetTileSize,
-} from '@/schemas/dotfiles';
+import type { DesktopItem, DesktopTileSize, WidgetTileSize } from '@/schemas/dotfiles';
 import { useSettingsStore } from '@/stores/use-settings-store';
+import { Button, IconButton } from '@/ui';
 import { WIDGET_REGISTRY } from '@/widgets/registry';
 
-function getFaviconUrl(pageUrl: string): string | null {
-  try {
-    const rt = (
-      globalThis as unknown as {
-        chrome?: { runtime?: { getURL?: (p: string) => string } };
-      }
-    ).chrome?.runtime;
-    if (rt?.getURL) {
-      return `${rt.getURL('/_favicon/')}?pageUrl=${encodeURIComponent(pageUrl)}&size=64`;
-    }
-  } catch {
-    // Ignore outside extension context
-  }
-  return null;
-}
+const LazyDeclarativeWidget = lazy(
+  () => import('@/widgets/declarative/DeclarativeWidget'),
+);
+const LazyEmbedWidget = lazy(() => import('@/widgets/embed/EmbedWidget'));
 
 const TILE_CLASS: Record<DesktopTileSize, string> = {
   '1x1': 'omt-tile-1x1',
@@ -50,96 +44,30 @@ interface ContextMenuState {
   y: number;
 }
 
-function AppIconTile({
-  item,
-  useFavicons,
-  editMode,
-}: {
-  item: DesktopAppItem;
-  useFavicons: boolean;
-  editMode: boolean;
-}) {
-  const initial = item.title.trim().charAt(0).toUpperCase() || '#';
-  const faviconUrl = useFavicons ? getFaviconUrl(item.url) : null;
-
-  return (
-    <a
-      href={item.url}
-      onClick={(e) => {
-        if (editMode) e.preventDefault();
-      }}
-      draggable={false}
-      className="omt-app-tile group"
-    >
-      <span
-        aria-hidden="true"
-        className="omt-squircle text-xl font-semibold tracking-tight"
-        style={{
-          background: item.accentColor
-            ? `linear-gradient(155deg, ${item.accentColor}f0 0%, ${item.accentColor}b8 100%)`
-            : 'var(--omt-primary-container)',
-          color: item.accentColor ? '#ffffff' : 'var(--omt-on-primary-container)',
-        }}
-      >
-        {faviconUrl ? (
-          <img
-            src={faviconUrl}
-            alt=""
-            width={28}
-            height={28}
-            className="h-7 w-7 rounded-md"
-          />
-        ) : (
-          initial
-        )}
-      </span>
-      <span
-        className="omt-clock-shadow max-w-full truncate px-1 text-xs font-medium"
-        style={{ color: 'var(--omt-on-bg)' }}
-      >
-        {item.title}
-      </span>
-    </a>
-  );
-}
-
 export function DesktopGrid({
   editMode,
   onOpenGallery,
   onToggleEditMode,
 }: DesktopGridProps) {
-  const { t } = useI18n();
+  const { t, resolvedLocale } = useI18n();
+  const paradigm = useSettingsStore((s) => s.theme.paradigm);
   const desktopItems = useSettingsStore((s) => s.layout.desktopItems);
   const useFavicons = useSettingsStore((s) => s.layout.useFavicons);
   const reorderDesktopItems = useSettingsStore((s) => s.reorderDesktopItems);
   const removeDesktopItem = useSettingsStore((s) => s.removeDesktopItem);
   const resizeDesktopItem = useSettingsStore((s) => s.resizeDesktopItem);
 
-  const [draggedId, setDraggedId] = useState<string | null>(null);
-  const [dragOverId, setDragOverId] = useState<string | null>(null);
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
 
-  const handleDragStart = (id: string, event: DragEvent<HTMLElement>) => {
-    setContextMenu(null);
-    setDraggedId(id);
-    event.dataTransfer.effectAllowed = 'move';
-    event.dataTransfer.setData('text/plain', id);
-  };
+  const itemIds = useMemo(() => desktopItems.map((i) => i.id), [desktopItems]);
 
-  const handleDragEnd = () => {
-    setDraggedId(null);
-    setDragOverId(null);
-  };
-
-  const handleDrop = (targetId: string, event: DragEvent<HTMLElement>) => {
-    event.preventDefault();
-    const sourceId = draggedId ?? event.dataTransfer.getData('text/plain');
-    if (sourceId && sourceId !== targetId) {
-      reorderDesktopItems(sourceId, targetId);
-    }
-    setDraggedId(null);
-    setDragOverId(null);
-  };
+  const { dragState, registerTile, handleTilePointerDown, reorderWithFlip } =
+    usePointerFlip({
+      itemIds,
+      editMode,
+      onReorder: reorderDesktopItems,
+      onDragStart: () => setContextMenu(null),
+    });
 
   const handleContextMenu = (
     event: MouseEvent<HTMLElement>,
@@ -155,8 +83,29 @@ export function DesktopGrid({
     });
   };
 
+  const handleTileKeyDown = (
+    event: KeyboardEvent<HTMLElement>,
+    index: number,
+    id: string,
+  ) => {
+    if (!editMode) return;
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+      const prev = desktopItems[index - 1];
+      if (prev) {
+        event.preventDefault();
+        reorderWithFlip(id, prev.id);
+      }
+    } else if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+      const next = desktopItems[index + 1];
+      if (next) {
+        event.preventDefault();
+        reorderWithFlip(id, next.id);
+      }
+    }
+  };
+
   const cycleWidgetSize = (item: DesktopItem) => {
-    if (item.kind !== 'widget') return;
+    if (item.kind !== 'widget' && item.kind !== 'online-widget') return;
     const idx = WIDGET_SIZE_CYCLE.indexOf(item.size);
     const next = WIDGET_SIZE_CYCLE[(idx + 1) % WIDGET_SIZE_CYCLE.length] ?? '2x2';
     resizeDesktopItem(item.id, next);
@@ -176,19 +125,10 @@ export function DesktopGrid({
           style={{ color: 'var(--omt-primary)' }}
         />
         <p className="text-sm font-medium">{t('desktop.galleryTitle')}</p>
-        <button
-          type="button"
-          onClick={onOpenGallery}
-          className="omt-m3-morph inline-flex cursor-pointer items-center gap-1.5 px-4 py-2 text-xs font-semibold"
-          style={{
-            backgroundColor: 'var(--omt-primary)',
-            color: 'var(--omt-on-primary)',
-            borderRadius: 'var(--omt-radius-pill)',
-          }}
-        >
+        <Button variant="primary" size="sm" pill onClick={onOpenGallery}>
           <Plus size={14} weight="bold" aria-hidden="true" />
           {t('desktop.addTile')}
-        </button>
+        </Button>
       </div>
     );
   }
@@ -200,18 +140,21 @@ export function DesktopGrid({
         data-editing={editMode ? 'true' : 'false'}
         className="omt-desktop-grid"
       >
-        {desktopItems.map((item) => {
-          const isDragging = draggedId === item.id;
-          const isDropTarget = dragOverId === item.id && draggedId !== item.id;
+        {desktopItems.map((item, index) => {
+          const isDragging = dragState.draggedId === item.id;
           const widgetMeta =
             item.kind === 'widget' ? WIDGET_REGISTRY[item.widgetId] : undefined;
           const WidgetComponent = widgetMeta?.component;
           const itemLabel =
             item.kind === 'app'
               ? item.title
-              : widgetMeta
-                ? t(widgetMeta.titleKey)
-                : item.id;
+              : item.kind === 'online-widget'
+                ? resolvedLocale === 'zh-CN'
+                  ? item.manifest.name.zh
+                  : item.manifest.name.en
+                : widgetMeta
+                  ? t(widgetMeta.titleKey)
+                  : item.id;
 
           if (item.kind === 'widget' && !WidgetComponent) {
             return null;
@@ -220,78 +163,103 @@ export function DesktopGrid({
           return (
             <article
               key={item.id}
-              draggable
-              onDragStart={(e) => handleDragStart(item.id, e)}
-              onDragEnd={handleDragEnd}
-              onDragOver={(e) => {
-                e.preventDefault();
-                setDragOverId(item.id);
-              }}
-              onDragLeave={() => {
-                if (dragOverId === item.id) setDragOverId(null);
-              }}
-              onDrop={(e) => handleDrop(item.id, e)}
+              ref={(node) => registerTile(item.id, node)}
+              data-tile-id={item.id}
+              data-tile-size={item.size}
+              tabIndex={editMode ? 0 : undefined}
+              onPointerDown={(e) => handleTilePointerDown(item.id, e)}
+              onKeyDown={(e) => handleTileKeyDown(e, index, item.id)}
               onContextMenu={(e) => handleContextMenu(e, item, itemLabel)}
-              className={`omt-widget-slot ${TILE_CLASS[item.size]} ${editMode ? 'omt-tile-editing cursor-grab' : ''}`}
+              className={`omt-widget-slot omt-focus-ring ${TILE_CLASS[item.size]} ${
+                editMode ? 'cursor-grab select-none active:cursor-grabbing' : ''
+              }`}
               style={{
-                opacity: isDragging ? 0.45 : 1,
-                outline: isDropTarget ? '2px dashed var(--omt-primary)' : undefined,
-                outlineOffset: isDropTarget ? '3px' : undefined,
                 borderRadius: 'var(--omt-radius-card)',
+                backgroundColor: isDragging
+                  ? 'var(--omt-primary-container)'
+                  : undefined,
               }}
             >
+              <div
+                className="h-full w-full transition-opacity"
+                style={{ opacity: isDragging ? 0.3 : 1 }}
+              >
+                {item.kind === 'app' ? (
+                  <AppIconTile
+                    item={item}
+                    paradigm={paradigm}
+                    useFavicons={useFavicons}
+                    editMode={editMode}
+                  />
+                ) : item.kind === 'online-widget' ? (
+                  <Suspense
+                    fallback={
+                      <div
+                        className="omt-card h-full animate-pulse p-5"
+                        aria-hidden="true"
+                      />
+                    }
+                  >
+                    {item.manifest.runtime === 'embed' ? (
+                      <LazyEmbedWidget manifest={item.manifest} />
+                    ) : (
+                      <LazyDeclarativeWidget manifest={item.manifest} />
+                    )}
+                  </Suspense>
+                ) : WidgetComponent ? (
+                  <Suspense
+                    fallback={
+                      <div
+                        className="omt-card h-full animate-pulse p-5"
+                        aria-hidden="true"
+                      />
+                    }
+                  >
+                    <WidgetComponent
+                      itemId={item.id}
+                      instanceConfig={item.instanceConfig}
+                    />
+                  </Suspense>
+                ) : null}
+              </div>
+
               {editMode ? (
                 <>
-                  <button
-                    type="button"
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0"
+                    style={{
+                      border: isDragging
+                        ? '1.5px dashed var(--omt-primary)'
+                        : '1.5px dashed var(--omt-outline)',
+                      borderRadius: 'var(--omt-radius-card)',
+                    }}
+                  />
+
+                  <IconButton
                     onClick={() => removeDesktopItem(item.id)}
                     aria-label={t('desktop.removeItem', { name: itemLabel })}
-                    className="absolute -top-2 -left-2 z-20 flex h-6 w-6 cursor-pointer items-center justify-center rounded-full shadow-md transition-transform hover:scale-110"
-                    style={{
-                      backgroundColor: '#ef4444',
-                      color: '#ffffff',
-                    }}
+                    variant="danger"
+                    size="sm"
+                    pill
+                    className="absolute top-1.5 left-1.5 shadow-sm"
                   >
-                    <span aria-hidden="true" className="text-sm leading-none font-bold">
-                      ×
-                    </span>
-                  </button>
+                    <X size={12} weight="bold" aria-hidden="true" />
+                  </IconButton>
 
-                  {item.kind === 'widget' ? (
-                    <button
-                      type="button"
+                  {item.kind === 'widget' || item.kind === 'online-widget' ? (
+                    <Button
                       onClick={() => cycleWidgetSize(item)}
                       aria-label={t('desktop.resizeItem', { name: itemLabel })}
-                      className="tabular-nums absolute -top-2 -right-2 z-20 inline-flex cursor-pointer items-center gap-1 px-2 py-0.5 text-[11px] font-bold shadow-md"
-                      style={{
-                        backgroundColor: 'var(--omt-primary)',
-                        color: 'var(--omt-on-primary)',
-                        borderRadius: 'var(--omt-radius-pill)',
-                      }}
+                      variant="primary"
+                      size="sm"
+                      pill
+                      className="tabular-nums absolute top-1.5 right-1.5 h-7 px-2 py-0 text-[11px] font-bold shadow-sm"
                     >
                       {item.size}
-                    </button>
+                    </Button>
                   ) : null}
                 </>
-              ) : null}
-
-              {item.kind === 'app' ? (
-                <AppIconTile
-                  item={item}
-                  useFavicons={useFavicons}
-                  editMode={editMode}
-                />
-              ) : WidgetComponent ? (
-                <Suspense
-                  fallback={
-                    <div
-                      className="omt-card h-full animate-pulse p-5"
-                      aria-hidden="true"
-                    />
-                  }
-                >
-                  <WidgetComponent />
-                </Suspense>
               ) : null}
             </article>
           );
@@ -302,9 +270,9 @@ export function DesktopGrid({
             type="button"
             onClick={onOpenGallery}
             aria-label={t('desktop.addTile')}
-            className="omt-tile-1x1 flex h-full w-full cursor-pointer flex-col items-center justify-center gap-1.5 text-xs font-semibold transition-colors hover:opacity-100"
+            className="omt-btn omt-btn-secondary omt-tile-1x1 h-full w-full flex-col gap-1.5 text-xs font-semibold"
             style={{
-              border: '2px dashed var(--omt-outline)',
+              border: '1.5px dashed var(--omt-outline)',
               borderRadius: 'var(--omt-radius-card)',
               color: 'var(--omt-on-surface-variant)',
               backgroundColor: 'var(--omt-surface-low)',

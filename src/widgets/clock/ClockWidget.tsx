@@ -75,13 +75,11 @@ export function ClockWidget() {
         {timeText}
       </time>
       <p
-        className="omt-clock-shadow flex items-center gap-2 text-sm font-medium tracking-wide opacity-85"
+        className="omt-clock-shadow flex items-center gap-2 text-sm font-medium tracking-wide"
         style={{ color: 'var(--omt-on-surface-variant)' }}
       >
         <span>{dateText}</span>
-        <span aria-hidden="true" className="opacity-50">
-          ·
-        </span>
+        <span aria-hidden="true">·</span>
         <span>{greeting}</span>
       </p>
     </section>

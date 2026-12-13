@@ -22,6 +22,7 @@ import {
 } from '@/schemas/dotfiles-defaults';
 import { loadLocalAudio, saveLocalAudio } from '@/storage/wallpaper-db';
 import { useSettingsStore } from '@/stores/use-settings-store';
+import { Button, IconButton, Input, Popover, SegmentedControl } from '@/ui';
 
 const AMBIENT_SOUNDS: readonly AmbientSoundId[] = ['rain', 'brown', 'ocean', 'wind'];
 const BGM_SOURCES: readonly BgmSource[] = ['ambient', 'local', 'url'];
@@ -42,6 +43,7 @@ export function BgmPlayer({ compact = false }: BgmPlayerProps) {
 
   const audioElRef = useRef<HTMLAudioElement | null>(null);
   const localObjUrlRef = useRef<string | null>(null);
+  const settingsBtnRef = useRef<HTMLButtonElement>(null);
 
   const stopAll = useCallback(async () => {
     if (audioElRef.current) {
@@ -154,8 +156,13 @@ export function BgmPlayer({ compact = false }: BgmPlayerProps) {
     void startPlayback('url', bgm.ambientId, trimmed);
   };
 
+  const sourceOptions = BGM_SOURCES.map((src) => ({
+    value: src,
+    label: t(`bgm.source.${src}`),
+  }));
+
   return (
-    <div className="relative">
+    <div className="relative flex items-center">
       <div
         className="inline-flex items-center overflow-hidden"
         style={
@@ -167,7 +174,7 @@ export function BgmPlayer({ compact = false }: BgmPlayerProps) {
                 color: playing
                   ? 'var(--omt-on-primary-container)'
                   : 'var(--omt-on-surface)',
-                borderRadius: '9999px',
+                borderRadius: 'var(--omt-radius-pill)',
               }
             : {
                 backgroundColor: playing
@@ -181,210 +188,185 @@ export function BgmPlayer({ compact = false }: BgmPlayerProps) {
               }
         }
       >
-        <button
-          type="button"
-          onClick={togglePlay}
-          aria-pressed={playing}
-          aria-label={playing ? t('bgm.pause') : t('bgm.play')}
-          title={playing ? t('bgm.pause') : t('bgm.play')}
-          className={
-            compact
-              ? 'omt-interactive inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full'
-              : 'inline-flex cursor-pointer items-center gap-1.5 px-3 py-2 text-xs font-semibold'
-          }
-        >
-          {playing ? (
-            <Pause size={compact ? 15 : 13} weight="fill" aria-hidden="true" />
-          ) : (
-            <Play size={compact ? 15 : 13} weight="fill" aria-hidden="true" />
-          )}
-          {compact ? null : <span>{t('bgm.label')}</span>}
-        </button>
+        {compact ? (
+          <IconButton
+            onClick={togglePlay}
+            aria-pressed={playing}
+            aria-label={playing ? t('bgm.pause') : t('bgm.play')}
+            title={playing ? t('bgm.pause') : t('bgm.play')}
+            variant={playing ? 'tonal' : 'ghost'}
+            size="sm"
+            pill
+            className="h-8 w-8"
+          >
+            {playing ? (
+              <Pause size={15} weight="fill" aria-hidden="true" />
+            ) : (
+              <Play size={15} weight="fill" aria-hidden="true" />
+            )}
+          </IconButton>
+        ) : (
+          <Button
+            onClick={togglePlay}
+            aria-pressed={playing}
+            aria-label={playing ? t('bgm.pause') : t('bgm.play')}
+            variant="ghost"
+            size="sm"
+            pill
+          >
+            {playing ? (
+              <Pause size={13} weight="fill" aria-hidden="true" />
+            ) : (
+              <Play size={13} weight="fill" aria-hidden="true" />
+            )}
+            <span>{t('bgm.label')}</span>
+          </Button>
+        )}
 
-        <button
-          type="button"
+        <IconButton
+          ref={settingsBtnRef}
           onClick={() => setOpen((prev) => !prev)}
           aria-expanded={open}
           aria-label={t('bgm.settings')}
           title={t('bgm.settings')}
-          className={
-            compact
-              ? 'omt-interactive inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full'
-              : 'cursor-pointer border-l px-2 py-2'
-          }
+          variant={open ? 'tonal' : 'ghost'}
+          size="sm"
+          pill={compact}
+          className={compact ? 'h-8 w-8' : 'border-l'}
           style={compact ? undefined : { borderColor: 'var(--omt-outline-variant)' }}
         >
           <MusicNotes size={compact ? 15 : 13} aria-hidden="true" />
-        </button>
+        </IconButton>
       </div>
 
-      {open ? (
-        <div
-          role="dialog"
-          aria-label={t('bgm.settings')}
-          className={`omt-card absolute z-40 flex w-72 flex-col gap-3 p-4 shadow-xl ${
-            compact ? 'bottom-full left-1/2 mb-3 -translate-x-1/2' : 'right-0 mt-2'
-          }`}
-          style={{ backgroundColor: 'var(--omt-surface-highest)' }}
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold">{t('bgm.title')}</span>
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              aria-label={t('studio.close')}
-              className="cursor-pointer p-1 opacity-70 hover:opacity-100"
-            >
-              <X size={13} aria-hidden="true" />
-            </button>
-          </div>
+      <Popover
+        open={open}
+        onClose={() => setOpen(false)}
+        anchorRef={settingsBtnRef}
+        side={compact ? 'top' : 'bottom'}
+        align={compact ? 'center' : 'end'}
+        offset={12}
+        role="dialog"
+        ariaLabel={t('bgm.settings')}
+        className="flex w-72 flex-col gap-3 p-4"
+      >
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs font-semibold">{t('bgm.title')}</span>
+          <IconButton
+            onClick={() => setOpen(false)}
+            aria-label={t('studio.close')}
+            size="sm"
+            pill
+          >
+            <X size={13} aria-hidden="true" />
+          </IconButton>
+        </div>
 
-          <div className="grid grid-cols-3 gap-1">
-            {BGM_SOURCES.map((src) => (
-              <button
-                key={src}
-                type="button"
-                onClick={() => {
-                  updateBgm({ source: src });
-                  if (playing && src === 'ambient') {
-                    void startPlayback('ambient', bgm.ambientId, bgm.streamUrl);
-                  }
-                }}
-                aria-pressed={bgm.source === src}
-                className="cursor-pointer py-1.5 text-[11px] font-semibold"
-                style={{
-                  backgroundColor:
-                    bgm.source === src ? 'var(--omt-primary)' : 'var(--omt-surface)',
-                  color:
-                    bgm.source === src
-                      ? 'var(--omt-on-primary)'
-                      : 'var(--omt-on-surface-variant)',
-                  borderRadius: 'var(--omt-radius-pill)',
-                }}
-              >
-                {t(`bgm.source.${src}`)}
-              </button>
-            ))}
-          </div>
+        <SegmentedControl
+          options={sourceOptions}
+          value={bgm.source}
+          onChange={(src) => {
+            updateBgm({ source: src });
+            if (playing && src === 'ambient') {
+              void startPlayback('ambient', bgm.ambientId, bgm.streamUrl);
+            }
+          }}
+          ariaLabel={t('bgm.title')}
+          fullWidth
+        />
 
-          {bgm.source === 'ambient' ? (
-            <div className="grid grid-cols-2 gap-1.5">
-              {AMBIENT_SOUNDS.map((sound) => (
-                <button
+        {bgm.source === 'ambient' ? (
+          <div className="grid grid-cols-2 gap-1.5">
+            {AMBIENT_SOUNDS.map((sound) => {
+              const selected = bgm.ambientId === sound;
+              return (
+                <Button
                   key={sound}
-                  type="button"
+                  variant={selected ? 'tonal' : 'secondary'}
+                  size="sm"
+                  aria-pressed={selected}
                   onClick={() => {
                     updateBgm({ ambientId: sound });
                     void startPlayback('ambient', sound, bgm.streamUrl);
                   }}
-                  aria-pressed={bgm.ambientId === sound}
-                  className="cursor-pointer px-2.5 py-1.5 text-xs font-medium"
-                  style={{
-                    backgroundColor:
-                      bgm.ambientId === sound
-                        ? 'var(--omt-primary-container)'
-                        : 'var(--omt-surface)',
-                    color:
-                      bgm.ambientId === sound
-                        ? 'var(--omt-on-primary-container)'
-                        : 'var(--omt-on-surface)',
-                    borderRadius: 'var(--omt-radius-control)',
-                  }}
                 >
                   {t(`bgm.ambient.${sound}`)}
-                </button>
-              ))}
-            </div>
-          ) : null}
+                </Button>
+              );
+            })}
+          </div>
+        ) : null}
 
-          {bgm.source === 'local' ? (
-            <div className="flex flex-col gap-2">
-              <label
-                className="inline-flex cursor-pointer items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold"
-                style={{
-                  backgroundColor: 'var(--omt-primary-container)',
-                  color: 'var(--omt-on-primary-container)',
-                  borderRadius: 'var(--omt-radius-pill)',
-                }}
-              >
-                <UploadSimple size={13} weight="bold" aria-hidden="true" />
-                {t('bgm.uploadAudio')}
-                <input
-                  type="file"
-                  accept="audio/*"
-                  onChange={(e) => void handleUploadAudio(e)}
-                  className="sr-only"
-                />
-              </label>
-              {bgm.localFileName ? (
-                <p
-                  className="truncate text-[11px]"
-                  style={{ color: 'var(--omt-on-surface-variant)' }}
-                >
-                  {bgm.localFileName}
-                </p>
-              ) : null}
-            </div>
-          ) : null}
-
-          {bgm.source === 'url' ? (
-            <form onSubmit={handleSaveStreamUrl} className="flex gap-1.5">
-              <input
-                type="text"
-                value={urlDraft}
-                onChange={(e) => setUrlDraft(e.target.value)}
-                placeholder={t('bgm.urlPlaceholder')}
-                aria-label={t('bgm.urlPlaceholder')}
-                className="min-w-0 flex-1 px-2.5 py-1.5 text-xs outline-none"
-                style={{
-                  backgroundColor: 'var(--omt-surface)',
-                  color: 'var(--omt-on-surface)',
-                  borderRadius: 'var(--omt-radius-control)',
-                  border: '1px solid var(--omt-outline-variant)',
-                }}
-              />
-              <button
-                type="submit"
-                className="cursor-pointer px-2.5 py-1.5 text-xs font-semibold"
-                style={{
-                  backgroundColor: 'var(--omt-primary)',
-                  color: 'var(--omt-on-primary)',
-                  borderRadius: 'var(--omt-radius-control)',
-                }}
-              >
-                {t('bgm.play')}
-              </button>
-            </form>
-          ) : null}
-
-          <label className="flex items-center gap-2 text-xs">
-            <SpeakerHigh size={14} aria-hidden="true" />
-            <input
-              type="range"
-              min={0}
-              max={1}
-              step={0.05}
-              value={bgm.volume}
-              onChange={(e) => updateBgm({ volume: Number(e.target.value) })}
-              aria-label={t('bgm.volume')}
-              className="flex-1 accent-[var(--omt-primary)]"
-            />
-            <span className="tabular-nums w-8 text-right text-[11px]">
-              {Math.round(bgm.volume * 100)}%
-            </span>
-          </label>
-
-          {statusError ? (
-            <p
-              role="alert"
-              className="text-[11px] font-medium"
-              style={{ color: '#ef4444' }}
+        {bgm.source === 'local' ? (
+          <div className="flex flex-col gap-2">
+            <label
+              className="omt-btn omt-btn-tonal omt-m3-morph px-3 py-2 text-xs font-semibold"
+              style={{ borderRadius: 'var(--omt-radius-pill)' }}
             >
-              {statusError}
-            </p>
-          ) : null}
-        </div>
-      ) : null}
+              <UploadSimple size={13} weight="bold" aria-hidden="true" />
+              {t('bgm.uploadAudio')}
+              <input
+                type="file"
+                accept="audio/*"
+                onChange={(e) => void handleUploadAudio(e)}
+                className="sr-only"
+              />
+            </label>
+            {bgm.localFileName ? (
+              <p
+                className="truncate text-[11px]"
+                style={{ color: 'var(--omt-on-surface-variant)' }}
+              >
+                {bgm.localFileName}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+
+        {bgm.source === 'url' ? (
+          <form onSubmit={handleSaveStreamUrl} className="flex gap-1.5">
+            <Input
+              type="text"
+              size="sm"
+              value={urlDraft}
+              onChange={(e) => setUrlDraft(e.target.value)}
+              placeholder={t('bgm.urlPlaceholder')}
+              aria-label={t('bgm.urlPlaceholder')}
+              className="flex-1"
+            />
+            <Button type="submit" variant="primary" size="sm">
+              {t('bgm.play')}
+            </Button>
+          </form>
+        ) : null}
+
+        <label className="flex items-center gap-2 text-xs">
+          <SpeakerHigh size={14} aria-hidden="true" />
+          <input
+            type="range"
+            min={0}
+            max={1}
+            step={0.05}
+            value={bgm.volume}
+            onChange={(e) => updateBgm({ volume: Number(e.target.value) })}
+            aria-label={t('bgm.volume')}
+            className="flex-1 accent-[var(--omt-primary)]"
+          />
+          <span className="tabular-nums w-8 text-right text-[11px]">
+            {Math.round(bgm.volume * 100)}%
+          </span>
+        </label>
+
+        {statusError ? (
+          <p
+            role="alert"
+            className="text-[11px] font-medium"
+            style={{ color: 'var(--omt-danger)' }}
+          >
+            {statusError}
+          </p>
+        ) : null}
+      </Popover>
     </div>
   );
 }

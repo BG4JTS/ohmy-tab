@@ -8,8 +8,8 @@ export interface BrowserBookmarkEntry {
 }
 
 interface ChromePermissionsApi {
-  contains: (perms: { permissions: string[] }) => Promise<boolean>;
-  request: (perms: { permissions: string[] }) => Promise<boolean>;
+  contains: (perms: { permissions?: string[]; origins?: string[] }) => Promise<boolean>;
+  request: (perms: { permissions?: string[]; origins?: string[] }) => Promise<boolean>;
 }
 
 interface ChromeBookmarkNode {
@@ -55,6 +55,30 @@ export async function requestOptionalPermission(
   if (!api) return false;
   try {
     return await api.request({ permissions: [permission] });
+  } catch {
+    return false;
+  }
+}
+
+export async function hasOptionalOriginPermission(
+  originPattern: string,
+): Promise<boolean> {
+  const api = getChromeApi()?.permissions;
+  if (!api) return false;
+  try {
+    return await api.contains({ origins: [originPattern] });
+  } catch {
+    return false;
+  }
+}
+
+export async function requestOptionalOriginPermission(
+  originPattern: string,
+): Promise<boolean> {
+  const api = getChromeApi()?.permissions;
+  if (!api) return false;
+  try {
+    return await api.request({ origins: [originPattern] });
   } catch {
     return false;
   }

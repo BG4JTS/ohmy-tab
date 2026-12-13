@@ -31,38 +31,55 @@
 
 ---
 
-## 3. Design & Multi-Paradigm Theme Engine Rules
+## 3. Design, UI Primitives & Multi-Paradigm Theme Rules
 
 - **Default Theme is NOT Material Design 3**:
   - Out-of-the-box default MUST remain `zen-bento` (calm mineral neutrals, crisp `1px` edge highlights, `16px` balanced radius, `tabular-nums`).
 - **Flagship Custom Theme Highlight — Google Material Design 3 (`material-you-m3`)**:
-  - M3 is a **complete design-system paradigm**, not a simple accent color swap.
-  - Must use `@material/material-color-utilities` (HCT color space) to compute authentic tonal surfaces (`surfaceContainerLowest` → `surfaceContainerHighest`), `primaryContainer`, `secondaryContainer`, `tertiaryContainer`, and `outlineVariant`.
-  - In M3 mode: disable glass blur (`--omt-backdrop-blur: 0px`), switch to tonal surface elevation, apply `28px` organic container radii and `9999px` full-pill interactive bars, apply `8% / 12%` M3 state layers, and use M3 `Emphasized Decelerate` (`cubic-bezier(0.05, 0.7, 0.1, 1)`) motion easing.
+  - M3 is a **complete design-system paradigm** and the **primary visual hero** whenever activated — not a simple accent color swap.
+  - Must use `@material/material-color-utilities` (HCT color space) to compute authentic tonal surfaces (`surfaceContainerLowest` → `surfaceContainerHighest`), `primaryContainer`, `secondaryContainer`, `tertiaryContainer`, `outlineVariant`, and `--omt-danger` / `--omt-on-danger`.
+  - In M3 mode: disable glass blur (`--omt-surface-blur: 0px`) and white glass inset hairlines, let HCT tonal surfaces lead over colorful wallpapers, apply `28px` organic container radii and `9999px` full-pill interactive bars/dock, apply `8% / 12%` M3 state layers, and use M3 `Emphasized Decelerate` (`cubic-bezier(0.05, 0.7, 0.1, 1)`) motion easing.
+- **UI Cohesion, Portal Overlays & Responsive Density (v0.2.3 Standard)**:
+  - Compose UI from shared semantic primitives (`src/ui/`) and `--omt-*` tokens — zero hardcoded hex/rgb colors in `src/components/` or `src/widgets/`, zero `transition-all`, and keep component files `<= 400` lines.
+  - Render all transient overlays (popovers, dropdowns, context menus, drawers, dialogs) through `createPortal(..., document.body)` on a strict global Z-index ladder — never trapped inside `backdrop-filter` or `opacity < 1` ancestors.
+  - Every widget MUST adapt across its declared tile sizes (`2x1` / `2x2` / `4x2` / `4x3`) via dual-axis `@container omt-widget` (`container-type: size`), use React `useId()` for multi-instance safety, and avoid double scrollbars or out-of-bounds edit badges.
+  - During pre-release dev, keep Dotfiles Schema clean as a single source of truth (`desktopItems`) with zero legacy JSON compatibility shims.
 - **Anti-Slop Visual Discipline**:
   - No emojis in UI markup; use `@phosphor-icons/react` exclusively with consistent weight/stroke.
   - No default AI-purple neon gradients.
-  - Enforce WCAG AA contrast across both Light and Dark modes in every theme paradigm.
+  - Enforce WCAG AA contrast across both Light and Dark modes in every theme paradigm (verified across all 36 paradigm × mode × seed combinations).
 
 ---
 
-## 4. Prompt Management & Workflow Templates
+## 4. Prompt Management, Milestone Plans & Workflow Templates
 
-Before implementing major features, consult the versioned prompt specifications in [`prompts/`](./prompts/README.md):
+Before implementing major features or executing v0.2.3 phases, consult the milestone plan and versioned prompt specifications in [`prompts/`](./prompts/README.md):
 
+- [`docs/PLAN-v0.2.3.md`](./docs/PLAN-v0.2.3.md) — **v0.2.3 Milestone Plan** (UI Cohesion, Zero-Overlap Layout, Motion & Gates 6–9).
+- [`docs/PLAN-v0.3.0.md`](./docs/PLAN-v0.3.0.md) — **v0.3.0 Milestone Plan** (Bundle & Storage Optimization, Wallpaper Engine 2.0, Compliant Local Dynamic Pack Importer & Online Marketplace).
 - [`prompts/system/architecture-guardrails.md`](./prompts/system/architecture-guardrails.md) — Storage hierarchy, security, and bundle budget rules.
-- [`prompts/design/theme-m3-specification.md`](./prompts/design/theme-m3-specification.md) — Multi-paradigm token contract & Material Design 3 HCT specification.
-- [`prompts/workflows/create-widget.md`](./prompts/workflows/create-widget.md) — Step-by-step blueprint for adding a new Bento widget.
+- [`prompts/design/theme-m3-specification.md`](./prompts/design/theme-m3-specification.md) — Multi-paradigm token contract, M3 primary visual & HCT specification.
+- [`prompts/design/ui-primitives-and-motion.md`](./prompts/design/ui-primitives-and-motion.md) — `src/ui/` primitives, Portal overlay Z-index ladder, paradigm cohesion & zero-bloat motion rules.
+- [`prompts/design/layout-and-responsive-grid.md`](./prompts/design/layout-and-responsive-grid.md) — Dual-axis container-query widget density, zero-overlap edit mode & Pointer+FLIP drag-drop.
+- [`prompts/workflows/create-widget.md`](./prompts/workflows/create-widget.md) — Step-by-step blueprint for adding or refactoring a Bento widget.
 - [`prompts/workflows/create-theme.md`](./prompts/workflows/create-theme.md) — Step-by-step blueprint for adding a new theme paradigm or preset.
+- [`prompts/workflows/pr-quality-gate.md`](./prompts/workflows/pr-quality-gate.md) — Pre-merge quality, visual cohesion, and security review checklist.
+- [`prompts/workflows/ui-visual-quality-gate.md`](./prompts/workflows/ui-visual-quality-gate.md) — Specification for Gates 6–9 (Design Hygiene, 36-combo WCAG contrast, Playwright zero-overlap/hit-test, visual regression & Axe).
 
 ---
 
 ## 5. Mandatory Quality Gate (`pnpm gate`)
 
-No task or PR is complete until `pnpm gate` passes all 5 checks with zero errors:
+No task or PR is complete until `pnpm gate` passes all checks with zero errors:
 
 1. `pnpm check` — Biome formatting, lint, and a11y static rules
 2. `pnpm typecheck` — Strict TypeScript verification
-3. `pnpm test:run` — Vitest unit & component test suite
+3. `pnpm test:run` — Vitest unit & component test suite (expanding with Gate 7 WCAG contrast matrix in v0.2.3 Phase 1)
 4. `pnpm build` — WXT Chromium MV3 production build
 5. `pnpm audit:budget` — Bundle gzip size budget & Manifest permission security audit
+
+**v0.2.3 Gate Roadmap** (specified in [`prompts/workflows/ui-visual-quality-gate.md`](./prompts/workflows/ui-visual-quality-gate.md)):
+
+- **Gate 6**: Static Design Hygiene audit (no hardcoded colors, no `transition-all`, no static widget IDs, file size cap)
+- **Gate 7**: 36-combo WCAG AA contrast matrix
+- **Gate 8–9 (`pnpm gate:visual`)**: Playwright real-Chromium zero-overlap / no-crush / hit-test audit, visual regression baselines & Axe A11y

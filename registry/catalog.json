@@ -1,0 +1,213 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-13T00:00:00.000Z",
+  "widgets": [
+    {
+      "id": "year-progress",
+      "runtime": "declarative",
+      "name": { "en": "Year Progress", "zh": "年度进度条" },
+      "description": {
+        "en": "Live percentage of the current year, quarter, and day computed 100% locally.",
+        "zh": "纯本地实时计算当年、当月与今日时间进度，零网络依赖。"
+      },
+      "category": "time",
+      "author": "OhMyTab Registry",
+      "defaultSize": "2x2",
+      "supportedSizes": ["2x1", "2x2", "4x2"],
+      "template": "progress-card",
+      "source": {
+        "kind": "computed",
+        "preset": "year-progress"
+      },
+      "mapping": {
+        "primaryValue": "{{yearPercent}}%",
+        "subtitle": "{{yearLabel}} · {{daysRemaining}}d left",
+        "progress": "yearProgress",
+        "secondaryMetrics": [
+          { "label": "Month", "value": "{{monthPercent}}%" },
+          { "label": "Day", "value": "{{dayPercent}}%" }
+        ]
+      }
+    },
+    {
+      "id": "hacker-news-top",
+      "runtime": "declarative",
+      "name": { "en": "Hacker News Front", "zh": "Hacker News 热门" },
+      "description": {
+        "en": "Top engineering stories from Hacker News via Algolia public JSON API.",
+        "zh": "通过 Algolia 公开只读接口获取 Hacker News 首页热榜。"
+      },
+      "category": "developer",
+      "author": "OhMyTab Registry",
+      "defaultSize": "4x2",
+      "supportedSizes": ["2x2", "4x2", "4x3"],
+      "template": "feed-list",
+      "source": {
+        "kind": "json",
+        "url": "https://hn.algolia.com/api/v1/search?tags=front_page&hitsPerPage=8",
+        "refreshMinutes": 30
+      },
+      "mapping": {
+        "itemsPath": "hits",
+        "title": "{{title}}",
+        "subtitle": "{{points}} pts · {{author}}",
+        "url": "{{url}}"
+      }
+    },
+    {
+      "id": "daily-quote",
+      "runtime": "declarative",
+      "name": { "en": "Daily Quote", "zh": "每日一言" },
+      "description": {
+        "en": "Minimalist inspirational quote card via public Hitokoto API.",
+        "zh": "极简格言与文学摘录卡片（Hitokoto 公开只读接口）。"
+      },
+      "category": "reading",
+      "author": "OhMyTab Registry",
+      "defaultSize": "2x2",
+      "supportedSizes": ["2x1", "2x2", "4x2"],
+      "template": "progress-card",
+      "source": {
+        "kind": "json",
+        "url": "https://v1.hitokoto.cn/?encode=json",
+        "refreshMinutes": 120
+      },
+      "mapping": {
+        "primaryValue": "{{hitokoto}}",
+        "subtitle": "— {{from}}"
+      }
+    },
+    {
+      "id": "github-repo-pulse",
+      "runtime": "declarative",
+      "name": { "en": "GitHub Repo Pulse", "zh": "GitHub 仓库看板" },
+      "description": {
+        "en": "Track stars, forks, and open issues of any public GitHub repository.",
+        "zh": "实时追踪任意公开 GitHub 仓库的 Star、Fork 与 Issue 指标。"
+      },
+      "category": "developer",
+      "author": "OhMyTab Registry",
+      "defaultSize": "2x2",
+      "supportedSizes": ["2x1", "2x2", "4x2"],
+      "template": "metric-grid",
+      "source": {
+        "kind": "json",
+        "url": "https://api.github.com/repos/wxt-dev/wxt",
+        "refreshMinutes": 60
+      },
+      "mapping": {
+        "subtitle": "{{full_name}}",
+        "metrics": [
+          { "label": "Stars", "value": "{{stargazers_count}}" },
+          { "label": "Forks", "value": "{{forks_count}}" },
+          { "label": "Issues", "value": "{{open_issues_count}}" },
+          { "label": "Lang", "value": "{{language}}" }
+        ]
+      }
+    },
+    {
+      "id": "custom-rss-reader",
+      "runtime": "declarative",
+      "name": { "en": "RSS / Atom Feed", "zh": "自定义 RSS 订阅" },
+      "description": {
+        "en": "Subscribe to any public RSS 2.0 or Atom XML feed parsed locally via DOMParser.",
+        "zh": "基于原生 DOMParser 纯本地安全解析任意 RSS / Atom 订阅源。"
+      },
+      "category": "reading",
+      "author": "OhMyTab Registry",
+      "defaultSize": "4x2",
+      "supportedSizes": ["2x2", "4x2", "4x3"],
+      "template": "feed-list",
+      "source": {
+        "kind": "rss",
+        "url": "https://hnrss.org/frontpage?count=8",
+        "refreshMinutes": 30
+      },
+      "mapping": {
+        "title": "{{title}}",
+        "subtitle": "{{published}}",
+        "url": "{{link}}"
+      }
+    },
+    {
+      "id": "live-fx-rates",
+      "runtime": "declarative",
+      "name": { "en": "Live FX Rates", "zh": "实时汇率看板" },
+      "description": {
+        "en": "Key USD reference exchange rates from the European Central Bank via Frankfurter API.",
+        "zh": "基于 Frankfurter 公开接口展示美元对人民币、欧元、日元与英镑参考汇率。"
+      },
+      "category": "finance",
+      "author": "OhMyTab Registry",
+      "defaultSize": "2x2",
+      "supportedSizes": ["2x1", "2x2", "4x2"],
+      "template": "metric-grid",
+      "source": {
+        "kind": "json",
+        "url": "https://api.frankfurter.app/latest?from=USD&to=CNY,EUR,JPY,GBP",
+        "refreshMinutes": 180
+      },
+      "mapping": {
+        "subtitle": "USD · {{date}}",
+        "metrics": [
+          { "label": "CNY", "value": "{{rates.CNY}}" },
+          { "label": "EUR", "value": "{{rates.EUR}}" },
+          { "label": "JPY", "value": "{{rates.JPY}}" },
+          { "label": "GBP", "value": "{{rates.GBP}}" }
+        ]
+      }
+    },
+    {
+      "id": "embed-excalidraw",
+      "runtime": "embed",
+      "name": { "en": "Excalidraw Canvas", "zh": "Excalidraw 白板嵌入" },
+      "description": {
+        "en": "Sandboxed HTTPS sketchpad iframe for quick architecture diagrams.",
+        "zh": "安全沙箱内嵌 Excalidraw 手绘白板，随时勾勒架构草图。"
+      },
+      "category": "productivity",
+      "author": "OhMyTab Registry",
+      "defaultSize": "4x3",
+      "supportedSizes": ["4x2", "4x3"],
+      "embedUrl": "https://excalidraw.com"
+    },
+    {
+      "id": "embed-desmos-calc",
+      "runtime": "embed",
+      "name": { "en": "Desmos Graphing", "zh": "Desmos 图形计算器" },
+      "description": {
+        "en": "Sandboxed interactive math graphing calculator via HTTPS.",
+        "zh": "安全沙箱嵌入 Desmos 交互式数学函数绘图工具。"
+      },
+      "category": "developer",
+      "author": "OhMyTab Registry",
+      "defaultSize": "4x3",
+      "supportedSizes": ["4x2", "4x3"],
+      "embedUrl": "https://www.desmos.com/calculator"
+    }
+  ],
+  "curatedApps": [
+    {
+      "id": "reg-app-linear",
+      "title": "Linear",
+      "url": "https://linear.app",
+      "category": "developer",
+      "accentColor": "#5e6ad2",
+      "description": {
+        "en": "Issue tracking for software teams",
+        "zh": "现代研发项目管理"
+      }
+    },
+    {
+      "id": "reg-app-raycast",
+      "title": "DevDocs",
+      "url": "https://devdocs.io",
+      "category": "developer",
+      "accentColor": "#2563eb",
+      "description": {
+        "en": "Fast offline-ready API documentation",
+        "zh": "一站式极速 API 技术文档"
+      }
+    }
+  ]
+}
