@@ -6,9 +6,7 @@ import {
   Storefront,
   X,
 } from '@phosphor-icons/react';
-import { useId, useMemo, useState } from 'react';
-import { AppStoreTab } from '@/components/store/AppStoreTab';
-import { OnlineMarketTab } from '@/components/store/OnlineMarketTab';
+import { lazy, Suspense, useId, useMemo, useState } from 'react';
 import { StoreCategoryRail } from '@/components/store/StoreCategoryRail';
 import { WidgetStoreTab } from '@/components/store/WidgetStoreTab';
 import {
@@ -26,6 +24,17 @@ import type { WidgetId, WidgetTileSize } from '@/schemas/dotfiles';
 import { useSettingsStore } from '@/stores/use-settings-store';
 import { Badge, Button, Dialog, IconButton, SegmentedControl } from '@/ui';
 import { WIDGET_REGISTRY } from '@/widgets/registry';
+
+const LazyOnlineMarketTab = lazy(() =>
+  import('@/components/store/OnlineMarketTab').then((m) => ({
+    default: m.OnlineMarketTab,
+  })),
+);
+const LazyAppStoreTab = lazy(() =>
+  import('@/components/store/AppStoreTab').then((m) => ({
+    default: m.AppStoreTab,
+  })),
+);
 
 interface WidgetGalleryModalProps {
   onClose: () => void;
@@ -338,24 +347,28 @@ export default function WidgetGalleryModal({
               onRemoveWidgetType={removeDesktopWidgetsByType}
             />
           ) : tab === 'online' ? (
-            <OnlineMarketTab
-              search={search}
-              justAddedId={justAddedId}
-              onInstallOnline={(manifest, sz) => {
-                addOnlineDesktopWidget(manifest, sz);
-                flashAdded(manifest.id);
-              }}
-            />
+            <Suspense fallback={null}>
+              <LazyOnlineMarketTab
+                search={search}
+                justAddedId={justAddedId}
+                onInstallOnline={(manifest, sz) => {
+                  addOnlineDesktopWidget(manifest, sz);
+                  flashAdded(manifest.id);
+                }}
+              />
+            </Suspense>
           ) : (
-            <AppStoreTab
-              appCategory={appCategory}
-              apps={filteredApps}
-              installedUrls={installedAppUrlSet}
-              normalizeUrl={normalizeUrlForCompare}
-              onToggleCuratedApp={handleToggleCuratedApp}
-              onAddCustomApp={addDesktopApp}
-              onCloseModal={onClose}
-            />
+            <Suspense fallback={null}>
+              <LazyAppStoreTab
+                appCategory={appCategory}
+                apps={filteredApps}
+                installedUrls={installedAppUrlSet}
+                normalizeUrl={normalizeUrlForCompare}
+                onToggleCuratedApp={handleToggleCuratedApp}
+                onAddCustomApp={addDesktopApp}
+                onCloseModal={onClose}
+              />
+            </Suspense>
           )}
         </div>
       </div>

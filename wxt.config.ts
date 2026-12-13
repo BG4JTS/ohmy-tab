@@ -229,7 +229,11 @@ export default defineConfig({
     optional_permissions: ['bookmarks', 'topSites', 'favicon'],
     optional_host_permissions: ['https://*/*'],
     sandbox: {
-      pages: ['pack-sandbox.html'],
+      pages: ['pack-sandbox.html', 'widget-sandbox.html'],
+    },
+    content_security_policy: {
+      sandbox:
+        "sandbox allow-scripts allow-forms allow-popups allow-modals; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:; child-src 'self' blob: data:; frame-src 'self' blob: data:; worker-src 'self' blob:;",
     },
     icons: {
       16: 'icon/16.png',

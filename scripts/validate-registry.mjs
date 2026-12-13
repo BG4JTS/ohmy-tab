@@ -1,21 +1,98 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const REGISTRY_DIR = join(process.cwd(), 'registry');
 const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 const ALLOWED_SIZES = new Set(['2x1', '2x2', '4x2', '4x3']);
-const ALLOWED_TEMPLATES = new Set(['feed-list', 'metric-grid', 'progress-card']);
+const ALLOWED_SURFACE_STYLES = new Set(['card', 'minimal', 'frameless']);
+const ALLOWED_THEME_MODES = new Set(['adaptive', 'custom']);
+const ALLOWED_CATEGORIES = new Set([
+  'productivity',
+  'developer',
+  'reading',
+  'time',
+  'finance',
+  'creative',
+]);
+const ALLOWED_CONFIG_TYPES = new Set(['string', 'number', 'boolean', 'select']);
 
-function isHttpsUrl(url) {
+export function isPrivateOrLoopbackHost(rawHost) {
+  const host = String(rawHost ?? '')
+    .trim()
+    .toLowerCase()
+    .replace(/^\[|\]$/g, '');
+  if (!host) return true;
+  if (
+    host === 'localhost' ||
+    host.endsWith('.localhost') ||
+    host.endsWith('.local') ||
+    host.endsWith('.internal')
+  ) {
+    return true;
+  }
+
+  // IPv4 literal check
+  const ipv4Match = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(host);
+  if (ipv4Match) {
+    const octets = ipv4Match.slice(1).map(Number);
+    if (octets.some((n) => n < 0 || n > 255)) return true;
+    const [a, b] = octets;
+    if (a === 0 || a === 10 || a === 127) return true;
+    if (a === 169 && b === 254) return true;
+    if (a === 172 && b >= 16 && b <= 31) return true;
+    if (a === 192 && b === 168) return true;
+    if (a === 100 && b >= 64 && b <= 127) return true; // CGNAT
+    return true; // Disallow raw IPv4 literals in registry domains
+  }
+
+  // IPv6 literal check
+  if (host.includes(':')) {
+    return true;
+  }
+
+  return false;
+}
+
+export function isSafePublicDomain(rawDomain) {
+  if (typeof rawDomain !== 'string') return false;
+  const domain = rawDomain.trim().toLowerCase();
+  if (!domain || domain.length > 253) return false;
+  if (
+    domain.includes('*') ||
+    domain.includes('/') ||
+    domain.includes(':') ||
+    domain.includes('?') ||
+    domain.includes('#') ||
+    domain.includes('@') ||
+    /\s/.test(domain)
+  ) {
+    return false;
+  }
+  if (isPrivateOrLoopbackHost(domain)) return false;
+  if (!domain.includes('.')) return false;
+  const labels = domain.split('.');
+  return labels.every(
+    (label) =>
+      label.length >= 1 &&
+      label.length <= 63 &&
+      /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/.test(label),
+  );
+}
+
+export function isSafeHttpsUrl(url) {
   if (typeof url !== 'string') return false;
   try {
-    return new URL(url).protocol === 'https:';
+    const parsed = new URL(url.trim());
+    if (parsed.protocol !== 'https:') return false;
+    if (isPrivateOrLoopbackHost(parsed.hostname)) return false;
+    return true;
   } catch {
     return false;
   }
 }
 
-function checkNoForbiddenKeys(value, path, errors) {
+export function checkNoForbiddenKeys(value, path, errors) {
   if (!value || typeof value !== 'object') return;
   if (Array.isArray(value)) {
     for (let i = 0; i < value.length; i += 1) {
@@ -23,7 +100,7 @@ function checkNoForbiddenKeys(value, path, errors) {
     }
     return;
   }
-  for (const key of Object.keys(value)) {
+  for (const key of Object.getOwnPropertyNames(value)) {
     if (FORBIDDEN_KEYS.has(key)) {
       errors.push(`${path}: forbidden prototype key "${key}"`);
     }
@@ -31,46 +108,188 @@ function checkNoForbiddenKeys(value, path, errors) {
   }
 }
 
-function validateWidgetManifest(w, label, errors) {
-  if (!w || typeof w !== 'object') {
+export function validateWidgetManifestV2(w, label, errors) {
+  if (!w || typeof w !== 'object' || Array.isArray(w)) {
     errors.push(`${label}: must be an object`);
     return;
   }
+  if (w.schemaVersion !== 2) {
+    errors.push(`${label}: schemaVersion must be 2 (got ${String(w.schemaVersion)})`);
+  }
   if (typeof w.id !== 'string' || !/^[a-z0-9-]{2,48}$/.test(w.id)) {
-    errors.push(`${label}: invalid widget id "${w.id}"`);
+    errors.push(`${label}: invalid widget id "${String(w.id)}"`);
+  }
+  if (
+    typeof w.version !== 'string' ||
+    !/^\d+\.\d+\.\d+(-[a-zA-Z0-9.-]+)?$/.test(w.version)
+  ) {
+    errors.push(`${label}: invalid semver version "${String(w.version)}"`);
   }
   if (!w.name?.en || !w.name?.zh) {
     errors.push(`${label}: missing bilingual name.{en,zh}`);
   }
-  if (!ALLOWED_SIZES.has(w.defaultSize)) {
-    errors.push(`${label}: invalid defaultSize "${w.defaultSize}"`);
+  if (!w.description?.en || !w.description?.zh) {
+    errors.push(`${label}: missing bilingual description.{en,zh}`);
   }
-  if (w.runtime === 'declarative') {
-    if (!ALLOWED_TEMPLATES.has(w.template)) {
-      errors.push(`${label}: unsupported declarative template "${w.template}"`);
+  if (typeof w.author !== 'string' || w.author.trim().length === 0) {
+    errors.push(`${label}: missing author`);
+  }
+  if (!ALLOWED_CATEGORIES.has(w.category)) {
+    errors.push(`${label}: unsupported category "${String(w.category)}"`);
+  }
+  if (!ALLOWED_SIZES.has(w.defaultSize)) {
+    errors.push(`${label}: invalid defaultSize "${String(w.defaultSize)}"`);
+  }
+  if (
+    !Array.isArray(w.supportedSizes) ||
+    w.supportedSizes.length === 0 ||
+    w.supportedSizes.some((s) => !ALLOWED_SIZES.has(s))
+  ) {
+    errors.push(`${label}: invalid supportedSizes`);
+  } else if (!w.supportedSizes.includes(w.defaultSize)) {
+    errors.push(`${label}: supportedSizes must include defaultSize "${w.defaultSize}"`);
+  }
+  if (!ALLOWED_SURFACE_STYLES.has(w.surfaceStyle)) {
+    errors.push(`${label}: invalid surfaceStyle "${String(w.surfaceStyle)}"`);
+  }
+  if (!ALLOWED_THEME_MODES.has(w.themeMode)) {
+    errors.push(`${label}: invalid themeMode "${String(w.themeMode)}"`);
+  }
+
+  // Source validation
+  if (!w.source || typeof w.source !== 'object') {
+    errors.push(`${label}: missing source object`);
+  } else if (w.source.kind === 'remote') {
+    if (!isSafeHttpsUrl(w.source.entryUrl)) {
+      errors.push(`${label}: source.entryUrl must be a valid public https:// URL`);
     }
-    if (w.source?.kind !== 'computed' && !isHttpsUrl(w.source?.url)) {
-      errors.push(`${label}: declarative source.url must be a valid https:// URL`);
-    }
-  } else if (w.runtime === 'embed') {
-    if (!isHttpsUrl(w.embedUrl)) {
-      errors.push(`${label}: embedUrl must be a valid https:// URL`);
+  } else if (w.source.kind === 'local-pack') {
+    if (
+      typeof w.source.entryFile !== 'string' ||
+      w.source.entryFile.includes('..') ||
+      !/\.html?$/i.test(w.source.entryFile)
+    ) {
+      errors.push(`${label}: source.entryFile must be a safe relative HTML file`);
     }
   } else {
     errors.push(
-      `${label}: invalid runtime "${w.runtime}" (expected declarative or embed)`,
+      `${label}: invalid source.kind "${String(w.source.kind)}" (expected remote or local-pack)`,
     );
+  }
+
+  // Permissions validation
+  if (!w.permissions || typeof w.permissions !== 'object') {
+    errors.push(`${label}: missing permissions object`);
+  } else {
+    if (typeof w.permissions.storage !== 'boolean') {
+      errors.push(`${label}: permissions.storage must be boolean`);
+    }
+    if (!Array.isArray(w.permissions.domains)) {
+      errors.push(`${label}: permissions.domains must be an array`);
+    } else {
+      for (const domain of w.permissions.domains) {
+        if (!isSafePublicDomain(domain)) {
+          errors.push(
+            `${label}: forbidden or invalid domain "${String(domain)}" in permissions.domains`,
+          );
+        }
+      }
+    }
+  }
+
+  // Optional configSchema validation
+  if (w.configSchema !== undefined) {
+    if (!Array.isArray(w.configSchema)) {
+      errors.push(`${label}: configSchema must be an array`);
+    } else {
+      for (let i = 0; i < w.configSchema.length; i += 1) {
+        const field = w.configSchema[i];
+        if (!field || typeof field !== 'object') {
+          errors.push(`${label}.configSchema[${i}]: must be an object`);
+          continue;
+        }
+        if (typeof field.key !== 'string' || !/^[a-zA-Z0-9_-]{1,48}$/.test(field.key)) {
+          errors.push(
+            `${label}.configSchema[${i}]: invalid key "${String(field.key)}"`,
+          );
+        }
+        if (!ALLOWED_CONFIG_TYPES.has(field.type)) {
+          errors.push(
+            `${label}.configSchema[${i}]: invalid type "${String(field.type)}"`,
+          );
+        }
+        if (!field.label?.en || !field.label?.zh) {
+          errors.push(`${label}.configSchema[${i}]: missing bilingual label.{en,zh}`);
+        }
+      }
+    }
   }
 }
 
-function run() {
+export function validateCatalogV2(catalog, errors) {
+  checkNoForbiddenKeys(catalog, 'catalog.json', errors);
+  if (catalog?.schemaVersion !== 2) {
+    errors.push(
+      `catalog.json: schemaVersion must be 2 (got ${String(catalog?.schemaVersion)})`,
+    );
+  }
+  if (!Array.isArray(catalog?.widgets) || catalog.widgets.length === 0) {
+    errors.push('catalog.json: widgets must be a non-empty array');
+    return;
+  }
+  const seenIds = new Set();
+  for (const widget of catalog.widgets) {
+    if (seenIds.has(widget?.id)) {
+      errors.push(`catalog.json: duplicate widget id "${String(widget?.id)}"`);
+    }
+    if (widget?.id) seenIds.add(widget.id);
+    validateWidgetManifestV2(widget, `catalog.json[${String(widget?.id)}]`, errors);
+  }
+}
+
+async function probeRemoteEntryUrl(url, label, errors) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8000);
+  try {
+    let res = await fetch(url, { method: 'HEAD', signal: controller.signal });
+    if (res.status === 405 || res.status === 501) {
+      res = await fetch(url, { method: 'GET', signal: controller.signal });
+    }
+    if (!res.ok) {
+      errors.push(`${label}: probe failed with HTTP ${res.status} for ${url}`);
+      return;
+    }
+    const xfo = (res.headers.get('x-frame-options') ?? '').trim().toUpperCase();
+    if (xfo === 'DENY' || xfo === 'SAMEORIGIN') {
+      errors.push(`${label}: remote URL sets blocking X-Frame-Options: ${xfo}`);
+    }
+    const csp = res.headers.get('content-security-policy') ?? '';
+    const faMatch = /frame-ancestors\s+([^;]+)/i.exec(csp);
+    if (faMatch) {
+      const directive = faMatch[1].trim().toLowerCase();
+      if (directive === "'none'" || directive === "'self'") {
+        errors.push(`${label}: CSP blocks embedding (frame-ancestors ${directive})`);
+      }
+    }
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    errors.push(`${label}: probe error for ${url} (${msg})`);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function run() {
+  const enableProbe = process.argv.includes('--probe');
   const errors = [];
+  const remoteToProbe = [];
 
   const catalogPath = join(REGISTRY_DIR, 'catalog.json');
   const curatedPath = join(REGISTRY_DIR, 'wallpapers-curated.json');
   const bingPath = join(REGISTRY_DIR, 'bing-daily.json');
+  const versionPath = join(REGISTRY_DIR, 'version.json');
 
-  for (const required of [catalogPath, curatedPath, bingPath]) {
+  for (const required of [catalogPath, curatedPath, bingPath, versionPath]) {
     if (!existsSync(required)) {
       errors.push(`Missing required registry file: ${required}`);
     }
@@ -78,17 +297,15 @@ function run() {
 
   if (existsSync(catalogPath)) {
     const catalog = JSON.parse(readFileSync(catalogPath, 'utf8'));
-    checkNoForbiddenKeys(catalog, 'catalog.json', errors);
-    if (!Array.isArray(catalog.widgets) || catalog.widgets.length === 0) {
-      errors.push('catalog.json: widgets must be a non-empty array');
-    } else {
-      const seenIds = new Set();
-      for (const widget of catalog.widgets) {
-        if (seenIds.has(widget.id)) {
-          errors.push(`catalog.json: duplicate widget id "${widget.id}"`);
+    validateCatalogV2(catalog, errors);
+    if (enableProbe && Array.isArray(catalog.widgets)) {
+      for (const w of catalog.widgets) {
+        if (w?.source?.kind === 'remote' && isSafeHttpsUrl(w.source.entryUrl)) {
+          remoteToProbe.push({
+            url: w.source.entryUrl,
+            label: `catalog.json[${w.id}]`,
+          });
         }
-        seenIds.add(widget.id);
-        validateWidgetManifest(widget, `catalog.json[${widget.id}]`, errors);
       }
     }
   }
@@ -97,7 +314,7 @@ function run() {
     const curated = JSON.parse(readFileSync(curatedPath, 'utf8'));
     checkNoForbiddenKeys(curated, 'wallpapers-curated.json', errors);
     for (const item of curated.items ?? []) {
-      if (!isHttpsUrl(item.thumbUrl) || !isHttpsUrl(item.fullUrl)) {
+      if (!isSafeHttpsUrl(item.thumbUrl) || !isSafeHttpsUrl(item.fullUrl)) {
         errors.push(`wallpapers-curated.json[${item.id}]: URLs must use https://`);
       }
       if (!/^#[0-9a-fA-F]{6}$/.test(item.dominantColor ?? '')) {
@@ -110,20 +327,58 @@ function run() {
     const bing = JSON.parse(readFileSync(bingPath, 'utf8'));
     checkNoForbiddenKeys(bing, 'bing-daily.json', errors);
     for (const item of bing.items ?? []) {
-      if (!isHttpsUrl(item.url1920)) {
+      if (!isSafeHttpsUrl(item.url1920)) {
         errors.push(`bing-daily.json[${item.index}]: url1920 must use https://`);
       }
     }
   }
 
+  if (existsSync(versionPath)) {
+    const versionInfo = JSON.parse(readFileSync(versionPath, 'utf8'));
+    checkNoForbiddenKeys(versionInfo, 'version.json', errors);
+    if (versionInfo.schemaVersion !== 1) {
+      errors.push('version.json: schemaVersion must be 1');
+    }
+    if (
+      typeof versionInfo.version !== 'string' ||
+      !/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(versionInfo.version)
+    ) {
+      errors.push(
+        `version.json: invalid semver version "${String(versionInfo.version)}"`,
+      );
+    }
+    if (!isSafeHttpsUrl(versionInfo.releaseUrl)) {
+      errors.push('version.json: releaseUrl must use https://');
+    }
+  }
+
   const widgetsDir = join(REGISTRY_DIR, 'widgets');
   if (existsSync(widgetsDir)) {
-    for (const file of readdirSync(widgetsDir)) {
-      if (!file.endsWith('.json')) continue;
-      const manifest = JSON.parse(readFileSync(join(widgetsDir, file), 'utf8'));
-      checkNoForbiddenKeys(manifest, `widgets/${file}`, errors);
-      validateWidgetManifest(manifest, `widgets/${file}`, errors);
+    for (const entry of readdirSync(widgetsDir, { withFileTypes: true })) {
+      if (entry.isFile() && entry.name.endsWith('.json')) {
+        const manifest = JSON.parse(readFileSync(join(widgetsDir, entry.name), 'utf8'));
+        checkNoForbiddenKeys(manifest, `widgets/${entry.name}`, errors);
+        validateWidgetManifestV2(manifest, `widgets/${entry.name}`, errors);
+      } else if (entry.isDirectory()) {
+        const manifestPath = join(widgetsDir, entry.name, 'manifest.json');
+        if (existsSync(manifestPath)) {
+          const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+          checkNoForbiddenKeys(manifest, `widgets/${entry.name}/manifest.json`, errors);
+          validateWidgetManifestV2(
+            manifest,
+            `widgets/${entry.name}/manifest.json`,
+            errors,
+          );
+        }
+      }
     }
+  }
+
+  if (enableProbe && remoteToProbe.length > 0) {
+    console.log(`Probing ${remoteToProbe.length} remote widget entry URL(s)...`);
+    await Promise.all(
+      remoteToProbe.map((item) => probeRemoteEntryUrl(item.url, item.label, errors)),
+    );
   }
 
   if (errors.length > 0) {
@@ -135,8 +390,14 @@ function run() {
   }
 
   console.log(
-    '\n[PASS] All OhMyTab static registry manifests passed schema & security validation.\n',
+    '\n[PASS] All OhMyTab v2 static registry manifests passed schema & security validation.\n',
   );
 }
 
-run();
+const isDirectRun =
+  process.argv[1] &&
+  resolve(fileURLToPath(import.meta.url)) === resolve(process.argv[1]);
+
+if (isDirectRun) {
+  void run();
+}

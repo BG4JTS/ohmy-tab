@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { type LocalePreference, persistLocaleL1 } from '@/i18n/core';
-import type { OnlineWidgetManifest } from '@/marketplace/registry-schema';
+import type { SandboxedWidgetManifest } from '@/marketplace/registry-schema';
 import {
   type BgmConfig,
   type ClockSettings,
@@ -67,6 +67,7 @@ function sanitizeInstanceConfig(
 }
 
 function defaultSizeForWidget(widgetId: WidgetId): WidgetTileSize {
+  if (widgetId === 'clock') return '4x2';
   if (widgetId === 'quick-links' || widgetId === 'bookmarks') return '4x2';
   if (widgetId === 'weather') return '2x1';
   if (widgetId === 'todo' || widgetId === 'scratchpad') return '4x2';
@@ -159,8 +160,9 @@ export interface SettingsState extends OhMyTabDotfiles {
     instanceConfig?: WidgetInstanceConfig,
   ) => void;
   addOnlineDesktopWidget: (
-    manifest: OnlineWidgetManifest,
+    manifest: SandboxedWidgetManifest,
     size?: WidgetTileSize,
+    instanceConfig?: WidgetInstanceConfig,
   ) => void;
   updateDesktopWidgetConfig: (itemId: string, patch: WidgetInstanceConfig) => void;
   removeDesktopItem: (id: string) => void;
@@ -674,13 +676,19 @@ export const useSettingsStore = create<SettingsState>()(
           };
         }),
 
-      addOnlineDesktopWidget: (manifest, size) =>
+      addOnlineDesktopWidget: (manifest, size, instanceConfig) =>
         set((state) => {
+          const sanitizedConfig = instanceConfig
+            ? sanitizeInstanceConfig(undefined, instanceConfig)
+            : undefined;
           const nextItem: DesktopItem = {
             id: makeId('ow'),
             kind: 'online-widget',
             size: size ?? manifest.defaultSize,
             manifest,
+            ...(sanitizedConfig && Object.keys(sanitizedConfig).length > 0
+              ? { instanceConfig: sanitizedConfig }
+              : {}),
           };
           return {
             layout: {
@@ -695,7 +703,8 @@ export const useSettingsStore = create<SettingsState>()(
           layout: {
             ...state.layout,
             desktopItems: state.layout.desktopItems.map((item) =>
-              item.id === itemId && item.kind === 'widget'
+              item.id === itemId &&
+              (item.kind === 'widget' || item.kind === 'online-widget')
                 ? {
                     ...item,
                     instanceConfig: sanitizeInstanceConfig(item.instanceConfig, patch),
@@ -705,7 +714,8 @@ export const useSettingsStore = create<SettingsState>()(
           },
         })),
 
-      removeDesktopItem: (id) =>
+      removeDesktopItem: (id) => {
+        const target = get().layout.desktopItems.find((item) => item.id === id);
         set((state) => {
           const desktopItems = state.layout.desktopItems.filter(
             (item) => item.id !== id,
@@ -716,7 +726,13 @@ export const useSettingsStore = create<SettingsState>()(
               desktopItems,
             },
           };
-        }),
+        });
+        if (target?.kind === 'online-widget') {
+          void import('@/widgets/sandbox/capabilities/widget-storage')
+            .then((m) => m.clearWidgetInstanceStorage(id))
+            .catch(() => {});
+        }
+      },
 
       removeDesktopWidgetsByType: (widgetId) =>
         set((state) => {

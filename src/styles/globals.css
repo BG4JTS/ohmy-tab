@@ -36,6 +36,7 @@
   --omt-radius-dock: 16px;
   --omt-radius-app-icon: 24%;
   --omt-surface-blur: 14px;
+  --omt-surface-alpha: 100%;
   --omt-card-border-width: 1px;
   --omt-card-inset-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.06);
   --omt-shadow-card: 0 10px 30px -14px rgba(0, 0, 0, 0.45);
@@ -119,7 +120,11 @@ body {
 
 /* Unified Paradigm-Driven Surface & Card */
 .omt-card {
-  background-color: var(--omt-surface-low);
+  background-color: color-mix(
+    in srgb,
+    var(--omt-surface-low) var(--omt-surface-alpha),
+    transparent
+  );
   color: var(--omt-on-surface);
   border-radius: var(--omt-radius-card);
   border: var(--omt-card-border-width) solid var(--omt-outline-variant);
@@ -199,7 +204,11 @@ body {
 
 /* Paradigm-Driven Floating Utility Dock */
 .omt-floating-dock {
-  background-color: var(--omt-surface-high);
+  background-color: color-mix(
+    in srgb,
+    var(--omt-surface-high) var(--omt-surface-alpha),
+    transparent
+  );
   border: 1px solid var(--omt-outline-variant);
   border-radius: var(--omt-radius-dock);
   backdrop-filter: blur(calc(var(--omt-surface-blur) + 4px));
@@ -242,7 +251,11 @@ body {
 }
 
 .omt-omnibar {
-  background-color: var(--omt-surface-high);
+  background-color: color-mix(
+    in srgb,
+    var(--omt-surface-high) var(--omt-surface-alpha),
+    transparent
+  );
   border-radius: var(--omt-radius-pill);
   border: 1px solid var(--omt-outline-variant);
   backdrop-filter: blur(var(--omt-surface-blur));
@@ -265,6 +278,12 @@ body {
 
 :root[data-paradigm="material-you-m3"] .omt-omnibar {
   border-color: transparent;
+}
+
+:root[data-translucent-ui="true"] .omt-card,
+:root[data-translucent-ui="true"] .omt-omnibar,
+:root[data-translucent-ui="true"] .omt-floating-dock {
+  backdrop-filter: blur(12px);
 }
 
 :root[data-paradigm="material-you-m3"] .omt-omnibar:focus-within {

@@ -1,5 +1,11 @@
 import * as v from 'valibot';
 
+const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+const HOSTNAME_REGEX =
+  /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/;
+const IPV4_LITERAL_REGEX = /^\d{1,3}(?:\.\d{1,3}){3}$/;
+const RELATIVE_HTML_ENTRY_REGEX = /^[a-zA-Z0-9._/-]+\.html?$/;
+
 export function isSafeHttpsUrl(candidate: string): boolean {
   try {
     const parsed = new URL(candidate.trim());
@@ -9,7 +15,46 @@ export function isSafeHttpsUrl(candidate: string): boolean {
   }
 }
 
-const SafeHttpsUrlSchema = v.pipe(
+export function isValidAllowedDomain(candidate: string): boolean {
+  const normalized = candidate.trim().toLowerCase();
+  if (!normalized || normalized.length > 253) return false;
+  if (normalized.includes('*') || normalized.includes(':')) return false;
+  if (
+    normalized === 'localhost' ||
+    normalized.endsWith('.localhost') ||
+    normalized.endsWith('.local') ||
+    normalized.endsWith('.internal')
+  ) {
+    return false;
+  }
+  if (IPV4_LITERAL_REGEX.test(normalized)) return false;
+  return HOSTNAME_REGEX.test(normalized);
+}
+
+export function isSafeRelativeEntryFile(candidate: string): boolean {
+  const trimmed = candidate.trim();
+  if (!trimmed || trimmed.length > 160) return false;
+  if (trimmed.startsWith('/') || trimmed.includes('\\')) return false;
+  if (!RELATIVE_HTML_ENTRY_REGEX.test(trimmed)) return false;
+  const segments = trimmed.split('/');
+  return segments.every((seg) => seg !== '' && seg !== '.' && seg !== '..');
+}
+
+export function hasPrototypePollutionKey(value: unknown): boolean {
+  if (!value || typeof value !== 'object') return false;
+  if (Array.isArray(value)) {
+    return value.some((item) => hasPrototypePollutionKey(item));
+  }
+  for (const key of Object.keys(value as Record<string, unknown>)) {
+    if (FORBIDDEN_KEYS.has(key)) return true;
+    if (hasPrototypePollutionKey((value as Record<string, unknown>)[key])) {
+      return true;
+    }
+  }
+  return false;
+}
+
+export const SafeHttpsUrlSchema = v.pipe(
   v.string(),
   v.trim(),
   v.minLength(8),
@@ -17,74 +62,138 @@ const SafeHttpsUrlSchema = v.pipe(
   v.check(isSafeHttpsUrl, 'Only valid https:// URLs are permitted'),
 );
 
-const LocaleTextSchema = v.object({
+export const AllowedDomainSchema = v.pipe(
+  v.string(),
+  v.trim(),
+  v.toLowerCase(),
+  v.minLength(3),
+  v.maxLength(253),
+  v.check(
+    isValidAllowedDomain,
+    'Domain must be a public hostname without wildcards, ports, or private ranges',
+  ),
+);
+
+export const LocaleTextSchema = v.object({
   en: v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(240)),
   zh: v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(240)),
 });
 
-const WidgetSizeSchema = v.picklist(['2x1', '2x2', '4x2', '4x3']);
+export const WidgetSizeSchema = v.picklist(['2x1', '2x2', '4x2', '4x3']);
 
-const MetricMappingSchema = v.object({
-  label: v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(32)),
-  value: v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(160)),
-});
+export const WidgetCategorySchema = v.picklist([
+  'productivity',
+  'developer',
+  'reading',
+  'time',
+  'finance',
+  'creative',
+]);
 
-const DeclarativeSourceSchema = v.variant('kind', [
+export const WidgetSurfaceStyleSchema = v.picklist(['card', 'minimal', 'frameless']);
+
+export const WidgetThemeModeSchema = v.picklist(['adaptive', 'custom']);
+
+export const WidgetSourceSchema = v.variant('kind', [
   v.object({
-    kind: v.literal('computed'),
-    preset: v.picklist(['year-progress']),
+    kind: v.literal('remote'),
+    entryUrl: SafeHttpsUrlSchema,
   }),
   v.object({
-    kind: v.picklist(['json', 'rss']),
-    url: SafeHttpsUrlSchema,
-    refreshMinutes: v.optional(
-      v.pipe(v.number(), v.integer(), v.minValue(5), v.maxValue(1440)),
-      30,
+    kind: v.literal('local-pack'),
+    packId: v.pipe(
+      v.string(),
+      v.regex(/^[a-z0-9_-]{2,64}$/, 'Invalid local-pack packId'),
+    ),
+    entryFile: v.pipe(
+      v.string(),
+      v.trim(),
+      v.minLength(1),
+      v.maxLength(160),
+      v.check(isSafeRelativeEntryFile, 'entryFile must be a safe relative HTML path'),
     ),
   }),
 ]);
 
-const DeclarativeMappingSchema = v.object({
-  itemsPath: v.optional(v.pipe(v.string(), v.maxLength(120))),
-  title: v.optional(v.pipe(v.string(), v.maxLength(160))),
-  subtitle: v.optional(v.pipe(v.string(), v.maxLength(160))),
-  url: v.optional(v.pipe(v.string(), v.maxLength(160))),
-  primaryValue: v.optional(v.pipe(v.string(), v.maxLength(240))),
-  progress: v.optional(v.pipe(v.string(), v.maxLength(64))),
-  metrics: v.optional(v.pipe(v.array(MetricMappingSchema), v.maxLength(8))),
-  secondaryMetrics: v.optional(v.pipe(v.array(MetricMappingSchema), v.maxLength(4))),
+export const WidgetPermissionsSchema = v.object({
+  storage: v.optional(v.boolean(), false),
+  domains: v.optional(v.pipe(v.array(AllowedDomainSchema), v.maxLength(16)), []),
 });
 
-export const DeclarativeWidgetManifestSchema = v.object({
-  id: v.pipe(v.string(), v.regex(/^[a-z0-9-]{2,48}$/, 'Invalid widget id')),
-  runtime: v.literal('declarative'),
-  name: LocaleTextSchema,
-  description: LocaleTextSchema,
-  category: v.picklist(['productivity', 'developer', 'reading', 'time', 'finance']),
-  author: v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(64)),
-  defaultSize: WidgetSizeSchema,
-  supportedSizes: v.pipe(v.array(WidgetSizeSchema), v.minLength(1), v.maxLength(4)),
-  template: v.picklist(['feed-list', 'metric-grid', 'progress-card']),
-  source: DeclarativeSourceSchema,
-  mapping: DeclarativeMappingSchema,
-});
+const ConfigKeySchema = v.pipe(
+  v.string(),
+  v.trim(),
+  v.regex(/^[a-zA-Z][a-zA-Z0-9_-]{0,47}$/, 'Invalid config field key'),
+  v.check((k) => !FORBIDDEN_KEYS.has(k), 'Forbidden config key'),
+);
 
-export const EmbedWidgetManifestSchema = v.object({
-  id: v.pipe(v.string(), v.regex(/^[a-z0-9-]{2,48}$/, 'Invalid widget id')),
-  runtime: v.literal('embed'),
-  name: LocaleTextSchema,
-  description: LocaleTextSchema,
-  category: v.picklist(['productivity', 'developer', 'reading', 'time', 'finance']),
-  author: v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(64)),
-  defaultSize: WidgetSizeSchema,
-  supportedSizes: v.pipe(v.array(WidgetSizeSchema), v.minLength(1), v.maxLength(4)),
-  embedUrl: SafeHttpsUrlSchema,
-});
-
-export const OnlineWidgetManifestSchema = v.variant('runtime', [
-  DeclarativeWidgetManifestSchema,
-  EmbedWidgetManifestSchema,
+export const WidgetConfigFieldSchema = v.variant('type', [
+  v.object({
+    key: ConfigKeySchema,
+    type: v.literal('string'),
+    label: LocaleTextSchema,
+    default: v.optional(v.pipe(v.string(), v.maxLength(256)), ''),
+    placeholder: v.optional(LocaleTextSchema),
+    maxLength: v.optional(
+      v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(256)),
+    ),
+  }),
+  v.object({
+    key: ConfigKeySchema,
+    type: v.literal('number'),
+    label: LocaleTextSchema,
+    default: v.optional(v.number(), 0),
+    min: v.optional(v.number()),
+    max: v.optional(v.number()),
+    step: v.optional(v.pipe(v.number(), v.minValue(0.01))),
+  }),
+  v.object({
+    key: ConfigKeySchema,
+    type: v.literal('boolean'),
+    label: LocaleTextSchema,
+    default: v.optional(v.boolean(), false),
+  }),
+  v.object({
+    key: ConfigKeySchema,
+    type: v.literal('select'),
+    label: LocaleTextSchema,
+    default: v.pipe(v.string(), v.minLength(1), v.maxLength(64)),
+    options: v.pipe(
+      v.array(
+        v.object({
+          value: v.pipe(v.string(), v.minLength(1), v.maxLength(64)),
+          label: LocaleTextSchema,
+        }),
+      ),
+      v.minLength(1),
+      v.maxLength(32),
+    ),
+  }),
 ]);
+
+export const SandboxedWidgetManifestSchema = v.object({
+  schemaVersion: v.literal(2),
+  id: v.pipe(v.string(), v.regex(/^[a-z0-9-]{2,48}$/, 'Invalid widget id')),
+  version: v.pipe(
+    v.string(),
+    v.regex(/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/, 'Expected semver version'),
+  ),
+  name: LocaleTextSchema,
+  description: LocaleTextSchema,
+  author: v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(64)),
+  category: WidgetCategorySchema,
+  defaultSize: WidgetSizeSchema,
+  supportedSizes: v.pipe(v.array(WidgetSizeSchema), v.minLength(1), v.maxLength(4)),
+  surfaceStyle: v.optional(WidgetSurfaceStyleSchema, 'card'),
+  themeMode: v.optional(WidgetThemeModeSchema, 'adaptive'),
+  thumbnailUrl: v.optional(SafeHttpsUrlSchema),
+  source: WidgetSourceSchema,
+  permissions: v.optional(WidgetPermissionsSchema, { storage: false, domains: [] }),
+  configSchema: v.optional(
+    v.pipe(v.array(WidgetConfigFieldSchema), v.maxLength(24)),
+    [],
+  ),
+});
 
 export const OnlineCuratedAppSchema = v.object({
   id: v.pipe(v.string(), v.minLength(1), v.maxLength(64)),
@@ -96,87 +205,69 @@ export const OnlineCuratedAppSchema = v.object({
 });
 
 export const OnlineRegistryCatalogSchema = v.object({
-  schemaVersion: v.literal(1),
+  schemaVersion: v.literal(2),
   updatedAt: v.string(),
-  widgets: v.pipe(v.array(OnlineWidgetManifestSchema), v.maxLength(120)),
+  widgets: v.pipe(v.array(SandboxedWidgetManifestSchema), v.maxLength(120)),
   curatedApps: v.optional(
     v.pipe(v.array(OnlineCuratedAppSchema), v.maxLength(120)),
     [],
   ),
 });
 
-export type DeclarativeWidgetManifest = v.InferOutput<
-  typeof DeclarativeWidgetManifestSchema
+export type WidgetSurfaceStyle = v.InferOutput<typeof WidgetSurfaceStyleSchema>;
+export type WidgetThemeMode = v.InferOutput<typeof WidgetThemeModeSchema>;
+export type WidgetCategory = v.InferOutput<typeof WidgetCategorySchema>;
+export type WidgetSource = v.InferOutput<typeof WidgetSourceSchema>;
+export type WidgetPermissions = v.InferOutput<typeof WidgetPermissionsSchema>;
+export type WidgetConfigField = v.InferOutput<typeof WidgetConfigFieldSchema>;
+export type SandboxedWidgetManifest = v.InferOutput<
+  typeof SandboxedWidgetManifestSchema
 >;
-export type EmbedWidgetManifest = v.InferOutput<typeof EmbedWidgetManifestSchema>;
-export type OnlineWidgetManifest = v.InferOutput<typeof OnlineWidgetManifestSchema>;
+export type OnlineWidgetManifest = SandboxedWidgetManifest;
 export type OnlineCuratedApp = v.InferOutput<typeof OnlineCuratedAppSchema>;
 export type OnlineRegistryCatalog = v.InferOutput<typeof OnlineRegistryCatalogSchema>;
 
-export function parseOnlineWidgetManifest(
+function formatValibotIssue(issue: v.BaseIssue<unknown>): string {
+  const path = issue.path?.map((p) => String(p.key)).join('.');
+  return path ? `${path}: ${issue.message}` : issue.message;
+}
+
+export function parseSandboxedWidgetManifest(
   rawJson: string,
-): { ok: true; data: OnlineWidgetManifest } | { ok: false; error: string } {
+): { ok: true; data: SandboxedWidgetManifest } | { ok: false; error: string } {
   let parsedUnknown: unknown;
   try {
     parsedUnknown = JSON.parse(rawJson.trim());
   } catch {
     return { ok: false, error: 'Invalid JSON syntax.' };
   }
-  const result = v.safeParse(OnlineWidgetManifestSchema, parsedUnknown);
+  if (hasPrototypePollutionKey(parsedUnknown)) {
+    return { ok: false, error: 'Forbidden prototype key detected.' };
+  }
+  const result = v.safeParse(SandboxedWidgetManifestSchema, parsedUnknown);
   if (!result.success) {
-    const first = result.issues[0];
-    const path = first.path?.map((p) => String(p.key)).join('.');
-    return {
-      ok: false,
-      error: path ? `${path}: ${first.message}` : first.message,
-    };
+    return { ok: false, error: formatValibotIssue(result.issues[0]) };
   }
   return { ok: true, data: result.output };
 }
 
-export function buildCustomRssManifest(
-  title: string,
-  rssUrl: string,
-): { ok: true; data: DeclarativeWidgetManifest } | { ok: false; error: string } {
-  const cleanTitle = title.trim().slice(0, 48);
-  const cleanUrl = rssUrl.trim();
-  if (!cleanTitle) {
-    return { ok: false, error: 'Feed title is required.' };
+export const parseOnlineWidgetManifest = parseSandboxedWidgetManifest;
+
+export function parseOnlineRegistryCatalog(
+  rawJson: string,
+): { ok: true; data: OnlineRegistryCatalog } | { ok: false; error: string } {
+  let parsedUnknown: unknown;
+  try {
+    parsedUnknown = JSON.parse(rawJson.trim());
+  } catch {
+    return { ok: false, error: 'Invalid JSON syntax.' };
   }
-  if (!isSafeHttpsUrl(cleanUrl)) {
-    return { ok: false, error: 'RSS/Atom URL must use https://.' };
+  if (hasPrototypePollutionKey(parsedUnknown)) {
+    return { ok: false, error: 'Forbidden prototype key detected.' };
   }
-  const slug = cleanTitle
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '')
-    .slice(0, 24);
-  const id = `rss-${slug || 'feed'}-${Date.now().toString(36).slice(-4)}`;
-  return {
-    ok: true,
-    data: {
-      id,
-      runtime: 'declarative',
-      name: { en: cleanTitle, zh: cleanTitle },
-      description: {
-        en: `Custom RSS subscription (${new URL(cleanUrl).hostname})`,
-        zh: `自定义 RSS 订阅（${new URL(cleanUrl).hostname}）`,
-      },
-      category: 'reading',
-      author: 'Custom RSS',
-      defaultSize: '4x2',
-      supportedSizes: ['2x2', '4x2', '4x3'],
-      template: 'feed-list',
-      source: {
-        kind: 'rss',
-        url: cleanUrl,
-        refreshMinutes: 30,
-      },
-      mapping: {
-        title: '{{title}}',
-        subtitle: '{{published}}',
-        url: '{{link}}',
-      },
-    },
-  };
+  const result = v.safeParse(OnlineRegistryCatalogSchema, parsedUnknown);
+  if (!result.success) {
+    return { ok: false, error: formatValibotIssue(result.issues[0]) };
+  }
+  return { ok: true, data: result.output };
 }

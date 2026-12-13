@@ -57,6 +57,7 @@ Before implementing major features or executing v0.2.3 phases, consult the miles
 
 - [`docs/PLAN-v0.2.3.md`](./docs/PLAN-v0.2.3.md) — **v0.2.3 Milestone Plan** (UI Cohesion, Zero-Overlap Layout, Motion & Gates 6–9).
 - [`docs/PLAN-v0.3.0.md`](./docs/PLAN-v0.3.0.md) — **v0.3.0 Milestone Plan** (Bundle & Storage Optimization, Wallpaper Engine 2.0, Compliant Local Dynamic Pack Importer & Online Marketplace).
+- [`docs/PLAN-v0.4.0.md`](./docs/PLAN-v0.4.0.md) — **v0.4.0 Milestone Plan** (Open Sandboxed Widget Architecture: Retire Demo Declarative Engine, Dual-Channel Isolation Sandbox, Theme Token Bridge, Capability RPC & `.omtw` Local Widget SDK).
 - [`prompts/system/architecture-guardrails.md`](./prompts/system/architecture-guardrails.md) — Storage hierarchy, security, and bundle budget rules.
 - [`prompts/design/theme-m3-specification.md`](./prompts/design/theme-m3-specification.md) — Multi-paradigm token contract, M3 primary visual & HCT specification.
 - [`prompts/design/ui-primitives-and-motion.md`](./prompts/design/ui-primitives-and-motion.md) — `src/ui/` primitives, Portal overlay Z-index ladder, paradigm cohesion & zero-bloat motion rules.

@@ -1,4 +1,5 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
+import { ManagedBackdropVideo } from '@/components/wallpaper/ManagedBackdropVideo';
 import { isSafeHttpUrl } from '@/schemas/dotfiles-defaults';
 import { useSettingsStore } from '@/stores/use-settings-store';
 import { useWallpaperPreviewStore } from '@/stores/use-wallpaper-preview-store';
@@ -12,59 +13,6 @@ import { WALLPAPER_PRESETS } from '@/themes/presets';
 
 const LazyLiveCanvasBackdrop = lazy(() => import('./LiveCanvasBackdrop'));
 const LazyPackSandboxBackdrop = lazy(() => import('./wallpaper/PackSandboxBackdrop'));
-
-function prefersReducedMotion(): boolean {
-  return (
-    typeof window !== 'undefined' &&
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  );
-}
-
-function ManagedBackdropVideo({
-  src,
-  className,
-  style,
-}: {
-  src: string;
-  className: string;
-  style?: React.CSSProperties;
-}) {
-  const videoRef = useRef<HTMLVideoElement | null>(null);
-  const reducedMotion = prefersReducedMotion();
-
-  useEffect(() => {
-    const video = videoRef.current;
-    if (!video) return;
-
-    const syncPlayback = () => {
-      if (prefersReducedMotion() || document.hidden) {
-        video.pause();
-      } else {
-        void video.play().catch(() => {});
-      }
-    };
-
-    syncPlayback();
-    document.addEventListener('visibilitychange', syncPlayback);
-    return () => {
-      document.removeEventListener('visibilitychange', syncPlayback);
-    };
-  }, []);
-
-  return (
-    <video
-      ref={videoRef}
-      src={src}
-      autoPlay={!reducedMotion}
-      loop
-      muted
-      playsInline
-      className={className}
-      style={style}
-    />
-  );
-}
 
 export function WallpaperBackdrop() {
   const paradigm = useSettingsStore((s) => s.theme.paradigm);
@@ -81,6 +29,9 @@ export function WallpaperBackdrop() {
   const rotation = useSettingsStore((s) => s.wallpaper.rotation ?? 'off');
   const persistedBlur = useSettingsStore((s) => s.wallpaper.blur);
   const persistedDim = useSettingsStore((s) => s.wallpaper.dim);
+  const persistedSurfaceOpacity = useSettingsStore(
+    (s) => s.wallpaper.surfaceOpacity ?? 1,
+  );
   const colorMode = useSettingsStore((s) => s.theme.mode);
   const updateWallpaper = useSettingsStore((s) => s.updateWallpaper);
   const preview = useWallpaperPreviewStore((s) => s.preview);
@@ -92,6 +43,23 @@ export function WallpaperBackdrop() {
   const effectiveLocalId = preview?.localId ?? activeLocalId;
   const blur = preview ? preview.blur : persistedBlur;
   const dim = preview ? preview.dim : persistedDim;
+  const surfaceOpacity =
+    preview?.surfaceOpacity !== undefined
+      ? preview.surfaceOpacity
+      : persistedSurfaceOpacity;
+
+  // Sync foreground UI controls translucency (--omt-surface-alpha) on <html>
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const clamped = Math.max(0, Math.min(1, surfaceOpacity));
+    const root = document.documentElement;
+    root.style.setProperty('--omt-surface-alpha', `${Math.round(clamped * 100)}%`);
+    if (clamped < 0.99) {
+      root.dataset.translucentUi = 'true';
+    } else {
+      delete root.dataset.translucentUi;
+    }
+  }, [surfaceOpacity]);
 
   // Auto-rotation check on New Tab mount
   useEffect(() => {
@@ -265,6 +233,7 @@ export function WallpaperBackdrop() {
       return (
         <Suspense fallback={null}>
           <LazyPackSandboxBackdrop
+            key={packId}
             packId={packId}
             properties={packProperties ?? {}}
             className={m3RecedeClass}

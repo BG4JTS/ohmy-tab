@@ -2,13 +2,7 @@ import { Image as ImageIcon, Sparkle, X } from '@phosphor-icons/react';
 import { useCallback, useEffect, useId, useState } from 'react';
 import { useI18n } from '@/i18n/use-i18n';
 import type { BingMarket, BingResolution } from '@/schemas/dotfiles-defaults';
-import {
-  type LocalWallpaperMeta,
-  loadLibraryWallpaperBlob,
-  saveLibraryWallpaper,
-} from '@/storage/wallpaper-db';
 import { useSettingsStore } from '@/stores/use-settings-store';
-import { useWallpaperPreviewStore } from '@/stores/use-wallpaper-preview-store';
 import { Dialog, IconButton, Surface } from '@/ui';
 import { requestOptionalOriginPermission } from '@/utils/browser-permissions';
 import {
@@ -18,6 +12,7 @@ import {
   type WallpaperItem,
   type WallpaperProviderId,
 } from '@/wallpapers';
+import { useWallpaperActions } from './use-wallpaper-actions';
 import { WallpaperApiKeysPopover } from './WallpaperApiKeysPopover';
 import {
   type GallerySection,
@@ -40,9 +35,6 @@ export default function WallpaperGalleryModal({
 
   const wallpaper = useSettingsStore((s) => s.wallpaper);
   const updateWallpaper = useSettingsStore((s) => s.updateWallpaper);
-  const setSeedColor = useSettingsStore((s) => s.setSeedColor);
-  const setParadigm = useSettingsStore((s) => s.setParadigm);
-  const startPreview = useWallpaperPreviewStore((s) => s.startPreview);
 
   const [section, setSection] = useState<GallerySection>(initialSection);
   const [search, setSearch] = useState('');
@@ -51,6 +43,8 @@ export default function WallpaperGalleryModal({
   const [permissionOrigin, setPermissionOrigin] = useState<string | undefined>();
   const [apiKeys, setApiKeys] = useState<WallpaperApiKeys>({});
   const [statusBanner, setStatusBanner] = useState<string | null>(null);
+
+  const actions = useWallpaperActions(onClose, setStatusBanner);
 
   useEffect(() => {
     void loadWallpaperApiKeys().then(setApiKeys);
@@ -99,128 +93,6 @@ export default function WallpaperGalleryModal({
     search,
   ]);
 
-  const applyOnlineItem = async (
-    item: WallpaperItem,
-    opts: { extractM3?: boolean; blur?: number; dim?: number } = {},
-  ) => {
-    const shouldExtract = opts.extractM3 ?? wallpaper.autoExtractM3;
-    if (item.provider === 'bing' && typeof item.bingIndex === 'number') {
-      updateWallpaper({
-        source: 'bing',
-        bingIndex: item.bingIndex,
-        customUrl: item.fullUrl,
-        onlineTitle: item.title,
-        onlineAuthor: item.author,
-        onlineDominantColor: item.dominantColor,
-        ...(opts.blur !== undefined ? { blur: opts.blur } : {}),
-        ...(opts.dim !== undefined ? { dim: opts.dim } : {}),
-      });
-    } else {
-      updateWallpaper({
-        source: 'online',
-        onlineCategory: 'custom',
-        customUrl: item.fullUrl,
-        onlineTitle: item.title,
-        onlineAuthor: item.author,
-        onlineDominantColor: item.dominantColor,
-        ...(opts.blur !== undefined ? { blur: opts.blur } : {}),
-        ...(opts.dim !== undefined ? { dim: opts.dim } : {}),
-      });
-    }
-
-    if (shouldExtract) {
-      const { extractSeedColorFromUrl } = await import('@/themes/wallpaper-quantizer');
-      const hex = await extractSeedColorFromUrl(item.fullUrl, item.dominantColor);
-      if (hex) {
-        setSeedColor(hex);
-        if (opts.extractM3) setParadigm('material-you-m3');
-        setStatusBanner(t('studio.wallpaper.extracted', { hex }));
-      }
-    }
-  };
-
-  const saveOnlineItemToLocal = async (item: WallpaperItem) => {
-    try {
-      const res = await fetch(item.fullUrl);
-      if (!res.ok) return;
-      const blob = await res.blob();
-      await saveLibraryWallpaper({
-        title: item.title,
-        blob,
-        dominantColor: item.dominantColor,
-        sourceUrl: item.fullUrl,
-      });
-      window.dispatchEvent(new Event('omt:wallpaper-library-updated'));
-      setStatusBanner(
-        isZh ? `已收藏「${item.title}」到本地库` : `Saved "${item.title}" locally`,
-      );
-    } catch {
-      setStatusBanner(
-        isZh
-          ? '该图床限制跨域下载，可直接在线应用。'
-          : 'Host blocked direct download; you can apply it online.',
-      );
-    }
-  };
-
-  const handlePreviewOnline = (item: WallpaperItem) => {
-    startPreview({
-      source: item.provider === 'bing' ? 'bing' : 'online',
-      url: item.fullUrl,
-      mediaKind: item.mediaKind,
-      title: item.title,
-      author: item.author,
-      attributionUrl: item.attributionUrl,
-      dominantColor: item.dominantColor,
-      provider: item.provider,
-      bingIndex: item.bingIndex,
-      blur: wallpaper.blur,
-      dim: wallpaper.dim,
-      onApply: (opts) => {
-        void applyOnlineItem(item, opts);
-      },
-      onSaveLocal: () => saveOnlineItemToLocal(item),
-    });
-    onClose();
-  };
-
-  const handleApplyLocal = async (meta: LocalWallpaperMeta) => {
-    if (meta.mediaKind === 'pack-web') {
-      const propDefaults = Object.fromEntries(
-        (meta.packProperties ?? []).map((p) => [p.key, p.value]),
-      );
-      updateWallpaper({
-        source: 'pack',
-        packId: meta.id,
-        packProperties: propDefaults,
-        onlineTitle: meta.title,
-      });
-      window.dispatchEvent(new Event('omt:wallpaper-updated'));
-      return;
-    }
-
-    updateWallpaper({
-      source: 'local',
-      activeLocalId: meta.id,
-      onlineTitle: meta.title,
-    });
-    window.dispatchEvent(new Event('omt:wallpaper-updated'));
-
-    if (wallpaper.autoExtractM3 && meta.mediaKind !== 'video') {
-      const blob = await loadLibraryWallpaperBlob(meta.id);
-      if (blob) {
-        const { extractSeedColorFromBlob } = await import(
-          '@/themes/wallpaper-quantizer'
-        );
-        const hex = await extractSeedColorFromBlob(blob);
-        if (hex) {
-          setSeedColor(hex);
-          setStatusBanner(t('studio.wallpaper.extracted', { hex }));
-        }
-      }
-    }
-  };
-
   const sections: Array<{ id: GallerySection; label: string }> = [
     { id: 'bing', label: isZh ? 'Bing 8日精选' : 'Bing 8-Day' },
     { id: 'unsplash', label: 'Unsplash' },
@@ -265,8 +137,8 @@ export default function WallpaperGalleryModal({
               style={{ color: 'var(--omt-on-surface-variant)' }}
             >
               {isZh
-                ? '点击缩略图实时全屏桌面预览 · 支持全源 M3 取色与 OPFS 本地库'
-                : 'Click any card for Live Desktop Preview · All-source M3 extraction & OPFS library'}
+                ? '点击缩略图实时全屏桌面预览 · 支持全源与动态壁纸 M3 自动取色'
+                : 'Click any card for Live Desktop Preview · All-source & Live M3 extraction'}
             </span>
           </div>
         </div>
@@ -373,10 +245,14 @@ export default function WallpaperGalleryModal({
               });
             }}
             onUpdateWallpaper={updateWallpaper}
-            onPreviewOnline={handlePreviewOnline}
-            onApplyOnline={(selected) => void applyOnlineItem(selected)}
-            onSaveOnlineLocal={(selected) => void saveOnlineItemToLocal(selected)}
-            onApplyLocal={(meta) => void handleApplyLocal(meta)}
+            onPreviewOnline={actions.handlePreviewOnline}
+            onApplyOnline={(selected) => void actions.applyOnlineItem(selected)}
+            onSaveOnlineLocal={(selected) =>
+              void actions.saveOnlineItemToLocal(selected)
+            }
+            onPreviewLive={actions.handlePreviewLive}
+            onApplyLive={(liveId) => actions.applyLiveEngine(liveId)}
+            onApplyLocal={(meta) => void actions.handleApplyLocal(meta)}
           />
         </div>
       </div>

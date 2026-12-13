@@ -8,6 +8,7 @@ import {
   Plus,
   Sliders,
   Sparkle,
+  X,
 } from '@phosphor-icons/react';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { WallpaperBackdrop } from '@/components/WallpaperBackdrop';
@@ -40,8 +41,10 @@ export function NewTabApp() {
   const paradigm = useSettingsStore((s) => s.theme.paradigm);
   const mode = useSettingsStore((s) => s.theme.mode);
   const zenMode = useSettingsStore((s) => s.layout.zenMode);
+  const showHeroClock = useSettingsStore((s) => s.clock.showHeroClock ?? true);
   const setParadigm = useSettingsStore((s) => s.setParadigm);
   const toggleZenMode = useSettingsStore((s) => s.toggleZenMode);
+  const updateClock = useSettingsStore((s) => s.updateClock);
   const debugEnabled = useDebugStore((s) => s.enabled);
   const toggleDebugMode = useDebugStore((s) => s.toggleEnabled);
 
@@ -134,7 +137,31 @@ export function NewTabApp() {
           }`}
         >
           <div className="omt-zen-transition flex w-full flex-col items-center gap-8">
-            <ClockWidget />
+            {showHeroClock ? (
+              editDesktop ? (
+                <div
+                  className="relative px-8 py-3"
+                  style={{
+                    border: '1.5px dashed var(--omt-outline)',
+                    borderRadius: 'var(--omt-radius-card)',
+                  }}
+                >
+                  <ClockWidget />
+                  <IconButton
+                    onClick={() => updateClock({ showHeroClock: false })}
+                    aria-label={t('desktop.removeItem', { name: t('clock.title') })}
+                    variant="danger"
+                    size="sm"
+                    pill
+                    className="absolute top-1.5 left-1.5 shadow-sm"
+                  >
+                    <X size={12} weight="bold" aria-hidden="true" />
+                  </IconButton>
+                </div>
+              ) : (
+                <ClockWidget />
+              )
+            ) : null}
 
             <OmniBarWidget
               onOpenStudio={() => setStudioOpen(true)}

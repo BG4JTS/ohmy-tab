@@ -11,14 +11,23 @@ export const OPFS_SIZE_THRESHOLD_BYTES = 2 * 1024 * 1024; // 2 MB
 export type LocalMediaKind = 'image' | 'video' | 'pack-web' | 'pack-scene';
 export type StorageBackend = 'opfs' | 'idb';
 
+export interface PackPropertyOption {
+  label: string;
+  value: string | number;
+}
+
 export interface PackPropertySpec {
   key: string;
-  type: 'color' | 'slider' | 'bool' | 'text';
+  type: 'color' | 'slider' | 'bool' | 'combo' | 'text' | 'section';
   label: string;
   value: string | number | boolean;
   min?: number;
   max?: number;
   step?: number;
+  precision?: number;
+  order?: number;
+  options?: PackPropertyOption[];
+  condition?: string;
 }
 
 export interface LocalWallpaperMeta {
@@ -34,6 +43,7 @@ export interface LocalWallpaperMeta {
   entryFile?: string;
   packType?: 'video' | 'web' | 'scene' | 'application';
   packProperties?: PackPropertySpec[];
+  supportsAudioProcessing?: boolean;
   notice?: string;
   createdAt: number;
 }

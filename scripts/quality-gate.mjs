@@ -8,13 +8,14 @@ const REQUIRED_ICON_SIZES = ['16', '32', '48', '128'];
 const MAX_BOOT_JS_RAW_KB = 1.5;
 const MAX_ENTRY_JS_GZIP_KB = 32;
 const MAX_SINGLE_JS_CHUNK_GZIP_KB = 80;
-const MAX_TOTAL_CODE_GZIP_KB = 250;
-const MAX_TOTAL_BUNDLE_GZIP_KB = 270;
+const MAX_TOTAL_CODE_GZIP_KB = 275;
+const MAX_TOTAL_BUNDLE_GZIP_KB = 295;
 const FORBIDDEN_COLD_PRELOADS = [
   'm3-color-engine',
   'WallpaperGalleryModal',
   'pack-importer',
-  'DeclarativeWidget',
+  'WidgetSandboxHost',
+  'widget-pack-importer',
   'DebugInspector',
 ];
 
@@ -72,6 +73,35 @@ function runQualityGate() {
     if (!ALLOWED_REQUIRED_PERMISSIONS.has(perm)) {
       errors.push(
         `Forbidden default permission "${perm}". Move sensitive permissions to optional_permissions.`,
+      );
+    }
+  }
+
+  // Verify MV3 isolated pack & widget sandbox CSP security boundaries
+  const sandboxPages = manifest.sandbox?.pages ?? [];
+  const sandboxCsp = manifest.content_security_policy?.sandbox;
+  if (!sandboxPages.includes('widget-sandbox.html')) {
+    errors.push('Missing widget-sandbox.html in manifest.sandbox.pages.');
+  } else if (!existsSync(join(OUTPUT_DIR, 'widget-sandbox.html'))) {
+    errors.push(
+      'Declared sandbox page "widget-sandbox.html" not found in build output.',
+    );
+  }
+  if (
+    sandboxPages.includes('pack-sandbox.html') ||
+    sandboxPages.includes('widget-sandbox.html')
+  ) {
+    if (!sandboxCsp?.startsWith('sandbox ')) {
+      errors.push(
+        'manifest.content_security_policy.sandbox must explicitly configure sandbox directives for sandbox pages.',
+      );
+    } else if (/allow-same-origin/i.test(sandboxCsp)) {
+      errors.push(
+        'Forbidden allow-same-origin detected in manifest.content_security_policy.sandbox (breaks null-origin isolation).',
+      );
+    } else if (!/child-src[^;]*blob:/i.test(sandboxCsp)) {
+      errors.push(
+        'manifest.content_security_policy.sandbox must allow blob: in child-src so local web packs can frame blob HTML.',
       );
     }
   }

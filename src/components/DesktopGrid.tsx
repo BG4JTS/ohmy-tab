@@ -16,10 +16,7 @@ import { useSettingsStore } from '@/stores/use-settings-store';
 import { Button, IconButton } from '@/ui';
 import { WIDGET_REGISTRY } from '@/widgets/registry';
 
-const LazyDeclarativeWidget = lazy(
-  () => import('@/widgets/declarative/DeclarativeWidget'),
-);
-const LazyEmbedWidget = lazy(() => import('@/widgets/embed/EmbedWidget'));
+const LazyWidgetSandboxHost = lazy(() => import('@/widgets/sandbox/WidgetSandboxHost'));
 
 const TILE_CLASS: Record<DesktopTileSize, string> = {
   '1x1': 'omt-tile-1x1',
@@ -106,8 +103,12 @@ export function DesktopGrid({
 
   const cycleWidgetSize = (item: DesktopItem) => {
     if (item.kind !== 'widget' && item.kind !== 'online-widget') return;
-    const idx = WIDGET_SIZE_CYCLE.indexOf(item.size);
-    const next = WIDGET_SIZE_CYCLE[(idx + 1) % WIDGET_SIZE_CYCLE.length] ?? '2x2';
+    const allowedSizes =
+      item.kind === 'online-widget' && item.manifest.supportedSizes.length > 0
+        ? item.manifest.supportedSizes
+        : WIDGET_SIZE_CYCLE;
+    const idx = allowedSizes.indexOf(item.size);
+    const next = allowedSizes[(idx + 1) % allowedSizes.length] ?? '2x2';
     resizeDesktopItem(item.id, next);
   };
 
@@ -200,11 +201,13 @@ export function DesktopGrid({
                       />
                     }
                   >
-                    {item.manifest.runtime === 'embed' ? (
-                      <LazyEmbedWidget manifest={item.manifest} />
-                    ) : (
-                      <LazyDeclarativeWidget manifest={item.manifest} />
-                    )}
+                    <LazyWidgetSandboxHost
+                      manifest={item.manifest}
+                      instanceId={item.id}
+                      size={item.size}
+                      editMode={editMode}
+                      instanceConfig={item.instanceConfig}
+                    />
                   </Suspense>
                 ) : WidgetComponent ? (
                   <Suspense

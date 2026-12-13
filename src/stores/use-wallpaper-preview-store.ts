@@ -17,8 +17,14 @@ export interface WallpaperPreviewTarget {
   bingIndex?: number;
   blur: number;
   dim: number;
+  surfaceOpacity?: number;
   /** Optional callback invoked when user clicks Apply in WallpaperPreviewBar */
-  onApply?: (options: { extractM3: boolean; blur: number; dim: number }) => void;
+  onApply?: (options: {
+    extractM3: boolean;
+    blur: number;
+    dim: number;
+    surfaceOpacity?: number;
+  }) => void;
   /** Optional callback invoked when user clicks Save to Local */
   onSaveLocal?: () => Promise<void> | void;
 }
@@ -26,7 +32,11 @@ export interface WallpaperPreviewTarget {
 interface WallpaperPreviewStore {
   preview: WallpaperPreviewTarget | null;
   startPreview: (target: WallpaperPreviewTarget) => void;
-  updatePreviewAdjustment: (patch: { blur?: number; dim?: number }) => void;
+  updatePreviewAdjustment: (patch: {
+    blur?: number;
+    dim?: number;
+    surfaceOpacity?: number;
+  }) => void;
   clearPreview: () => void;
 }
 
@@ -46,6 +56,9 @@ export const useWallpaperPreviewStore = create<WallpaperPreviewStore>((set) => (
           ...state.preview,
           ...(patch.blur !== undefined ? { blur: patch.blur } : {}),
           ...(patch.dim !== undefined ? { dim: patch.dim } : {}),
+          ...(patch.surfaceOpacity !== undefined
+            ? { surfaceOpacity: patch.surfaceOpacity }
+            : {}),
         },
       };
     }),

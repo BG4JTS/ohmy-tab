@@ -7,6 +7,7 @@ export interface WidgetRuntimeProps {
   instanceConfig?: WidgetInstanceConfig;
 }
 
+const LazyClockDesktopWidget = lazy(() => import('./clock/ClockDesktopWidget'));
 const LazyQuickLinksWidget = lazy(() => import('./quick-links/QuickLinksWidget'));
 const LazyScratchpadWidget = lazy(() => import('./scratchpad/ScratchpadWidget'));
 const LazyTodoWidget = lazy(() => import('./todo/TodoWidget'));
@@ -22,6 +23,11 @@ export interface WidgetRegistryEntry {
 }
 
 export const WIDGET_REGISTRY: Record<WidgetId, WidgetRegistryEntry> = {
+  clock: {
+    id: 'clock',
+    titleKey: 'clock.title',
+    component: LazyClockDesktopWidget,
+  },
   'quick-links': {
     id: 'quick-links',
     titleKey: 'quickLinks.title',

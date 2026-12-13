@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 2,
+  "id": "rss-reader",
+  "version": "1.0.0",
+  "name": {
+    "en": "RSS Reader",
+    "zh": "轻量 RSS 阅读器"
+  },
+  "description": {
+    "en": "Adaptive RSS/Atom feed reader with instance-isolated read and starred persistence via omt.storage.",
+    "zh": "主题融合型 RSS / Atom 阅读卡，基于 omt.storage 持久化已读与星标状态。"
+  },
+  "author": "OhMyTab Official",
+  "category": "reading",
+  "defaultSize": "4x2",
+  "supportedSizes": ["2x2", "4x2", "4x3"],
+  "surfaceStyle": "card",
+  "themeMode": "adaptive",
+  "source": {
+    "kind": "remote",
+    "entryUrl": "https://bg4jts.github.io/ohmy-tab/registry/widgets/rss-reader/index.html"
+  },
+  "permissions": {
+    "storage": true,
+    "domains": ["hnrss.org"]
+  },
+  "configSchema": [
+    {
+      "key": "feedUrl",
+      "type": "string",
+      "label": {
+        "en": "Feed URL (hnrss.org)",
+        "zh": "订阅地址（hnrss.org）"
+      },
+      "default": "https://hnrss.org/frontpage?count=12",
+      "maxLength": 256
+    },
+    {
+      "key": "maxItems",
+      "type": "number",
+      "label": {
+        "en": "Max Items",
+        "zh": "最大条数"
+      },
+      "default": 8,
+      "min": 3,
+      "max": 20,
+      "step": 1
+    }
+  ]
+}

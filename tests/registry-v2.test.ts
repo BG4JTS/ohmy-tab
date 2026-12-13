@@ -1,0 +1,162 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { createElement } from 'react';
+import * as v from 'valibot';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { OnlineMarketTab } from '@/components/store/OnlineMarketTab';
+import {
+  fetchRegistryCatalog,
+  OFFLINE_FALLBACK_CATALOG,
+} from '@/marketplace/registry-client';
+import {
+  OnlineRegistryCatalogSchema,
+  parseOnlineRegistryCatalog,
+  parseSandboxedWidgetManifest,
+} from '@/marketplace/registry-schema';
+import {
+  isSafePublicDomain,
+  validateCatalogV2,
+} from '../scripts/validate-registry.mjs';
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+describe('Registry v2 Schema, Validation CI & Market UI (V040-P4-01 / P4-03)', () => {
+  it('validates OFFLINE_FALLBACK_CATALOG against v2 schema with both adaptive and custom styles', () => {
+    const parsed = v.safeParse(OnlineRegistryCatalogSchema, OFFLINE_FALLBACK_CATALOG);
+    expect(parsed.success).toBe(true);
+    expect(OFFLINE_FALLBACK_CATALOG.schemaVersion).toBe(2);
+    expect(OFFLINE_FALLBACK_CATALOG.widgets.length).toBeGreaterThanOrEqual(5);
+
+    const modes = new Set(OFFLINE_FALLBACK_CATALOG.widgets.map((w) => w.themeMode));
+    expect(modes.has('adaptive')).toBe(true);
+    expect(modes.has('custom')).toBe(true);
+  });
+
+  it('validates registry/catalog.json on disk with both Valibot and validate-registry.mjs', () => {
+    const raw = readFileSync(join(process.cwd(), 'registry', 'catalog.json'), 'utf8');
+    const parsed = parseOnlineRegistryCatalog(raw);
+    expect(parsed.ok).toBe(true);
+
+    const errors: string[] = [];
+    validateCatalogV2(JSON.parse(raw), errors);
+    expect(errors).toEqual([]);
+  });
+
+  it('blocks prototype pollution keys in manifests and catalogs', () => {
+    const pollutedManifest =
+      '{"__proto__":{"isAdmin":true},"schemaVersion":2,"id":"evil"}';
+    const mRes = parseSandboxedWidgetManifest(pollutedManifest);
+    expect(mRes.ok).toBe(false);
+    if (!mRes.ok) {
+      expect(mRes.error).toMatch(/prototype/i);
+    }
+
+    const pollutedCatalog =
+      '{"schemaVersion":2,"updatedAt":"2026-01-01","widgets":[],"constructor":{"polluted":1}}';
+    const cRes = parseOnlineRegistryCatalog(pollutedCatalog);
+    expect(cRes.ok).toBe(false);
+
+    const ciErrors: string[] = [];
+    validateCatalogV2(JSON.parse(pollutedCatalog), ciErrors);
+    expect(ciErrors.some((e) => e.includes('forbidden prototype key'))).toBe(true);
+  });
+
+  it('enforces strict permissions.domains allowlist (forbids wildcards, private/loopback IPs, ports)', () => {
+    expect(isSafePublicDomain('api.github.com')).toBe(true);
+    expect(isSafePublicDomain('hnrss.org')).toBe(true);
+
+    expect(isSafePublicDomain('*')).toBe(false);
+    expect(isSafePublicDomain('*.github.com')).toBe(false);
+    expect(isSafePublicDomain('localhost')).toBe(false);
+    expect(isSafePublicDomain('app.local')).toBe(false);
+    expect(isSafePublicDomain('127.0.0.1')).toBe(false);
+    expect(isSafePublicDomain('10.0.0.1')).toBe(false);
+    expect(isSafePublicDomain('172.16.0.5')).toBe(false);
+    expect(isSafePublicDomain('192.168.1.1')).toBe(false);
+    expect(isSafePublicDomain('169.254.169.254')).toBe(false);
+    expect(isSafePublicDomain('::1')).toBe(false);
+    expect(isSafePublicDomain('api.github.com:443')).toBe(false);
+    expect(isSafePublicDomain('https://api.github.com')).toBe(false);
+
+    const badCatalog = {
+      schemaVersion: 2,
+      updatedAt: '2026-12-13T00:00:00.000Z',
+      widgets: [
+        {
+          ...OFFLINE_FALLBACK_CATALOG.widgets[0],
+          permissions: { storage: false, domains: ['*.github.com', '127.0.0.1'] },
+        },
+      ],
+    };
+    const errors: string[] = [];
+    validateCatalogV2(badCatalog, errors);
+    expect(errors.length).toBeGreaterThanOrEqual(2);
+    expect(errors.some((e) => e.includes('*.github.com'))).toBe(true);
+    expect(errors.some((e) => e.includes('127.0.0.1'))).toBe(true);
+  });
+
+  it('falls back to OFFLINE_FALLBACK_CATALOG when remote fetch fails or returns polluted payload', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
+    const offline = await fetchRegistryCatalog({ forceRefresh: true });
+    expect(offline.source).toBe('offline-fallback');
+    expect(offline.catalog.schemaVersion).toBe(2);
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        headers: new Headers(),
+        json: async () =>
+          JSON.parse(
+            '{"schemaVersion":2,"updatedAt":"2026-01-01","widgets":[],"__proto__":{"bad":1}}',
+          ),
+      }),
+    );
+    const rejected = await fetchRegistryCatalog({ forceRefresh: true });
+    expect(rejected.source).toBe('offline-fallback');
+  });
+
+  it('renders style filters, badges, and portal consent modal in OnlineMarketTab', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
+    const onInstallOnline = vi.fn();
+
+    render(
+      createElement(OnlineMarketTab, {
+        search: '',
+        justAddedId: null,
+        onInstallOnline,
+      }),
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('GitHub Repo Pulse')).toBeInTheDocument();
+    });
+    expect(screen.getByText('Pixel Pomodoro')).toBeInTheDocument();
+
+    // Filter to Custom Style only
+    fireEvent.click(screen.getByRole('button', { name: 'Custom Style' }));
+    expect(screen.queryByText('GitHub Repo Pulse')).not.toBeInTheDocument();
+    expect(screen.getByText('Pixel Pomodoro')).toBeInTheDocument();
+
+    // Clicking Add on a remote widget opens the portal consent modal first
+    const addButtons = screen.getAllByRole('button', { name: 'Add' });
+    const firstAdd = addButtons[0];
+    expect(firstAdd).toBeDefined();
+    if (firstAdd) fireEvent.click(firstAdd);
+    expect(onInstallOnline).not.toHaveBeenCalled();
+
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).toBeInTheDocument();
+    expect(screen.getByText('Widget Permissions & Sandbox Review')).toBeInTheDocument();
+
+    // Approving installs the widget
+    fireEvent.click(screen.getByRole('button', { name: 'Approve & Add to Desktop' }));
+    expect(onInstallOnline).toHaveBeenCalledTimes(1);
+    expect(onInstallOnline.mock.calls[0]?.[0]?.id).toBe('pixel-pomodoro');
+  });
+});

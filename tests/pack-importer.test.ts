@@ -1,13 +1,18 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   checkVideoCodecSupport,
+  evaluatePackCondition,
   importLocalDynamicPack,
+  normalizePackProperties,
   type PackInputFile,
   sanitizePackRelativePath,
+  stripPackLabelHtml,
 } from '@/wallpapers/pack-importer';
 import {
+  postPackGeneralProperties,
   postPackLoad,
   postPackPause,
+  postPackPointer,
   postPackProperties,
 } from '@/wallpapers/pack-sandbox-runtime';
 
@@ -167,5 +172,82 @@ describe('Phase 3: Local Dynamic Wallpaper Pack Importer & MV3 Sandbox', () => {
       { type: 'omt:pack:pause', paused: true },
       '*',
     );
+
+    postPackPointer(fakeWindow, { kind: 'move', x: 320, y: 180, buttons: 0 });
+    expect(postMessage).toHaveBeenLastCalledWith(
+      { type: 'omt:pack:pointer', kind: 'move', x: 320, y: 180, buttons: 0 },
+      '*',
+    );
+
+    postPackGeneralProperties(fakeWindow, { fps: 60 });
+    expect(postMessage).toHaveBeenLastCalledWith(
+      { type: 'omt:pack:general', properties: { fps: 60 } },
+      '*',
+    );
+  });
+
+  it('parses combo, section headers, order sorting, HTML labels, and visibility conditions', () => {
+    expect(stripPackLabelHtml('<h4>Audio &amp; Glow</h4><br/>Settings')).toBe(
+      'Audio & Glow Settings',
+    );
+
+    const specs = normalizePackProperties({
+      accent: {
+        type: 'color',
+        text: '<b>Accent</b>',
+        value: '0.1 0.5 0.9',
+        order: 20,
+      },
+      header_audio: {
+        type: 'text',
+        text: '<h4>Visualizer</h4>',
+        order: 1,
+      },
+      mode: {
+        type: 'combo',
+        text: 'Render Mode',
+        value: 2,
+        order: 10,
+        options: [
+          { label: 'Bars', value: 1 },
+          { label: '<b>Wave</b>', value: 2 },
+        ],
+      },
+      gain: {
+        type: 'slider',
+        text: 'Gain',
+        value: 1.5,
+        min: 0,
+        max: 3,
+        precision: 2,
+        order: 15,
+        condition: 'mode.value == 2',
+      },
+    });
+
+    expect(specs.map((s) => s.key)).toEqual(['header_audio', 'mode', 'gain', 'accent']);
+    expect(specs[0]?.type).toBe('section');
+    expect(specs[0]?.label).toBe('Visualizer');
+    expect(specs[1]?.type).toBe('combo');
+    expect(specs[1]?.options).toEqual([
+      { label: 'Bars', value: 1 },
+      { label: 'Wave', value: 2 },
+    ]);
+    expect(specs[2]?.step).toBeCloseTo(0.01);
+
+    expect(evaluatePackCondition('mode.value == 2', { mode: 2 })).toBe(true);
+    expect(evaluatePackCondition('mode.value == 2', { mode: 1 })).toBe(false);
+    expect(
+      evaluatePackCondition('!muted.value && mode.value != 0', {
+        muted: false,
+        mode: 2,
+      }),
+    ).toBe(true);
+    expect(
+      evaluatePackCondition('!muted.value && mode.value != 0', {
+        muted: true,
+        mode: 2,
+      }),
+    ).toBe(false);
   });
 });

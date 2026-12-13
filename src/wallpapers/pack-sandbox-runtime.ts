@@ -60,8 +60,26 @@ export function postPackPause(target: Window, paused: boolean): void {
   target.postMessage({ type: 'omt:pack:pause', paused }, '*');
 }
 
+export interface PackPointerPayload {
+  kind: 'move' | 'down' | 'up';
+  x: number;
+  y: number;
+  buttons: number;
+}
+
 export function postPackAudioSpectrum(target: Window, spectrum: number[]): void {
   target.postMessage({ type: 'omt:pack:audio', spectrum }, '*');
+}
+
+export function postPackPointer(target: Window, pointer: PackPointerPayload): void {
+  target.postMessage({ type: 'omt:pack:pointer', ...pointer }, '*');
+}
+
+export function postPackGeneralProperties(
+  target: Window,
+  properties: { fps?: number },
+): void {
+  target.postMessage({ type: 'omt:pack:general', properties }, '*');
 }
 
 export function rgbFloatToHex(raw: string): string {
@@ -83,4 +101,55 @@ export function hexToRgbFloat(hex: string): string {
   const g = (Number.parseInt(clean.slice(2, 4), 16) / 255).toFixed(3);
   const b = (Number.parseInt(clean.slice(4, 6), 16) / 255).toFixed(3);
   return `${r} ${g} ${b}`;
+}
+
+/**
+ * Pure, eval-free evaluator for simple `project.json` visibility conditions
+ * (e.g. `showclock.value == true`, `mode.value != 0`, `a.value && b.value == "dark"`).
+ */
+export function evaluatePackCondition(
+  condition: string | undefined,
+  values: Record<string, string | number | boolean>,
+): boolean {
+  if (!condition?.trim()) return true;
+
+  const evalAtom = (clause: string): boolean => {
+    const trimmed = clause
+      .trim()
+      .replace(/^\(+|\)+$/g, '')
+      .trim();
+    if (!trimmed) return true;
+
+    const cmp = /^([a-zA-Z0-9_]+)\.value\s*(===|==|!==|!=)\s*(.+)$/.exec(trimmed);
+    if (cmp) {
+      const key = cmp[1] ?? '';
+      const op = cmp[2] ?? '==';
+      const rhsRaw = (cmp[3] ?? '').trim().replace(/^['"]|['"]$/g, '');
+      const lhs = values[key];
+      const lhsStr = lhs === undefined ? '' : String(lhs);
+      const eq =
+        rhsRaw === 'true'
+          ? Boolean(lhs) === true
+          : rhsRaw === 'false'
+            ? Boolean(lhs) === false
+            : lhsStr === rhsRaw;
+      return op === '!=' || op === '!==' ? !eq : eq;
+    }
+
+    const neg = /^!\s*([a-zA-Z0-9_]+)\.value$/.exec(trimmed);
+    if (neg) {
+      return !values[neg[1] ?? ''];
+    }
+
+    const truthy = /^([a-zA-Z0-9_]+)\.value$/.exec(trimmed);
+    if (truthy) {
+      return Boolean(values[truthy[1] ?? '']);
+    }
+
+    return true;
+  };
+
+  return condition
+    .split('||')
+    .some((orBranch) => orBranch.split('&&').every((andAtom) => evalAtom(andAtom)));
 }

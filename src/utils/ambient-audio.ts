@@ -7,8 +7,14 @@ import type { AmbientSoundId } from '@/schemas/dotfiles';
 class AmbientAudioEngine {
   private ctx: AudioContext | null = null;
   private gain: GainNode | null = null;
+  private analyser: AnalyserNode | null = null;
+  private freqBuf: Uint8Array<ArrayBuffer> | null = null;
   private source: AudioBufferSourceNode | null = null;
   private lfo: OscillatorNode | null = null;
+  private mediaEl: HTMLAudioElement | null = null;
+  private mediaCtx: AudioContext | null = null;
+  private mediaAnalyser: AnalyserNode | null = null;
+  private mediaSource: MediaElementAudioSourceNode | null = null;
 
   start(sound: AmbientSoundId, volume: number) {
     this.stop();
@@ -61,9 +67,14 @@ class AmbientAudioEngine {
     const gain = ctx.createGain();
     gain.gain.value = Math.max(0, Math.min(1, volume)) * 0.45;
 
+    const analyser = ctx.createAnalyser();
+    analyser.fftSize = 256;
+    analyser.smoothingTimeConstant = 0.78;
+
     src.connect(filter);
     filter.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(analyser);
+    analyser.connect(ctx.destination);
 
     // Gentle LFO modulation for ocean waves and forest wind
     if (sound === 'ocean' || sound === 'wind') {
@@ -80,7 +91,62 @@ class AmbientAudioEngine {
     src.start();
     this.ctx = ctx;
     this.gain = gain;
+    this.analyser = analyser;
+    this.freqBuf = new Uint8Array(new ArrayBuffer(analyser.frequencyBinCount));
     this.source = src;
+  }
+
+  attachMediaElement(el: HTMLAudioElement | null) {
+    this.mediaEl = el;
+    if (!el || this.mediaSource) return;
+    const AudioCtx =
+      window.AudioContext ??
+      (window as unknown as { webkitAudioContext?: typeof AudioContext })
+        .webkitAudioContext;
+    if (!AudioCtx) return;
+    try {
+      const ctx = new AudioCtx();
+      const source = ctx.createMediaElementSource(el);
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 256;
+      analyser.smoothingTimeConstant = 0.78;
+      source.connect(analyser);
+      analyser.connect(ctx.destination);
+      this.mediaCtx = ctx;
+      this.mediaSource = source;
+      this.mediaAnalyser = analyser;
+      if (!this.freqBuf) {
+        this.freqBuf = new Uint8Array(new ArrayBuffer(analyser.frequencyBinCount));
+      }
+    } catch {
+      // Cross-origin streams or already-attached elements fall back cleanly
+    }
+  }
+
+  /**
+   * Fills a 128-element stereo float array (L 0..63, R 64..127, range 0.0..1.0)
+   * from active built-in ambient synth or local BGM playback.
+   */
+  readSpectrum128(out: number[]): boolean {
+    const activeAnalyser =
+      this.analyser ??
+      (this.mediaEl && !this.mediaEl.paused ? this.mediaAnalyser : null);
+    if (!activeAnalyser) return false;
+    if (this.mediaCtx?.state === 'suspended') {
+      void this.mediaCtx.resume().catch(() => {});
+    }
+    if (!this.freqBuf || this.freqBuf.length !== activeAnalyser.frequencyBinCount) {
+      this.freqBuf = new Uint8Array(new ArrayBuffer(activeAnalyser.frequencyBinCount));
+    }
+    activeAnalyser.getByteFrequencyData(this.freqBuf);
+    for (let i = 0; i < 64; i += 1) {
+      const low = this.freqBuf[i * 2] ?? 0;
+      const high = this.freqBuf[i * 2 + 1] ?? low;
+      const normalized = (low + high) / 510;
+      out[i] = normalized;
+      out[i + 64] = normalized;
+    }
+    return true;
   }
 
   setVolume(volume: number) {
@@ -106,6 +172,7 @@ class AmbientAudioEngine {
     this.source = null;
     this.lfo = null;
     this.gain = null;
+    this.analyser = null;
     this.ctx = null;
   }
 }

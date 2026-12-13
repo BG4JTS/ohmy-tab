@@ -79,6 +79,33 @@ export function getLiveCanvasParticleStyle(
   return `rgba(${rgb}, ${alpha.toFixed(3)})`;
 }
 
+export const LIVE_WALLPAPER_SEEDS: Record<LiveWallpaperId, string> = {
+  aurora: '#0d9488',
+  starfield: '#3b82f6',
+  rain: '#0284c7',
+  waves: '#0891b2',
+  constellation: '#4f46e5',
+  'mesh-flow': '#2563eb',
+  matrix: '#16a34a',
+};
+
+export const PRESET_WALLPAPER_SEEDS: Record<string, string> = {
+  'aurora-mist': '#2f6f5e',
+  'topo-grid': '#0284c7',
+  'warm-paper': '#c25e3e',
+  'midnight-mesh': '#475569',
+};
+
+export function getLiveWallpaperPreviewCss(
+  liveId: LiveWallpaperId,
+  isLight: boolean,
+): string {
+  const key = liveId === 'rain' ? 'starfield' : liveId;
+  return isLight
+    ? LIVE_WALLPAPER_BACKGROUNDS[key].light
+    : LIVE_WALLPAPER_BACKGROUNDS[key].dark;
+}
+
 export function getWallpaperDimColor(isLight: boolean, dim: number): string {
   return isLight ? `rgba(255, 255, 255, ${dim * 0.55})` : `rgba(0, 0, 0, ${dim})`;
 }

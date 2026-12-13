@@ -2,31 +2,48 @@ import {
   ArrowClockwise,
   Check,
   Code,
+  Database,
   Globe,
+  HardDrives,
+  Package,
+  PaintBrush,
   Plus,
-  Rss,
-  ShieldWarning,
   Sparkle,
+  WifiSlash,
 } from '@phosphor-icons/react';
-import { useCallback, useEffect, useState } from 'react';
-import { CustomOnlineInstaller } from '@/components/store/CustomOnlineInstaller';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { useI18n } from '@/i18n/use-i18n';
 import {
   fetchRegistryCatalog,
   type RegistryFetchResult,
 } from '@/marketplace/registry-client';
 import type {
-  EmbedWidgetManifest,
-  OnlineWidgetManifest,
+  SandboxedWidgetManifest,
+  WidgetThemeMode,
 } from '@/marketplace/registry-schema';
 import type { WidgetTileSize } from '@/schemas/dotfiles-defaults';
 import { useSettingsStore } from '@/stores/use-settings-store';
 import { Badge, Button, IconButton, Surface } from '@/ui';
 
+const LazyCustomOnlineInstaller = lazy(() =>
+  import('@/components/store/CustomOnlineInstaller').then((m) => ({
+    default: m.CustomOnlineInstaller,
+  })),
+);
+const LazyWidgetConsentModal = lazy(() =>
+  import('@/components/store/WidgetConsentModal').then((m) => ({
+    default: m.WidgetConsentModal,
+  })),
+);
+
 interface OnlineMarketTabProps {
   search: string;
-  onInstallOnline: (manifest: OnlineWidgetManifest, size?: WidgetTileSize) => void;
+  onInstallOnline: (manifest: SandboxedWidgetManifest, size?: WidgetTileSize) => void;
   justAddedId: string | null;
+}
+
+function requiresPermissionConsent(manifest: SandboxedWidgetManifest): boolean {
+  return manifest.source.kind === 'remote' || manifest.permissions.domains.length > 0;
 }
 
 export function OnlineMarketTab({
@@ -42,9 +59,11 @@ export function OnlineMarketTab({
 
   const [result, setResult] = useState<RegistryFetchResult | null>(null);
   const [loading, setLoading] = useState(false);
-  const [filterKind, setFilterKind] = useState<'all' | 'declarative' | 'embed'>('all');
-  const [pendingEmbed, setPendingEmbed] = useState<EmbedWidgetManifest | null>(null);
-  const [customMode, setCustomMode] = useState<'none' | 'rss' | 'json'>('none');
+  const [styleFilter, setStyleFilter] = useState<'all' | WidgetThemeMode>('all');
+  const [pendingConsent, setPendingConsent] = useState<SandboxedWidgetManifest | null>(
+    null,
+  );
+  const [customMode, setCustomMode] = useState<'none' | 'local-pack' | 'json'>('none');
 
   const loadCatalog = useCallback(
     async (force = false) => {
@@ -76,20 +95,21 @@ export function OnlineMarketTab({
 
   const needle = search.trim().toLowerCase();
   const widgets = (result?.catalog.widgets ?? []).filter((w) => {
-    if (filterKind !== 'all' && w.runtime !== filterKind) return false;
+    if (styleFilter !== 'all' && w.themeMode !== styleFilter) return false;
     if (!needle) return true;
     return (
       w.name.en.toLowerCase().includes(needle) ||
       w.name.zh.toLowerCase().includes(needle) ||
       w.description.en.toLowerCase().includes(needle) ||
       w.description.zh.toLowerCase().includes(needle) ||
-      w.category.toLowerCase().includes(needle)
+      w.category.toLowerCase().includes(needle) ||
+      w.author.toLowerCase().includes(needle)
     );
   });
 
-  const handleInstallClick = (manifest: OnlineWidgetManifest) => {
-    if (manifest.runtime === 'embed') {
-      setPendingEmbed(manifest);
+  const handleInstallClick = (manifest: SandboxedWidgetManifest) => {
+    if (requiresPermissionConsent(manifest)) {
+      setPendingConsent(manifest);
       return;
     }
     onInstallOnline(manifest);
@@ -99,34 +119,34 @@ export function OnlineMarketTab({
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-1.5">
-          {(['all', 'declarative', 'embed'] as const).map((kind) => (
+          {(['all', 'adaptive', 'custom'] as const).map((mode) => (
             <Button
-              key={kind}
+              key={mode}
               size="sm"
               pill
-              variant={filterKind === kind ? 'tonal' : 'secondary'}
-              onClick={() => setFilterKind(kind)}
+              variant={styleFilter === mode ? 'tonal' : 'secondary'}
+              onClick={() => setStyleFilter(mode)}
             >
-              {kind === 'all'
+              {mode === 'all'
                 ? isZh
-                  ? '全部线上组件'
-                  : 'All Online'
-                : kind === 'declarative'
+                  ? '全部风格'
+                  : 'All Styles'
+                : mode === 'adaptive'
                   ? isZh
-                    ? '声明式数据组件'
-                    : 'Declarative'
+                    ? '主题融合'
+                    : 'Adaptive'
                   : isZh
-                    ? '安全 Web 嵌入'
-                    : 'Safe Embed'}
+                    ? '独立风格'
+                    : 'Custom Style'}
             </Button>
           ))}
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
           {result ? (
             <Badge tone="secondary">
               {result.source === 'remote'
-                ? 'CDN'
+                ? 'CDN v2'
                 : result.source === 'cache'
                   ? isZh
                     ? '本地缓存'
@@ -140,11 +160,13 @@ export function OnlineMarketTab({
           <Button
             size="sm"
             pill
-            variant={customMode === 'rss' ? 'primary' : 'secondary'}
-            onClick={() => setCustomMode((cur) => (cur === 'rss' ? 'none' : 'rss'))}
+            variant={customMode === 'local-pack' ? 'primary' : 'secondary'}
+            onClick={() =>
+              setCustomMode((cur) => (cur === 'local-pack' ? 'none' : 'local-pack'))
+            }
           >
-            <Rss size={13} aria-hidden="true" />
-            <span>{isZh ? '+ 自定义 RSS' : '+ Custom RSS'}</span>
+            <Package size={13} aria-hidden="true" />
+            <span>{isZh ? '+ 导入本地包' : '+ Local Pack'}</span>
           </Button>
 
           <Button
@@ -170,62 +192,15 @@ export function OnlineMarketTab({
         </div>
       </div>
 
-      {pendingEmbed ? (
-        <Surface
-          variant="low"
-          rounded="control"
-          className="flex flex-col gap-2.5 p-3.5"
-        >
-          <div className="flex items-start gap-2 text-xs">
-            <ShieldWarning
-              size={18}
-              weight="duotone"
-              aria-hidden="true"
-              className="mt-0.5 shrink-0"
-              style={{ color: 'var(--omt-primary)' }}
-            />
-            <div className="flex flex-col gap-1">
-              <span className="font-semibold">
-                {isZh ? '外部 Web 嵌入域名知情确认' : 'Web Embed Domain Notice'}
-              </span>
-              <p style={{ color: 'var(--omt-on-surface-variant)' }}>
-                {isZh
-                  ? `即将以受控沙箱 iframe（no-referrer，零扩展权限）嵌入来自 ${new URL(pendingEmbed.embedUrl).hostname} 的页面。`
-                  : `This will embed a sandboxed iframe (no-referrer, zero extension APIs) from ${new URL(pendingEmbed.embedUrl).hostname}.`}
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center justify-end gap-2">
-            <Button
-              size="sm"
-              pill
-              variant="secondary"
-              onClick={() => setPendingEmbed(null)}
-            >
-              {isZh ? '取消' : 'Cancel'}
-            </Button>
-            <Button
-              size="sm"
-              pill
-              variant="primary"
-              onClick={() => {
-                onInstallOnline(pendingEmbed);
-                setPendingEmbed(null);
-              }}
-            >
-              {isZh ? '确认添加到桌面' : 'Confirm & Add'}
-            </Button>
-          </div>
-        </Surface>
-      ) : null}
-
       {customMode !== 'none' ? (
-        <CustomOnlineInstaller
-          mode={customMode}
-          isZh={isZh}
-          onInstall={handleInstallClick}
-          onDone={() => setCustomMode('none')}
-        />
+        <Suspense fallback={null}>
+          <LazyCustomOnlineInstaller
+            mode={customMode}
+            isZh={isZh}
+            onInstall={handleInstallClick}
+            onDone={() => setCustomMode('none')}
+          />
+        </Suspense>
       ) : null}
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -234,6 +209,9 @@ export function OnlineMarketTab({
           const desc = isZh ? widget.description.zh : widget.description.en;
           const count = installedCounts.get(widget.id) ?? 0;
           const justAdded = justAddedId === widget.id;
+          const isAdaptive = widget.themeMode === 'adaptive';
+          const isRemote = widget.source.kind === 'remote';
+          const domainCount = widget.permissions.domains.length;
 
           return (
             <Surface
@@ -242,34 +220,60 @@ export function OnlineMarketTab({
               rounded="control"
               className="flex flex-col justify-between gap-3 p-3.5"
             >
-              <div className="flex flex-col gap-1.5">
+              <div className="flex flex-col gap-2">
+                {widget.thumbnailUrl ? (
+                  <img
+                    src={widget.thumbnailUrl}
+                    alt={title}
+                    loading="lazy"
+                    referrerPolicy="no-referrer"
+                    className="h-24 w-full rounded-lg object-cover"
+                    style={{ border: '1px solid var(--omt-outline-variant)' }}
+                  />
+                ) : null}
+
                 <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-center gap-1.5">
-                    {widget.runtime === 'embed' ? (
-                      <Globe
-                        size={15}
-                        weight="duotone"
-                        aria-hidden="true"
-                        style={{ color: 'var(--omt-primary)' }}
-                      />
-                    ) : (
+                  <div className="flex min-w-0 items-center gap-1.5">
+                    {isAdaptive ? (
                       <Sparkle
                         size={15}
                         weight="duotone"
                         aria-hidden="true"
+                        className="shrink-0"
+                        style={{ color: 'var(--omt-primary)' }}
+                      />
+                    ) : (
+                      <PaintBrush
+                        size={15}
+                        weight="duotone"
+                        aria-hidden="true"
+                        className="shrink-0"
                         style={{ color: 'var(--omt-primary)' }}
                       />
                     )}
-                    <h3 className="text-sm font-semibold">{title}</h3>
+                    <h3 className="truncate text-sm font-semibold">{title}</h3>
                   </div>
 
-                  <Badge tone={widget.runtime === 'embed' ? 'tertiary' : 'secondary'}>
-                    {widget.runtime === 'embed'
-                      ? isZh
-                        ? '沙箱嵌入'
-                        : 'Embed'
-                      : widget.template}
-                  </Badge>
+                  <div className="flex shrink-0 items-center gap-1">
+                    <Badge tone={isAdaptive ? 'primary' : 'tertiary'}>
+                      {isAdaptive
+                        ? isZh
+                          ? '主题融合'
+                          : 'Adaptive'
+                        : isZh
+                          ? '独立风格'
+                          : 'Custom'}
+                    </Badge>
+                    <Badge tone="secondary">
+                      {isRemote
+                        ? isZh
+                          ? '线上沙箱'
+                          : 'Remote'
+                        : isZh
+                          ? '本地包'
+                          : 'Local'}
+                    </Badge>
+                  </div>
                 </div>
 
                 <p
@@ -278,6 +282,35 @@ export function OnlineMarketTab({
                 >
                   {desc}
                 </p>
+
+                <div
+                  className="flex flex-wrap items-center gap-2 text-[11px]"
+                  style={{ color: 'var(--omt-on-surface-variant)' }}
+                >
+                  {domainCount > 0 ? (
+                    <span className="inline-flex items-center gap-1">
+                      <Globe size={12} aria-hidden="true" />
+                      {isZh ? `网络域名 (${domainCount})` : `Domains (${domainCount})`}
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1">
+                      <WifiSlash size={12} aria-hidden="true" />
+                      {isZh ? '纯离线' : 'Offline'}
+                    </span>
+                  )}
+
+                  {widget.permissions.storage ? (
+                    <span className="inline-flex items-center gap-1">
+                      <Database size={12} aria-hidden="true" />
+                      {isZh ? '本地存储' : 'Storage'}
+                    </span>
+                  ) : null}
+
+                  <span className="inline-flex items-center gap-1">
+                    <HardDrives size={12} aria-hidden="true" />
+                    {widget.surfaceStyle}
+                  </span>
+                </div>
               </div>
 
               <div className="flex items-center justify-between gap-2 pt-1">
@@ -285,7 +318,7 @@ export function OnlineMarketTab({
                   className="text-[11px]"
                   style={{ color: 'var(--omt-on-surface-variant)' }}
                 >
-                  {widget.defaultSize} · {widget.author}
+                  {widget.defaultSize} · v{widget.version} · {widget.author}
                   {count > 0 ? ` · ×${count}` : ''}
                 </span>
 
@@ -315,6 +348,20 @@ export function OnlineMarketTab({
           );
         })}
       </div>
+
+      {pendingConsent ? (
+        <Suspense fallback={null}>
+          <LazyWidgetConsentModal
+            manifest={pendingConsent}
+            isZh={isZh}
+            onCancel={() => setPendingConsent(null)}
+            onConfirm={(manifest) => {
+              onInstallOnline(manifest);
+              setPendingConsent(null);
+            }}
+          />
+        </Suspense>
+      ) : null}
     </div>
   );
 }

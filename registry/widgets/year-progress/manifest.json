@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 2,
+  "id": "year-progress",
+  "version": "1.0.0",
+  "name": {
+    "en": "Year Progress",
+    "zh": "年度进度条"
+  },
+  "description": {
+    "en": "Offline live progress of the year, quarter, month, and day adapting to M3, Zen Bento, and all tile sizes.",
+    "zh": "纯离线实时计算年度、季度、月度与今日进度，完整适配 M3 / Zen Bento 主题与四档尺寸。"
+  },
+  "author": "OhMyTab Official",
+  "category": "time",
+  "defaultSize": "2x2",
+  "supportedSizes": ["2x1", "2x2", "4x2", "4x3"],
+  "surfaceStyle": "card",
+  "themeMode": "adaptive",
+  "source": {
+    "kind": "remote",
+    "entryUrl": "https://bg4jts.github.io/ohmy-tab/registry/widgets/year-progress/index.html"
+  },
+  "permissions": {
+    "storage": false,
+    "domains": []
+  },
+  "configSchema": [
+    {
+      "key": "precision",
+      "type": "number",
+      "label": {
+        "en": "Decimal Places",
+        "zh": "小数位数"
+      },
+      "default": 2,
+      "min": 0,
+      "max": 4,
+      "step": 1
+    }
+  ]
+}

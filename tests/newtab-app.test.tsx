@@ -91,7 +91,7 @@ describe('NewTabApp v0.2 Integration', () => {
 
     await user.click(screen.getByRole('button', { name: /Add to Desktop/i }));
     await user.click(await screen.findByRole('button', { name: /App Icon/i }));
-    await user.type(screen.getByLabelText(/Title/i), 'Linear');
+    await user.type(await screen.findByLabelText(/Title/i), 'Linear');
     await user.type(screen.getByLabelText(/Destination URL/i), 'https://linear.app');
     await user.click(screen.getByRole('button', { name: /Add App Icon/i }));
 

@@ -28,7 +28,12 @@ export default function WallpaperPreviewBar({
   if (!preview) return null;
 
   const handleApply = (extractM3: boolean) => {
-    preview.onApply?.({ extractM3, blur: preview.blur, dim: preview.dim });
+    preview.onApply?.({
+      extractM3,
+      blur: preview.blur,
+      dim: preview.dim,
+      surfaceOpacity: preview.surfaceOpacity,
+    });
     clearPreview();
   };
 
@@ -107,7 +112,25 @@ export default function WallpaperPreviewBar({
               value={preview.dim}
               aria-label={isZh ? '临时遮罩强度' : 'Preview dimming'}
               onChange={(e) => updatePreviewAdjustment({ dim: Number(e.target.value) })}
-              className="w-16 accent-[var(--omt-primary)]"
+              className="w-14 accent-[var(--omt-primary)]"
+            />
+          </label>
+
+          <label className="flex items-center gap-1.5 text-[11px]">
+            <span style={{ color: 'var(--omt-on-surface-variant)' }}>
+              {isZh ? '控件' : 'UI'}
+            </span>
+            <input
+              type="range"
+              min={0}
+              max={1}
+              step={0.05}
+              value={preview.surfaceOpacity ?? 1}
+              aria-label={isZh ? '临时控件透明度' : 'Preview foreground opacity'}
+              onChange={(e) =>
+                updatePreviewAdjustment({ surfaceOpacity: Number(e.target.value) })
+              }
+              className="w-14 accent-[var(--omt-primary)]"
             />
           </label>
         </div>

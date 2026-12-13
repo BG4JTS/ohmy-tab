@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 2,
+  "id": "particle-clock",
+  "version": "1.0.0",
+  "name": {
+    "en": "Particle Orbital Clock",
+    "zh": "粒子轨道时钟"
+  },
+  "description": {
+    "en": "Frameless interactive Canvas orbital clock that automatically pauses animation when backgrounded or under reduced-motion.",
+    "zh": "无边框交互式 Canvas 粒子轨道时钟，后台标签页与减弱动态模式下自动休眠节能。"
+  },
+  "author": "OhMyTab Official",
+  "category": "creative",
+  "defaultSize": "2x2",
+  "supportedSizes": ["2x1", "2x2", "4x2", "4x3"],
+  "surfaceStyle": "frameless",
+  "themeMode": "custom",
+  "source": {
+    "kind": "remote",
+    "entryUrl": "https://bg4jts.github.io/ohmy-tab/registry/widgets/particle-clock/index.html"
+  },
+  "permissions": {
+    "storage": false,
+    "domains": []
+  },
+  "configSchema": [
+    {
+      "key": "showSeconds",
+      "type": "boolean",
+      "label": {
+        "en": "Show Seconds",
+        "zh": "显示秒数"
+      },
+      "default": true
+    },
+    {
+      "key": "density",
+      "type": "select",
+      "label": {
+        "en": "Particle Density",
+        "zh": "粒子密度"
+      },
+      "default": "medium",
+      "options": [
+        { "value": "low", "label": { "en": "Low (24)", "zh": "低 (24)" } },
+        { "value": "medium", "label": { "en": "Medium (44)", "zh": "中 (44)" } },
+        { "value": "high", "label": { "en": "High (72)", "zh": "高 (72)" } }
+      ]
+    }
+  ]
+}

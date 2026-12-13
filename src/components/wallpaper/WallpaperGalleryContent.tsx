@@ -1,6 +1,7 @@
 import {
   ArrowClockwise,
   Check,
+  Eye,
   MagnifyingGlass,
   ShieldCheck,
 } from '@phosphor-icons/react';
@@ -13,6 +14,10 @@ import type {
   WallpaperConfig,
 } from '@/schemas/dotfiles-defaults';
 import type { LocalWallpaperMeta } from '@/storage/wallpaper-db';
+import {
+  getLiveWallpaperPreviewCss,
+  LIVE_WALLPAPER_SEEDS,
+} from '@/themes/live-wallpapers';
 import { WALLPAPER_PRESETS } from '@/themes/presets';
 import { Badge, Button, IconButton, Surface } from '@/ui';
 import type { WallpaperItem, WallpaperProviderId } from '@/wallpapers';
@@ -61,6 +66,8 @@ interface WallpaperGalleryContentProps {
   onPreviewOnline: (item: WallpaperItem) => void;
   onApplyOnline: (item: WallpaperItem) => void;
   onSaveOnlineLocal: (item: WallpaperItem) => void;
+  onPreviewLive: (liveId: LiveWallpaperId) => void;
+  onApplyLive: (liveId: LiveWallpaperId) => void;
   onApplyLocal: (meta: LocalWallpaperMeta) => void;
 }
 
@@ -79,6 +86,8 @@ export function WallpaperGalleryContent({
   onPreviewOnline,
   onApplyOnline,
   onSaveOnlineLocal,
+  onPreviewLive,
+  onApplyLive,
   onApplyLocal,
 }: WallpaperGalleryContentProps) {
   const { t } = useI18n();
@@ -88,29 +97,70 @@ export function WallpaperGalleryContent({
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {LIVE_OPTIONS.map((liveId) => {
           const active = wallpaper.source === 'live' && wallpaper.liveId === liveId;
+          const label = t(`studio.wallpaper.live.${liveId}`);
+          const seed = LIVE_WALLPAPER_SEEDS[liveId];
           return (
-            <Surface
+            <article
               key={liveId}
-              variant="low"
-              rounded="control"
-              className="flex items-center justify-between gap-2 p-4"
+              className="flex flex-col overflow-hidden"
+              style={{
+                backgroundColor: 'var(--omt-surface-low)',
+                borderRadius: 'var(--omt-radius-control)',
+                border: active
+                  ? '2px solid var(--omt-primary)'
+                  : '1px solid var(--omt-outline-variant)',
+              }}
             >
-              <div className="flex flex-col gap-0.5">
-                <span className="text-xs font-semibold">
-                  {t(`studio.wallpaper.live.${liveId}`)}
-                </span>
-                <Badge tone="secondary">Canvas / CSS</Badge>
-              </div>
-              <Button
-                size="sm"
-                pill
-                variant={active ? 'tonal' : 'primary'}
-                onClick={() => onUpdateWallpaper({ source: 'live', liveId })}
+              <div
+                className="relative aspect-[16/10] w-full overflow-hidden"
+                style={{
+                  backgroundImage: getLiveWallpaperPreviewCss(liveId, false),
+                }}
               >
-                {active ? <Check size={12} weight="bold" aria-hidden="true" /> : null}
-                {isZh ? '应用' : 'Apply'}
-              </Button>
-            </Surface>
+                <button
+                  type="button"
+                  onClick={() => onPreviewLive(liveId)}
+                  aria-label={
+                    isZh ? `全屏预览 ${label}` : `Preview ${label} on desktop`
+                  }
+                  className="omt-focus-ring block h-full w-full cursor-pointer"
+                />
+                <div className="pointer-events-none absolute top-2 left-2 flex items-center gap-1">
+                  <Badge tone="secondary">M3 {seed}</Badge>
+                </div>
+                {active ? (
+                  <div className="pointer-events-none absolute top-2 right-2">
+                    <Badge tone="primary">
+                      <Check size={10} weight="bold" aria-hidden="true" />
+                      {isZh ? '使用中' : 'Active'}
+                    </Badge>
+                  </div>
+                ) : null}
+              </div>
+
+              <div className="flex items-center justify-between gap-2 p-2.5">
+                <span className="truncate text-xs font-semibold">{label}</span>
+                <div className="flex shrink-0 items-center gap-1">
+                  <IconButton
+                    size="sm"
+                    pill
+                    variant="ghost"
+                    aria-label={isZh ? `预览 ${label}` : `Preview ${label}`}
+                    onClick={() => onPreviewLive(liveId)}
+                  >
+                    <Eye size={14} aria-hidden="true" />
+                  </IconButton>
+                  <Button
+                    size="sm"
+                    pill
+                    variant={active ? 'tonal' : 'primary'}
+                    onClick={() => onApplyLive(liveId)}
+                  >
+                    {isZh ? '应用' : 'Apply'}
+                  </Button>
+                </div>
+              </div>
+            </article>
           );
         })}
       </div>

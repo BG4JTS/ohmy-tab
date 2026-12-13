@@ -1,0 +1,105 @@
+name: Deploy Registry & Widget Services to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "registry/**"
+      - "package.json"
+      - ".github/workflows/deploy-pages.yml"
+  workflow_run:
+    workflows: ["Sync Bing Daily Wallpaper Registry"]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Validate & Assemble Static Registry Site
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Validate Registry Schemas & Security
+        run: node scripts/validate-registry.mjs
+
+      - name: Assemble _site artifact
+        run: |
+          node -e "
+            const fs = require('node:fs');
+            const path = require('node:path');
+
+            fs.rmSync('_site', { recursive: true, force: true });
+            fs.mkdirSync('_site', { recursive: true });
+            fs.cpSync('registry', path.join('_site', 'registry'), { recursive: true });
+            fs.writeFileSync(path.join('_site', '.nojekyll'), '');
+
+            const catalog = JSON.parse(fs.readFileSync('registry/catalog.json', 'utf8'));
+            const versionInfo = JSON.parse(fs.readFileSync('registry/version.json', 'utf8'));
+            const widgetLinks = (catalog.widgets || [])
+              .map((w) => '<li><a href=\"./registry/widgets/' + w.id + '/index.html\">' + w.id + '</a> (v' + w.version + ')</li>')
+              .join('\n          ');
+
+            const html = [
+              '<!doctype html>',
+              '<html lang=\"en\">',
+              '<head>',
+              '  <meta charset=\"utf-8\" />',
+              '  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />',
+              '  <title>OhMyTab Static Services</title>',
+              '  <style>body{font-family:system-ui,-apple-system,sans-serif;max-width:720px;margin:48px auto;padding:0 20px;line-height:1.6;color:#111827}code{background:#f3f4f6;padding:2px 6px;border-radius:4px}ul{padding-left:20px}</style>',
+              '</head>',
+              '<body>',
+              '  <h1>OhMyTab Static Registry &amp; Services</h1>',
+              '  <p>Latest extension release: <strong>v' + versionInfo.version + '</strong></p>',
+              '  <h2>API Endpoints</h2>',
+              '  <ul>',
+              '    <li><a href=\"./registry/catalog.json\">/registry/catalog.json</a> &mdash; Widget Marketplace v2 Catalog</li>',
+              '    <li><a href=\"./registry/version.json\">/registry/version.json</a> &mdash; Extension Update Check Manifest</li>',
+              '    <li><a href=\"./registry/bing-daily.json\">/registry/bing-daily.json</a> &mdash; Bing Daily 8-Day Wallpaper Mirror</li>',
+              '    <li><a href=\"./registry/wallpapers-curated.json\">/registry/wallpapers-curated.json</a> &mdash; Curated Wallpapers</li>',
+              '  </ul>',
+              '  <h2>Hosted Sandbox Widgets</h2>',
+              '  <ul>',
+              '    ' + widgetLinks,
+              '  </ul>',
+              '</body>',
+              '</html>',
+            ].join('\n');
+
+            fs.writeFileSync(path.join('_site', 'index.html'), html + '\n');
+          "
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: "_site"
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

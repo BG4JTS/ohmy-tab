@@ -42,9 +42,11 @@ export function DebugOverviewTab({ fps, viewport }: DebugOverviewTabProps) {
 
   const appCount = desktopItems.filter((item) => item.kind === 'app').length;
   const widgetCount = desktopItems.filter((item) => item.kind === 'widget').length;
-  const onlineCount = desktopItems.filter(
-    (item) => item.kind === 'online-widget',
+  const sandboxItems = desktopItems.filter((item) => item.kind === 'online-widget');
+  const remoteSandboxCount = sandboxItems.filter(
+    (item) => item.manifest.source.kind === 'remote',
   ).length;
+  const localPackCount = sandboxItems.length - remoteSandboxCount;
 
   const handleFlushStorage = async () => {
     await flushSettingsStorage();
@@ -88,7 +90,7 @@ export function DebugOverviewTab({ fps, viewport }: DebugOverviewTabProps) {
     { label: t('debug.metric.wallpaper'), value: wallpaperSource },
     {
       label: t('debug.metric.desktop'),
-      value: `${desktopItems.length} (${appCount}A / ${widgetCount}W / ${onlineCount}O)${zenMode ? ' · Zen' : ''}`,
+      value: `${desktopItems.length} (${appCount}A / ${widgetCount}W / ${remoteSandboxCount}R / ${localPackCount}L)${zenMode ? ' · Zen' : ''}`,
     },
   ];
 

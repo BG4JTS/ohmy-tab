@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>GitHub Repo Pulse</title>
+    <link rel="stylesheet" href="./omt-preset.css" />
+    <style>
+      .gh-wrap {
+        justify-content: space-between;
+      }
+      .gh-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .gh-repo {
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--omt-text);
+        text-decoration: none;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .gh-repo:hover {
+        color: var(--omt-primary);
+      }
+      .gh-desc {
+        font-size: 11px;
+        color: var(--omt-text-muted);
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+      .gh-metrics {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px;
+      }
+      .gh-metric {
+        padding: 7px 9px;
+        border-radius: calc(var(--omt-radius-card) * 0.55);
+        background: var(--omt-surface-container);
+        border: 1px solid var(--omt-border);
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .gh-metric-k {
+        font-size: 10px;
+        color: var(--omt-text-muted);
+      }
+      .gh-metric-v {
+        font-size: 14px;
+        font-weight: 700;
+        color: var(--omt-text);
+      }
+      .gh-foot {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 10px;
+        color: var(--omt-text-muted);
+      }
+      .gh-error {
+        color: var(--omt-danger);
+        font-size: 11px;
+      }
+      @container omt-widget (min-width: 320px) {
+        .gh-metrics {
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+      }
+      @container omt-widget (max-height: 125px) {
+        .gh-desc,
+        .gh-foot {
+          display: none;
+        }
+        .gh-metrics {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+        .gh-metric:nth-child(4) {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="omt-root gh-wrap" aria-label="GitHub Repo Pulse">
+      <div class="gh-top">
+        <a class="gh-repo" id="repo-link" href="https://github.com/wxt-dev/wxt" target="_blank" rel="noopener noreferrer">
+          wxt-dev/wxt
+        </a>
+        <button class="omt-btn" id="refresh-btn" type="button" aria-label="Refresh repository stats">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+            <polyline points="21 3 21 9 15 9" />
+          </svg>
+        </button>
+      </div>
+
+      <p class="gh-desc" id="repo-desc" style="margin: 0">Loading repository metrics…</p>
+
+      <div class="gh-metrics">
+        <div class="gh-metric">
+          <span class="gh-metric-k" id="k-stars">Stars</span>
+          <span class="gh-metric-v omt-tabular" id="v-stars">—</span>
+        </div>
+        <div class="gh-metric">
+          <span class="gh-metric-k" id="k-forks">Forks</span>
+          <span class="gh-metric-v omt-tabular" id="v-forks">—</span>
+        </div>
+        <div class="gh-metric">
+          <span class="gh-metric-k" id="k-issues">Issues</span>
+          <span class="gh-metric-v omt-tabular" id="v-issues">—</span>
+        </div>
+        <div class="gh-metric">
+          <span class="gh-metric-k" id="k-lang">Language</span>
+          <span class="gh-metric-v" id="v-lang">—</span>
+        </div>
+      </div>
+
+      <div class="gh-foot">
+        <span id="status-text">api.github.com</span>
+        <span class="omt-tabular" id="updated-at">—</span>
+      </div>
+    </main>
+
+    <script src="./omt-sdk.iife.js"></script>
+    <script>
+      (() => {
+        let owner = 'wxt-dev';
+        let repo = 'wxt';
+        let locale = 'en-US';
+        let loading = false;
+
+        const elLink = document.getElementById('repo-link');
+        const elDesc = document.getElementById('repo-desc');
+        const elStars = document.getElementById('v-stars');
+        const elForks = document.getElementById('v-forks');
+        const elIssues = document.getElementById('v-issues');
+        const elLang = document.getElementById('v-lang');
+        const elStatus = document.getElementById('status-text');
+        const elUpdated = document.getElementById('updated-at');
+        const elRefresh = document.getElementById('refresh-btn');
+
+        function fmtNum(n) {
+          const num = Number(n);
+          if (!Number.isFinite(num)) return '—';
+          if (num >= 10000) return `${(num / 1000).toFixed(1)}k`;
+          return num.toLocaleString();
+        }
+
+        function sanitizeSegment(raw, fallback) {
+          const clean = String(raw || '').trim().replace(/[^a-zA-Z0-9._-]/g, '');
+          return clean || fallback;
+        }
+
+        function renderData(data, cachedAt) {
+          const fullName = `${owner}/${repo}`;
+          elLink.textContent = data.full_name || fullName;
+          elLink.href = `https://github.com/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`;
+          elDesc.classList.remove('gh-error');
+          elDesc.textContent =
+            data.description ||
+            (locale.startsWith('zh') ? '暂无仓库简介' : 'No repository description.');
+          elStars.textContent = fmtNum(data.stargazers_count);
+          elForks.textContent = fmtNum(data.forks_count);
+          elIssues.textContent = fmtNum(data.open_issues_count);
+          elLang.textContent = data.language || '—';
+          elUpdated.textContent = cachedAt
+            ? new Date(cachedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+            : 'Live';
+        }
+
+        async function loadRepo(forceNetwork) {
+          if (loading) return;
+          loading = true;
+          const cacheKey = `repo:${owner}/${repo}`;
+          elStatus.textContent = locale.startsWith('zh') ? '同步中…' : 'Syncing…';
+
+          if (!forceNetwork) {
+            try {
+              const cached = await omt.storage.get(cacheKey);
+              if (cached?.data) {
+                renderData(cached.data, cached.cachedAt);
+              }
+            } catch {
+              // Storage optional in standalone preview
+            }
+          }
+
+          try {
+            const url = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`;
+            const res = await omt.fetch(url, {
+              headers: { Accept: 'application/vnd.github+json' },
+            });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const data = res.json();
+            const now = Date.now();
+            renderData(data, now);
+            elStatus.textContent = 'api.github.com';
+            try {
+              await omt.storage.set(cacheKey, {
+                cachedAt: now,
+                data: {
+                  full_name: data.full_name,
+                  description: data.description,
+                  stargazers_count: data.stargazers_count,
+                  forks_count: data.forks_count,
+                  open_issues_count: data.open_issues_count,
+                  language: data.language,
+                },
+              });
+            } catch {
+              // Ignore cache write errors
+            }
+          } catch (err) {
+            elDesc.classList.add('gh-error');
+            elDesc.textContent =
+              err instanceof Error ? err.message : 'Unable to fetch GitHub repository';
+            elStatus.textContent = locale.startsWith('zh') ? '离线缓存' : 'Offline';
+          } finally {
+            loading = false;
+          }
+        }
+
+        function applyConfig(cfg) {
+          const nextOwner = sanitizeSegment(cfg?.owner, 'wxt-dev');
+          const nextRepo = sanitizeSegment(cfg?.repo, 'wxt');
+          const changed = nextOwner !== owner || nextRepo !== repo;
+          owner = nextOwner;
+          repo = nextRepo;
+          if (changed) loadRepo(true);
+        }
+
+        elRefresh.addEventListener('click', () => loadRepo(true));
+
+        omt.init().then((ctx) => {
+          locale = ctx.locale || 'en-US';
+          owner = sanitizeSegment(ctx.config?.owner, 'wxt-dev');
+          repo = sanitizeSegment(ctx.config?.repo, 'wxt');
+          loadRepo(false);
+        });
+        omt.onConfig(applyConfig);
+      })();
+    </script>
+  </body>
+</html>

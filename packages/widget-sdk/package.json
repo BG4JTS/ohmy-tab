@@ -1,0 +1,27 @@
+{
+  "name": "@ohmytab/widget-sdk",
+  "version": "0.4.0",
+  "description": "Zero-dependency sandboxed widget SDK for OhMyTab (<= 2 KB gzip).",
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "main": "./dist/omt-sdk.mjs",
+  "module": "./dist/omt-sdk.mjs",
+  "types": "./dist/omt-sdk.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/omt-sdk.d.ts",
+      "import": "./dist/omt-sdk.mjs"
+    },
+    "./iife": "./dist/omt-sdk.iife.js",
+    "./preset.css": "./dist/omt-preset.css"
+  },
+  "files": [
+    "dist",
+    "src",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "sideEffects": false
+}

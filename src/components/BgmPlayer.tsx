@@ -93,6 +93,9 @@ export function BgmPlayer({ compact = false }: BgmPlayerProps) {
       const objUrl = URL.createObjectURL(blob);
       localObjUrlRef.current = objUrl;
       audioElRef.current.src = objUrl;
+      void import('@/utils/ambient-audio').then(({ ambientAudio }) => {
+        ambientAudio.attachMediaElement(audioElRef.current);
+      });
     } else {
       if (!isSafeHttpUrl(nextUrl.trim())) {
         setStatusError(t('bgm.invalidUrl'));

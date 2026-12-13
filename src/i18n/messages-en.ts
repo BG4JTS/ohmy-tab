@@ -3,6 +3,9 @@ import { CORE_MESSAGES_EN } from './core';
 export const MESSAGES_EN = {
   ...CORE_MESSAGES_EN,
 
+  // Clock Widget
+  'clock.title': 'Clock',
+
   // QuickLinks
   'quickLinks.title': 'Quick Links',
   'quickLinks.add': 'Add Link',
@@ -165,6 +168,11 @@ export const MESSAGES_EN = {
   'studio.wallpaper.extracted': 'Extracted seed color {hex}',
   'studio.wallpaper.blur': 'Backdrop Blur',
   'studio.wallpaper.dim': 'Overlay Dimming',
+  'studio.wallpaper.surfaceOpacity': 'Foreground Controls Opacity',
+  'studio.wallpaper.extractM3Now': 'Extract & Apply M3 Color',
+  'studio.clock.showHero': 'Show top hero clock',
+  'studio.clock.showHeroHint':
+    'Turn off when using a dynamic wallpaper with a built-in clock, or add a movable Clock widget.',
   'studio.language': 'Language',
   'studio.lang.auto': 'Auto (Browser)',
   'studio.lang.zh': '简体中文',

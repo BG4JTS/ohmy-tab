@@ -1,7 +1,7 @@
 import * as v from 'valibot';
 import {
   isSafeHttpsUrl,
-  OnlineWidgetManifestSchema,
+  SandboxedWidgetManifestSchema,
 } from '@/marketplace/registry-schema';
 import {
   isSafeHttpUrl,
@@ -70,14 +70,14 @@ export const WidgetInstanceConfigSchema = v.pipe(
   v.check((val): val is Record<string, unknown> => {
     if (!val || typeof val !== 'object' || Array.isArray(val)) return false;
     const keys = Object.keys(val as Record<string, unknown>);
-    if (keys.length > 24) return false;
+    if (keys.length > 48) return false;
     return keys.every((k) => !FORBIDDEN_CONFIG_KEYS.has(k));
   }, 'Invalid or forbidden instanceConfig keys'),
   v.record(
     v.pipe(
       v.string(),
       v.minLength(1),
-      v.maxLength(48),
+      v.maxLength(64),
       v.check((k) => !FORBIDDEN_CONFIG_KEYS.has(k), 'Forbidden property key'),
     ),
     v.union([v.pipe(v.string(), v.maxLength(256)), v.number(), v.boolean()]),
@@ -113,6 +113,8 @@ const WallpaperSchema = v.object({
   activeLocalId: v.optional(v.pipe(v.string(), v.maxLength(64))),
   packId: v.optional(v.pipe(v.string(), v.maxLength(64))),
   packProperties: v.optional(WidgetInstanceConfigSchema),
+  packPointerBridge: v.optional(v.boolean(), true),
+  packAudioSource: v.optional(v.picklist(['off', 'bgm']), 'off'),
   rotation: v.optional(v.picklist(['off', 'tab', 'hourly', 'daily']), 'off'),
   lastRotatedAt: v.optional(v.number()),
   onlineTitle: v.optional(v.pipe(v.string(), v.maxLength(160))),
@@ -120,6 +122,7 @@ const WallpaperSchema = v.object({
   onlineDominantColor: v.optional(HexColorSchema),
   blur: v.pipe(v.number(), v.minValue(0), v.maxValue(32)),
   dim: v.pipe(v.number(), v.minValue(0), v.maxValue(0.85)),
+  surfaceOpacity: v.optional(v.pipe(v.number(), v.minValue(0), v.maxValue(1)), 1),
   autoExtractM3: v.boolean(),
 });
 
@@ -158,6 +161,7 @@ const WorldClockItemSchema = v.object({
 });
 
 const WidgetIdPicklist = v.picklist([
+  'clock',
   'quick-links',
   'scratchpad',
   'todo',
@@ -188,7 +192,8 @@ const DesktopOnlineWidgetItemSchema = v.object({
   id: v.pipe(v.string(), v.minLength(1), v.maxLength(64)),
   kind: v.literal('online-widget'),
   size: v.picklist(['2x1', '2x2', '4x2', '4x3']),
-  manifest: OnlineWidgetManifestSchema,
+  manifest: SandboxedWidgetManifestSchema,
+  instanceConfig: v.optional(WidgetInstanceConfigSchema),
 });
 
 const DesktopItemSchema = v.variant('kind', [
@@ -225,6 +230,7 @@ export const DotfilesSchema = v.object({
   clock: v.object({
     use24Hour: v.boolean(),
     showSeconds: v.boolean(),
+    showHeroClock: v.optional(v.boolean(), true),
   }),
   quickLinkGroups: v.pipe(v.array(QuickLinkGroupSchema), v.maxLength(12)),
   quickLinks: v.pipe(v.array(QuickLinkSchema), v.maxLength(64)),

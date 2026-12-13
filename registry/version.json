@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "version": "0.3.0",
+  "releasedAt": "2026-12-13T00:00:00.000Z",
+  "releaseUrl": "https://github.com/BG4JTS/ohmy-tab/releases",
+  "minRegistrySchemaVersion": 2,
+  "changelog": {
+    "en": "Wallpaper Engine 2.0, local dynamic packs, and Sandboxed Widget Marketplace v2.",
+    "zh": "壁纸引擎 2.0、本地动态壁纸包与微前端沙箱组件市场 v2。"
+  }
+}

@@ -1,10 +1,12 @@
-import * as v from 'valibot';
 import {
   type LocalWallpaperMeta,
   type PackPropertySpec,
   saveLibraryWallpaper,
   saveLocalPackBundle,
 } from '@/storage/wallpaper-db';
+import { evaluatePackCondition, rgbFloatToHex } from './pack-sandbox-runtime';
+
+export { evaluatePackCondition };
 
 export type DynamicPackKind = 'video' | 'web' | 'scene' | 'application';
 
@@ -29,26 +31,63 @@ const MAX_PACK_TOTAL_BYTES = 150 * 1024 * 1024; // 150 MB guard against accident
 const FORBIDDEN_BINARY_EXTS = /\.(pkg|exe|dll|bat|cmd|msi|sh|ps1)$/i;
 const IMAGE_PREVIEW_EXTS = /\.(gif|jpe?g|png|webp)$/i;
 
-const RawPropertySchema = v.object({
-  type: v.optional(v.string()),
-  text: v.optional(v.string()),
-  value: v.optional(v.union([v.string(), v.number(), v.boolean()])),
-  min: v.optional(v.number()),
-  max: v.optional(v.number()),
-  step: v.optional(v.number()),
-});
+interface RawPropertyOption {
+  label?: string;
+  value?: string | number | boolean;
+}
 
-const ProjectJsonSchema = v.object({
-  title: v.optional(v.pipe(v.string(), v.maxLength(160))),
-  type: v.optional(v.pipe(v.string(), v.maxLength(32))),
-  file: v.optional(v.pipe(v.string(), v.maxLength(256))),
-  preview: v.optional(v.pipe(v.string(), v.maxLength(256))),
-  general: v.optional(
-    v.object({
-      properties: v.optional(v.record(v.string(), RawPropertySchema)),
-    }),
-  ),
-});
+interface RawPackProperty {
+  type?: string;
+  text?: string;
+  value?: string | number | boolean;
+  min?: number;
+  max?: number;
+  step?: number;
+  precision?: number;
+  order?: number;
+  condition?: string;
+  options?: RawPropertyOption[];
+}
+
+interface ParsedProjectJson {
+  title?: string;
+  type?: string;
+  file?: string;
+  preview?: string;
+  general?: {
+    supportsaudioprocessing?: boolean;
+    properties?: Record<string, RawPackProperty>;
+  };
+}
+
+function parseProjectJson(raw: unknown): ParsedProjectJson | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const obj = raw as Record<string, unknown>;
+  const str = (key: string, max: number) =>
+    typeof obj[key] === 'string' ? (obj[key] as string).slice(0, max) : undefined;
+  const gen =
+    obj.general && typeof obj.general === 'object' && !Array.isArray(obj.general)
+      ? (obj.general as Record<string, unknown>)
+      : undefined;
+  const props =
+    gen?.properties &&
+    typeof gen.properties === 'object' &&
+    !Array.isArray(gen.properties)
+      ? (gen.properties as Record<string, RawPackProperty>)
+      : undefined;
+  return {
+    title: str('title', 160),
+    type: str('type', 32),
+    file: str('file', 256),
+    preview: str('preview', 256),
+    general: gen
+      ? {
+          supportsaudioprocessing: Boolean(gen.supportsaudioprocessing),
+          properties: props,
+        }
+      : undefined,
+  };
+}
 
 /**
  * Normalizes a relative path inside an imported folder and blocks path traversal (`../`)
@@ -99,22 +138,28 @@ export function normalizeDirectoryFiles(files: FileList | File[]): PackInputFile
   });
 }
 
+const MIME_BY_EXT: Record<string, string> = {
+  html: 'text/html',
+  htm: 'text/html',
+  js: 'application/javascript',
+  mjs: 'application/javascript',
+  css: 'text/css',
+  json: 'application/json',
+  svg: 'image/svg+xml',
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  gif: 'image/gif',
+  webp: 'image/webp',
+  mp4: 'video/mp4',
+  webm: 'video/webm',
+  ogg: 'video/ogg',
+};
+
 function guessMimeType(path: string, fallbackType: string): string {
   if (fallbackType) return fallbackType;
-  const lower = path.toLowerCase();
-  if (lower.endsWith('.html') || lower.endsWith('.htm')) return 'text/html';
-  if (lower.endsWith('.js') || lower.endsWith('.mjs')) return 'application/javascript';
-  if (lower.endsWith('.css')) return 'text/css';
-  if (lower.endsWith('.json')) return 'application/json';
-  if (lower.endsWith('.svg')) return 'image/svg+xml';
-  if (lower.endsWith('.png')) return 'image/png';
-  if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) return 'image/jpeg';
-  if (lower.endsWith('.gif')) return 'image/gif';
-  if (lower.endsWith('.webp')) return 'image/webp';
-  if (lower.endsWith('.mp4')) return 'video/mp4';
-  if (lower.endsWith('.webm')) return 'video/webm';
-  if (lower.endsWith('.ogg')) return 'video/ogg';
-  return 'application/octet-stream';
+  const ext = path.slice(path.lastIndexOf('.') + 1).toLowerCase();
+  return MIME_BY_EXT[ext] ?? 'application/octet-stream';
 }
 
 export function checkVideoCodecSupport(
@@ -151,53 +196,163 @@ export function checkVideoCodecSupport(
   return { supported: true };
 }
 
-function normalizePackProperties(
-  rawProps?: Record<string, v.InferOutput<typeof RawPropertySchema>>,
+/**
+ * Strips HTML markup (e.g. `<h4>`, `<br>`, `<b>`) frequently used in pack `project.json` labels.
+ */
+export function stripPackLabelHtml(raw: string): string {
+  return raw
+    .replace(/<br\s*\/?>/gi, ' ')
+    .replace(/<[^>]*>/g, '')
+    .replaceAll('&nbsp;', ' ')
+    .replaceAll('&amp;', '&')
+    .replaceAll('&lt;', '<')
+    .replaceAll('&gt;', '>')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export function normalizePackProperties(
+  rawProps?: Record<string, RawPackProperty>,
 ): PackPropertySpec[] {
   if (!rawProps) return [];
   const forbidden = new Set(['__proto__', 'constructor', 'prototype']);
-  const specs: PackPropertySpec[] = [];
+  const entries: Array<{ spec: PackPropertySpec; idx: number }> = [];
+  let idx = 0;
 
   for (const [key, prop] of Object.entries(rawProps)) {
-    if (!key || forbidden.has(key) || specs.length >= 24) continue;
+    if (
+      !key ||
+      !prop ||
+      typeof prop !== 'object' ||
+      forbidden.has(key) ||
+      entries.length >= 48
+    ) {
+      continue;
+    }
     const rawType = (prop.type ?? '').toLowerCase();
-    const label = (prop.text || key).slice(0, 64);
+    const cleaned = stripPackLabelHtml(prop.text || '');
+    const label = (cleaned || key).slice(0, 80);
+    const order = typeof prop.order === 'number' ? prop.order : undefined;
+    const condition = prop.condition?.trim().slice(0, 160) || undefined;
+    const baseMeta = {
+      ...(order !== undefined ? { order } : {}),
+      ...(condition ? { condition } : {}),
+    };
 
     if (rawType === 'color') {
-      specs.push({
-        key,
-        type: 'color',
-        label,
-        value: typeof prop.value === 'string' ? prop.value : '0.2 0.5 0.8',
+      entries.push({
+        idx: idx++,
+        spec: {
+          key,
+          type: 'color',
+          label,
+          value: typeof prop.value === 'string' ? prop.value : '0.2 0.5 0.8',
+          ...baseMeta,
+        },
       });
     } else if (rawType === 'slider') {
-      specs.push({
-        key,
-        type: 'slider',
-        label,
-        value: typeof prop.value === 'number' ? prop.value : 50,
-        min: prop.min ?? 0,
-        max: prop.max ?? 100,
-        step: prop.step ?? 1,
+      const numericVal =
+        typeof prop.value === 'number'
+          ? prop.value
+          : typeof prop.value === 'string' && !Number.isNaN(Number(prop.value))
+            ? Number(prop.value)
+            : (prop.min ?? 0);
+      const precision = typeof prop.precision === 'number' ? prop.precision : undefined;
+      const defaultStep =
+        precision !== undefined && precision > 0 ? 10 ** -Math.min(precision, 3) : 1;
+      entries.push({
+        idx: idx++,
+        spec: {
+          key,
+          type: 'slider',
+          label,
+          value: numericVal,
+          min: prop.min ?? 0,
+          max: prop.max ?? 100,
+          step: prop.step ?? defaultStep,
+          ...(precision !== undefined ? { precision } : {}),
+          ...baseMeta,
+        },
       });
     } else if (rawType === 'bool') {
-      specs.push({
-        key,
-        type: 'bool',
-        label,
-        value: Boolean(prop.value),
+      entries.push({
+        idx: idx++,
+        spec: {
+          key,
+          type: 'bool',
+          label,
+          value: Boolean(prop.value),
+          ...baseMeta,
+        },
       });
+    } else if (
+      rawType === 'combo' &&
+      Array.isArray(prop.options) &&
+      prop.options.length > 0
+    ) {
+      const options = prop.options
+        .slice(0, 32)
+        .filter((opt) => opt.value !== undefined)
+        .map((opt) => {
+          const val =
+            typeof opt.value === 'boolean' ? String(opt.value) : (opt.value ?? '');
+          const optLabel = stripPackLabelHtml(opt.label || String(val)) || String(val);
+          return {
+            label: optLabel.slice(0, 64),
+            value: val,
+          };
+        });
+      if (options.length > 0) {
+        const defaultVal =
+          typeof prop.value === 'string' || typeof prop.value === 'number'
+            ? prop.value
+            : (options[0]?.value ?? '');
+        entries.push({
+          idx: idx++,
+          spec: {
+            key,
+            type: 'combo',
+            label,
+            value: defaultVal,
+            options,
+            ...baseMeta,
+          },
+        });
+      }
+    } else if (rawType === 'text' && prop.value === undefined) {
+      if (cleaned) {
+        entries.push({
+          idx: idx++,
+          spec: {
+            key,
+            type: 'section',
+            label,
+            value: '',
+            ...baseMeta,
+          },
+        });
+      }
     } else if (typeof prop.value === 'string') {
-      specs.push({
-        key,
-        type: 'text',
-        label,
-        value: prop.value.slice(0, 128),
+      entries.push({
+        idx: idx++,
+        spec: {
+          key,
+          type: 'text',
+          label,
+          value: prop.value.slice(0, 128),
+          ...baseMeta,
+        },
       });
     }
   }
 
-  return specs;
+  entries.sort((a, b) => {
+    const ao = a.spec.order ?? Number.MAX_SAFE_INTEGER;
+    const bo = b.spec.order ?? Number.MAX_SAFE_INTEGER;
+    return ao !== bo ? ao - bo : a.idx - b.idx;
+  });
+
+  return entries.map((e) => e.spec);
 }
 
 function normalizePackType(rawType?: string): DynamicPackKind {
@@ -262,15 +417,13 @@ export async function importLocalDynamicPack(
     return { ok: false, error: 'Invalid JSON syntax in project.json.' };
   }
 
-  const parsed = v.safeParse(ProjectJsonSchema, projectRaw);
-  if (!parsed.success) {
+  const project = parseProjectJson(projectRaw);
+  if (!project) {
     return {
       ok: false,
-      error: `Invalid project.json schema: ${parsed.issues[0]?.message ?? 'unknown error'}`,
+      error: 'Invalid project.json schema: expected JSON object.',
     };
   }
-
-  const project = parsed.output;
   const packType = normalizePackType(project.type);
   const title = project.title?.trim() || 'Local Dynamic Pack';
   const properties = normalizePackProperties(project.general?.properties);
@@ -283,6 +436,22 @@ export async function importLocalDynamicPack(
     Array.from(safeFiles.values()).find((f) =>
       /^preview\.(gif|jpe?g|png|webp)$/i.test(f.relativePath),
     );
+
+  // Derive representative M3 seed color from pack color property or plaintext preview
+  let dominantColor: string | undefined;
+  const firstColorProp = properties.find((p) => p.type === 'color');
+  if (firstColorProp && typeof firstColorProp.value === 'string') {
+    dominantColor = rgbFloatToHex(firstColorProp.value);
+  }
+  if (!dominantColor && previewFile && typeof document !== 'undefined') {
+    try {
+      const { extractSeedColorFromBlob } = await import('@/themes/wallpaper-quantizer');
+      const extracted = await extractSeedColorFromBlob(previewFile.file, 800);
+      if (extracted) dominantColor = extracted;
+    } catch {
+      // Non-fatal in headless/jsdom environments
+    }
+  }
 
   // Branch 1: Video pack
   if (packType === 'video') {
@@ -305,11 +474,23 @@ export async function importLocalDynamicPack(
     const typedBlob = new Blob([videoFile.file], {
       type: guessMimeType(videoFile.relativePath, videoFile.type),
     });
+    if (!dominantColor && typeof document !== 'undefined') {
+      try {
+        const { extractSeedColorFromVideoBlob } = await import(
+          '@/themes/wallpaper-quantizer'
+        );
+        const extracted = await extractSeedColorFromVideoBlob(typedBlob, 2500);
+        if (extracted) dominantColor = extracted;
+      } catch {
+        // Non-fatal
+      }
+    }
     const meta = await saveLibraryWallpaper({
       title,
       blob: typedBlob,
       thumbBlob: previewFile?.file,
       mediaKind: 'video',
+      dominantColor,
       packType: 'video',
       entryFile: targetPath,
     });
@@ -357,9 +538,11 @@ export async function importLocalDynamicPack(
         mimeType: 'text/html',
         mediaKind: 'pack-web',
         sizeBytes: bundleSize,
+        dominantColor,
         packType: 'web',
         entryFile: entryPath,
         packProperties: properties,
+        supportsAudioProcessing: Boolean(project.general?.supportsaudioprocessing),
         notice:
           'Runs inside isolated MV3 null-origin sandbox with zero extension permissions.',
       },
@@ -397,6 +580,7 @@ export async function importLocalDynamicPack(
     blob: previewBlob,
     thumbBlob: previewBlob,
     mediaKind: 'pack-scene',
+    dominantColor,
     packType,
     notice,
   });

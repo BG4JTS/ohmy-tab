@@ -33,6 +33,21 @@ export interface CuratedAppItem {
 
 export const WIDGET_STORE_ITEMS: readonly WidgetStoreItem[] = [
   {
+    id: 'clock',
+    category: 'time',
+    defaultSize: '4x2',
+    sizes: ['2x1', '2x2', '4x2', '4x3'],
+    tagline: { 'en-US': 'Movable Bento Clock', 'zh-CN': '可拖拽桌面时钟卡片' },
+    description: {
+      'en-US':
+        'Place, resize, or hide the clock freely—ideal when pairing with live wallpapers that include their own clock.',
+      'zh-CN':
+        '自由摆放、缩放或移除的时间控件；搭配自带时间的动态壁纸时可隐藏顶部主时钟。',
+    },
+    keywords: 'clock time date greeting 12h 24h seconds 时钟 时间 日期 问候',
+    badge: 'popular',
+  },
+  {
     id: 'todo',
     category: 'productivity',
     defaultSize: '4x2',

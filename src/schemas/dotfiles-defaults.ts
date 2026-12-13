@@ -1,5 +1,5 @@
 import type { LocalePreference } from '@/i18n/messages';
-import type { OnlineWidgetManifest } from '@/marketplace/registry-schema';
+import type { SandboxedWidgetManifest } from '@/marketplace/registry-schema';
 import { DEFAULT_THEME_CONFIG } from '@/themes/presets';
 import type { ThemeConfig } from '@/themes/types';
 
@@ -60,6 +60,7 @@ export interface QuickLinkItem {
 export interface ClockSettings {
   use24Hour: boolean;
   showSeconds: boolean;
+  showHeroClock?: boolean;
 }
 
 export type WallpaperSource =
@@ -103,6 +104,8 @@ export interface WallpaperConfig {
   activeLocalId?: string;
   packId?: string;
   packProperties?: WidgetInstanceConfig;
+  packPointerBridge?: boolean;
+  packAudioSource?: 'off' | 'bgm';
   rotation?: WallpaperRotation;
   lastRotatedAt?: number;
   onlineTitle?: string;
@@ -110,6 +113,7 @@ export interface WallpaperConfig {
   onlineDominantColor?: string;
   blur: number;
   dim: number;
+  surfaceOpacity?: number;
   autoExtractM3: boolean;
 }
 
@@ -162,6 +166,7 @@ export interface WeatherSettings {
 }
 
 export type WidgetId =
+  | 'clock'
   | 'quick-links'
   | 'scratchpad'
   | 'todo'
@@ -194,7 +199,8 @@ export interface DesktopOnlineWidgetItem {
   id: string;
   kind: 'online-widget';
   size: WidgetTileSize;
-  manifest: OnlineWidgetManifest;
+  manifest: SandboxedWidgetManifest;
+  instanceConfig?: WidgetInstanceConfig;
 }
 
 export type DesktopItem = DesktopAppItem | DesktopWidgetItem | DesktopOnlineWidgetItem;
@@ -385,6 +391,7 @@ export const DEFAULT_DOTFILES: OhMyTabDotfiles = {
     rotation: 'off',
     blur: 0,
     dim: 0.12,
+    surfaceOpacity: 1,
     autoExtractM3: true,
   },
   bgm: {
@@ -399,6 +406,7 @@ export const DEFAULT_DOTFILES: OhMyTabDotfiles = {
   clock: {
     use24Hour: true,
     showSeconds: false,
+    showHeroClock: true,
   },
   quickLinkGroups: DEFAULT_QUICK_LINK_GROUPS,
   quickLinks: DEFAULT_QUICK_LINKS,

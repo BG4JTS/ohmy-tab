@@ -1,7 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DEFAULT_DOTFILES, encodeShareCode } from '@/schemas/dotfiles';
+import {
+  DEFAULT_DOTFILES,
+  encodeShareCode,
+  parseDotfilesJson,
+} from '@/schemas/dotfiles';
 import { useSettingsStore } from '@/stores/use-settings-store';
-import { extractSeedColorFromUrl } from '@/themes/wallpaper-quantizer';
+import { LIVE_WALLPAPER_SEEDS } from '@/themes/live-wallpapers';
+import {
+  extractSeedColorForWallpaper,
+  extractSeedColorFromUrl,
+} from '@/themes/wallpaper-quantizer';
 import {
   computeNextRotationPatch,
   fetchWallpapersByProvider,
@@ -144,5 +152,36 @@ describe('Phase 2: Wallpaper Engine 2.0, Quantizer Fallback & Rotation', () => {
 
     expect(exportedJson).not.toContain('my-super-secret');
     expect(shareCode).not.toContain('my-super-secret');
+  });
+
+  it('extracts M3 seed colors for live motion engines and validates surfaceOpacity + clock widget in Dotfiles', async () => {
+    const auroraSeed = await extractSeedColorForWallpaper(
+      { ...DEFAULT_DOTFILES.wallpaper, source: 'live', liveId: 'aurora' },
+      '#2563eb',
+    );
+    expect(auroraSeed).toBe(LIVE_WALLPAPER_SEEDS.aurora);
+
+    const matrixSeed = await extractSeedColorForWallpaper(
+      { ...DEFAULT_DOTFILES.wallpaper, source: 'live', liveId: 'matrix' },
+      '#2563eb',
+    );
+    expect(matrixSeed).toBe(LIVE_WALLPAPER_SEEDS.matrix);
+
+    const store = useSettingsStore.getState();
+    store.updateWallpaper({ surfaceOpacity: 0.45 });
+    store.updateClock({ showHeroClock: false });
+    store.addDesktopWidget('clock', '2x2');
+
+    const parsed = parseDotfilesJson(useSettingsStore.getState().exportDotfilesJson());
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) {
+      expect(parsed.data.wallpaper.surfaceOpacity).toBe(0.45);
+      expect(parsed.data.clock.showHeroClock).toBe(false);
+      expect(
+        parsed.data.layout.desktopItems.some(
+          (item) => item.kind === 'widget' && item.widgetId === 'clock',
+        ),
+      ).toBe(true);
+    }
   });
 });

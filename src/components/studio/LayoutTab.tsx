@@ -15,6 +15,7 @@ export function LayoutTab({ onOpenStore }: LayoutTabProps) {
   const locale = useSettingsStore((s) => s.locale);
   const use24Hour = useSettingsStore((s) => s.clock.use24Hour);
   const showSeconds = useSettingsStore((s) => s.clock.showSeconds);
+  const showHeroClock = useSettingsStore((s) => s.clock.showHeroClock ?? true);
   const desktopItems = useSettingsStore((s) => s.layout.desktopItems);
   const searchEngines = useSettingsStore((s) => s.searchEngines);
 
@@ -72,6 +73,46 @@ export function LayoutTab({ onOpenStore }: LayoutTabProps) {
           {t('studio.clock')}
         </h3>
         <div className="flex flex-col gap-2">
+          <Surface
+            variant="default"
+            rounded="control"
+            className="flex flex-col gap-1 px-3 py-2.5 text-sm"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span>{t('studio.clock.showHero')}</span>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={showHeroClock}
+                aria-label={t('studio.clock.showHero')}
+                onClick={() => updateClock({ showHeroClock: !showHeroClock })}
+                className="omt-focus-ring relative h-6 w-11 shrink-0 cursor-pointer rounded-full transition-colors"
+                style={{
+                  backgroundColor: showHeroClock
+                    ? 'var(--omt-primary)'
+                    : 'var(--omt-outline-variant)',
+                }}
+              >
+                <span
+                  aria-hidden="true"
+                  className="block h-4 w-4 rounded-full transition-transform"
+                  style={{
+                    backgroundColor: showHeroClock
+                      ? 'var(--omt-on-primary)'
+                      : 'var(--omt-on-surface)',
+                    transform: showHeroClock ? 'translateX(24px)' : 'translateX(4px)',
+                  }}
+                />
+              </button>
+            </div>
+            <p
+              className="text-[11px] leading-relaxed"
+              style={{ color: 'var(--omt-on-surface-variant)' }}
+            >
+              {t('studio.clock.showHeroHint')}
+            </p>
+          </Surface>
+
           <Surface
             variant="default"
             rounded="control"

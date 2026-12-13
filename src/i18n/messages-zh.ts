@@ -4,6 +4,9 @@ import type { MessageKey } from './messages-en';
 export const MESSAGES_ZH: Record<MessageKey, string> = {
   ...CORE_MESSAGES_ZH,
 
+  // Clock Widget
+  'clock.title': '桌面时钟',
+
   // QuickLinks
   'quickLinks.title': '快捷导航',
   'quickLinks.add': '添加链接',
@@ -161,6 +164,11 @@ export const MESSAGES_ZH: Record<MessageKey, string> = {
   'studio.wallpaper.extracted': '已提取种子色 {hex}',
   'studio.wallpaper.blur': '背景模糊度',
   'studio.wallpaper.dim': '暗色遮罩强度',
+  'studio.wallpaper.surfaceOpacity': '壁纸前方控件透明度',
+  'studio.wallpaper.extractM3Now': '提取并适配 M3 主题色',
+  'studio.clock.showHero': '显示顶部主时钟',
+  'studio.clock.showHeroHint':
+    '若动态壁纸自带时间可关闭此项，或在组件商店添加可自由拖拽的时钟小组件。',
   'studio.language': '界面语言',
   'studio.lang.auto': '跟随浏览器',
   'studio.lang.zh': '简体中文',

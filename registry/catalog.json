@@ -1,189 +1,212 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "updatedAt": "2026-12-13T00:00:00.000Z",
   "widgets": [
     {
+      "schemaVersion": 2,
       "id": "year-progress",
-      "runtime": "declarative",
+      "version": "1.0.0",
       "name": { "en": "Year Progress", "zh": "年度进度条" },
       "description": {
-        "en": "Live percentage of the current year, quarter, and day computed 100% locally.",
-        "zh": "纯本地实时计算当年、当月与今日时间进度，零网络依赖。"
+        "en": "Offline live progress of the year, quarter, month, and day adapting to M3, Zen Bento, and all tile sizes.",
+        "zh": "纯离线实时计算年度、季度、月度与今日进度，完整适配 M3 / Zen Bento 主题与四档尺寸。"
       },
+      "author": "OhMyTab Official",
       "category": "time",
-      "author": "OhMyTab Registry",
       "defaultSize": "2x2",
-      "supportedSizes": ["2x1", "2x2", "4x2"],
-      "template": "progress-card",
+      "supportedSizes": ["2x1", "2x2", "4x2", "4x3"],
+      "surfaceStyle": "card",
+      "themeMode": "adaptive",
       "source": {
-        "kind": "computed",
-        "preset": "year-progress"
+        "kind": "remote",
+        "entryUrl": "https://bg4jts.github.io/ohmy-tab/registry/widgets/year-progress/index.html"
       },
-      "mapping": {
-        "primaryValue": "{{yearPercent}}%",
-        "subtitle": "{{yearLabel}} · {{daysRemaining}}d left",
-        "progress": "yearProgress",
-        "secondaryMetrics": [
-          { "label": "Month", "value": "{{monthPercent}}%" },
-          { "label": "Day", "value": "{{dayPercent}}%" }
-        ]
-      }
+      "permissions": {
+        "storage": false,
+        "domains": []
+      },
+      "configSchema": [
+        {
+          "key": "precision",
+          "type": "number",
+          "label": { "en": "Decimal Places", "zh": "小数位数" },
+          "default": 2,
+          "min": 0,
+          "max": 4,
+          "step": 1
+        }
+      ]
     },
     {
-      "id": "hacker-news-top",
-      "runtime": "declarative",
-      "name": { "en": "Hacker News Front", "zh": "Hacker News 热门" },
-      "description": {
-        "en": "Top engineering stories from Hacker News via Algolia public JSON API.",
-        "zh": "通过 Algolia 公开只读接口获取 Hacker News 首页热榜。"
-      },
-      "category": "developer",
-      "author": "OhMyTab Registry",
-      "defaultSize": "4x2",
-      "supportedSizes": ["2x2", "4x2", "4x3"],
-      "template": "feed-list",
-      "source": {
-        "kind": "json",
-        "url": "https://hn.algolia.com/api/v1/search?tags=front_page&hitsPerPage=8",
-        "refreshMinutes": 30
-      },
-      "mapping": {
-        "itemsPath": "hits",
-        "title": "{{title}}",
-        "subtitle": "{{points}} pts · {{author}}",
-        "url": "{{url}}"
-      }
-    },
-    {
-      "id": "daily-quote",
-      "runtime": "declarative",
-      "name": { "en": "Daily Quote", "zh": "每日一言" },
-      "description": {
-        "en": "Minimalist inspirational quote card via public Hitokoto API.",
-        "zh": "极简格言与文学摘录卡片（Hitokoto 公开只读接口）。"
-      },
-      "category": "reading",
-      "author": "OhMyTab Registry",
-      "defaultSize": "2x2",
-      "supportedSizes": ["2x1", "2x2", "4x2"],
-      "template": "progress-card",
-      "source": {
-        "kind": "json",
-        "url": "https://v1.hitokoto.cn/?encode=json",
-        "refreshMinutes": 120
-      },
-      "mapping": {
-        "primaryValue": "{{hitokoto}}",
-        "subtitle": "— {{from}}"
-      }
-    },
-    {
+      "schemaVersion": 2,
       "id": "github-repo-pulse",
-      "runtime": "declarative",
+      "version": "1.0.0",
       "name": { "en": "GitHub Repo Pulse", "zh": "GitHub 仓库看板" },
       "description": {
-        "en": "Track stars, forks, and open issues of any public GitHub repository.",
-        "zh": "实时追踪任意公开 GitHub 仓库的 Star、Fork 与 Issue 指标。"
+        "en": "Track stars, forks, open issues, and language of any public GitHub repository via allowlisted omt.fetch.",
+        "zh": "追踪任意公开 GitHub 仓库的 Star、Fork、Issue 与主要语言，示范域名白名单代理与离线缓存。"
       },
+      "author": "OhMyTab Official",
       "category": "developer",
-      "author": "OhMyTab Registry",
       "defaultSize": "2x2",
-      "supportedSizes": ["2x1", "2x2", "4x2"],
-      "template": "metric-grid",
+      "supportedSizes": ["2x1", "2x2", "4x2", "4x3"],
+      "surfaceStyle": "card",
+      "themeMode": "adaptive",
       "source": {
-        "kind": "json",
-        "url": "https://api.github.com/repos/wxt-dev/wxt",
-        "refreshMinutes": 60
+        "kind": "remote",
+        "entryUrl": "https://bg4jts.github.io/ohmy-tab/registry/widgets/github-repo-pulse/index.html"
       },
-      "mapping": {
-        "subtitle": "{{full_name}}",
-        "metrics": [
-          { "label": "Stars", "value": "{{stargazers_count}}" },
-          { "label": "Forks", "value": "{{forks_count}}" },
-          { "label": "Issues", "value": "{{open_issues_count}}" },
-          { "label": "Lang", "value": "{{language}}" }
-        ]
-      }
+      "permissions": {
+        "storage": true,
+        "domains": ["api.github.com"]
+      },
+      "configSchema": [
+        {
+          "key": "owner",
+          "type": "string",
+          "label": { "en": "Repository Owner", "zh": "仓库所有者" },
+          "default": "wxt-dev",
+          "placeholder": { "en": "e.g. wxt-dev", "zh": "例如 wxt-dev" },
+          "maxLength": 64
+        },
+        {
+          "key": "repo",
+          "type": "string",
+          "label": { "en": "Repository Name", "zh": "仓库名称" },
+          "default": "wxt",
+          "placeholder": { "en": "e.g. wxt", "zh": "例如 wxt" },
+          "maxLength": 100
+        }
+      ]
     },
     {
-      "id": "custom-rss-reader",
-      "runtime": "declarative",
-      "name": { "en": "RSS / Atom Feed", "zh": "自定义 RSS 订阅" },
+      "schemaVersion": 2,
+      "id": "rss-reader",
+      "version": "1.0.0",
+      "name": { "en": "RSS Reader", "zh": "轻量 RSS 阅读器" },
       "description": {
-        "en": "Subscribe to any public RSS 2.0 or Atom XML feed parsed locally via DOMParser.",
-        "zh": "基于原生 DOMParser 纯本地安全解析任意 RSS / Atom 订阅源。"
+        "en": "Adaptive RSS/Atom feed reader with instance-isolated read and starred persistence via omt.storage.",
+        "zh": "主题融合型 RSS / Atom 阅读卡，基于 omt.storage 持久化已读与星标状态。"
       },
+      "author": "OhMyTab Official",
       "category": "reading",
-      "author": "OhMyTab Registry",
       "defaultSize": "4x2",
       "supportedSizes": ["2x2", "4x2", "4x3"],
-      "template": "feed-list",
+      "surfaceStyle": "card",
+      "themeMode": "adaptive",
       "source": {
-        "kind": "rss",
-        "url": "https://hnrss.org/frontpage?count=8",
-        "refreshMinutes": 30
+        "kind": "remote",
+        "entryUrl": "https://bg4jts.github.io/ohmy-tab/registry/widgets/rss-reader/index.html"
       },
-      "mapping": {
-        "title": "{{title}}",
-        "subtitle": "{{published}}",
-        "url": "{{link}}"
-      }
+      "permissions": {
+        "storage": true,
+        "domains": ["hnrss.org"]
+      },
+      "configSchema": [
+        {
+          "key": "feedUrl",
+          "type": "string",
+          "label": { "en": "Feed URL (hnrss.org)", "zh": "订阅地址（hnrss.org）" },
+          "default": "https://hnrss.org/frontpage?count=12",
+          "maxLength": 256
+        },
+        {
+          "key": "maxItems",
+          "type": "number",
+          "label": { "en": "Max Items", "zh": "最大条数" },
+          "default": 8,
+          "min": 3,
+          "max": 20,
+          "step": 1
+        }
+      ]
     },
     {
-      "id": "live-fx-rates",
-      "runtime": "declarative",
-      "name": { "en": "Live FX Rates", "zh": "实时汇率看板" },
+      "schemaVersion": 2,
+      "id": "pixel-pomodoro",
+      "version": "1.0.0",
+      "name": { "en": "Pixel Pomodoro", "zh": "像素番茄钟" },
       "description": {
-        "en": "Key USD reference exchange rates from the European Central Bank via Frankfurter API.",
-        "zh": "基于 Frankfurter 公开接口展示美元对人民币、欧元、日元与英镑参考汇率。"
+        "en": "Retro CRT pixel-art focus timer with custom frameless aesthetics and session persistence.",
+        "zh": "复古像素终端风专注计时器，采用无边框独立视觉风格并持久化专注次数。"
       },
-      "category": "finance",
-      "author": "OhMyTab Registry",
+      "author": "OhMyTab Official",
+      "category": "productivity",
       "defaultSize": "2x2",
       "supportedSizes": ["2x1", "2x2", "4x2"],
-      "template": "metric-grid",
+      "surfaceStyle": "frameless",
+      "themeMode": "custom",
       "source": {
-        "kind": "json",
-        "url": "https://api.frankfurter.app/latest?from=USD&to=CNY,EUR,JPY,GBP",
-        "refreshMinutes": 180
+        "kind": "remote",
+        "entryUrl": "https://bg4jts.github.io/ohmy-tab/registry/widgets/pixel-pomodoro/index.html"
       },
-      "mapping": {
-        "subtitle": "USD · {{date}}",
-        "metrics": [
-          { "label": "CNY", "value": "{{rates.CNY}}" },
-          { "label": "EUR", "value": "{{rates.EUR}}" },
-          { "label": "JPY", "value": "{{rates.JPY}}" },
-          { "label": "GBP", "value": "{{rates.GBP}}" }
-        ]
-      }
+      "permissions": {
+        "storage": true,
+        "domains": []
+      },
+      "configSchema": [
+        {
+          "key": "workMinutes",
+          "type": "number",
+          "label": { "en": "Focus (min)", "zh": "专注时长（分钟）" },
+          "default": 25,
+          "min": 5,
+          "max": 90,
+          "step": 1
+        },
+        {
+          "key": "breakMinutes",
+          "type": "number",
+          "label": { "en": "Break (min)", "zh": "休息时长（分钟）" },
+          "default": 5,
+          "min": 1,
+          "max": 30,
+          "step": 1
+        }
+      ]
     },
     {
-      "id": "embed-excalidraw",
-      "runtime": "embed",
-      "name": { "en": "Excalidraw Canvas", "zh": "Excalidraw 白板嵌入" },
+      "schemaVersion": 2,
+      "id": "particle-clock",
+      "version": "1.0.0",
+      "name": { "en": "Particle Orbital Clock", "zh": "粒子轨道时钟" },
       "description": {
-        "en": "Sandboxed HTTPS sketchpad iframe for quick architecture diagrams.",
-        "zh": "安全沙箱内嵌 Excalidraw 手绘白板，随时勾勒架构草图。"
+        "en": "Frameless interactive Canvas orbital clock that automatically pauses animation when backgrounded or under reduced-motion.",
+        "zh": "无边框交互式 Canvas 粒子轨道时钟，后台标签页与减弱动态模式下自动休眠节能。"
       },
-      "category": "productivity",
-      "author": "OhMyTab Registry",
-      "defaultSize": "4x3",
-      "supportedSizes": ["4x2", "4x3"],
-      "embedUrl": "https://excalidraw.com"
-    },
-    {
-      "id": "embed-desmos-calc",
-      "runtime": "embed",
-      "name": { "en": "Desmos Graphing", "zh": "Desmos 图形计算器" },
-      "description": {
-        "en": "Sandboxed interactive math graphing calculator via HTTPS.",
-        "zh": "安全沙箱嵌入 Desmos 交互式数学函数绘图工具。"
+      "author": "OhMyTab Official",
+      "category": "creative",
+      "defaultSize": "2x2",
+      "supportedSizes": ["2x1", "2x2", "4x2", "4x3"],
+      "surfaceStyle": "frameless",
+      "themeMode": "custom",
+      "source": {
+        "kind": "remote",
+        "entryUrl": "https://bg4jts.github.io/ohmy-tab/registry/widgets/particle-clock/index.html"
       },
-      "category": "developer",
-      "author": "OhMyTab Registry",
-      "defaultSize": "4x3",
-      "supportedSizes": ["4x2", "4x3"],
-      "embedUrl": "https://www.desmos.com/calculator"
+      "permissions": {
+        "storage": false,
+        "domains": []
+      },
+      "configSchema": [
+        {
+          "key": "showSeconds",
+          "type": "boolean",
+          "label": { "en": "Show Seconds", "zh": "显示秒数" },
+          "default": true
+        },
+        {
+          "key": "density",
+          "type": "select",
+          "label": { "en": "Particle Density", "zh": "粒子密度" },
+          "default": "medium",
+          "options": [
+            { "value": "low", "label": { "en": "Low (24)", "zh": "低 (24)" } },
+            { "value": "medium", "label": { "en": "Medium (44)", "zh": "中 (44)" } },
+            { "value": "high", "label": { "en": "High (72)", "zh": "高 (72)" } }
+          ]
+        }
+      ]
     }
   ],
   "curatedApps": [

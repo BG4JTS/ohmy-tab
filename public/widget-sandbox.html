@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>OhMyTab Isolated Widget Sandbox</title>
+<style>html,body,iframe{margin:0;padding:0;width:100%;height:100%;border:0;overflow:hidden;background:transparent}</style>
+</head>
+<body>
+<iframe
+  id="omt-widget-stage"
+  title="Local Sandboxed Widget"
+  sandbox="allow-scripts allow-forms allow-popups"
+  referrerpolicy="no-referrer"
+></iframe>
+<script>
+(() => {
+  const stage = document.getElementById('omt-widget-stage');
+  const urls = [];
+
+  function cleanup() {
+    while (urls.length > 0) {
+      try { URL.revokeObjectURL(urls.pop()); } catch {}
+    }
+  }
+
+  function buildCspMeta() {
+    return `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob:; style-src 'unsafe-inline' blob: data:; img-src blob: data:; font-src blob: data:; media-src blob: data:; connect-src blob: data:; worker-src blob:;" />`;
+  }
+
+  function buildBridgeScript() {
+    return `<script>(()=>{const applyTheme=(p)=>{if(!p||typeof p!=='object')return;const r=document.documentElement;if(typeof p.paradigm==='string')r.dataset.paradigm=p.paradigm;if(typeof p.mode==='string')r.dataset.mode=p.mode;if(p.tokens&&typeof p.tokens==='object'&&p.themeMode!=='custom'){for(const[k,v]of Object.entries(p.tokens)){if(k.startsWith('--omt-')&&typeof v==='string')r.style.setProperty(k,v);}}};window.addEventListener('message',(e)=>{const m=e.data;if(!m||typeof m!=='object'||typeof m.type!=='string')return;if(m.type==='omt:init'&&m.theme){applyTheme(m.theme);}else if(m.type==='omt:theme'&&m.payload){applyTheme(m.payload);}else if(m.type==='omt:lifecycle'){const r=document.documentElement;if(typeof m.visible==='boolean')r.dataset.omtVisible=String(m.visible);if(typeof m.reducedMotion==='boolean')r.dataset.omtReducedMotion=String(m.reducedMotion);}});})();${'</' + 'script>'}`;
+  }
+
+  function rewriteAssets(text, urlMap) {
+    let out = text;
+    const entries = Array.from(urlMap.entries()).sort((a, b) => b[0].length - a[0].length);
+    for (const [rel, url] of entries) {
+      const esc = rel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      out = out.replace(new RegExp(`(["'(=])(?:\\./)?${esc}(["')\\s>?#])`, 'gi'), `$1${url}$2`);
+    }
+    return out;
+  }
+
+  function normalizePath(p) {
+    return String(p || '').replace(/\\/g, '/').replace(/^\.?\//, '');
+  }
+
+  window.addEventListener('message', (ev) => {
+    const m = ev.data;
+    if (!m || typeof m !== 'object' || typeof m.type !== 'string') return;
+
+    // Relay widget -> host
+    if (ev.source === stage.contentWindow) {
+      if (m.type.startsWith('omt:')) {
+        window.parent?.postMessage(m, '*');
+      }
+      return;
+    }
+
+    // Handle host -> sandbox
+    if (ev.source !== window.parent) return;
+
+    if (m.type === 'omt:sandbox:load' && Array.isArray(m.files)) {
+      cleanup();
+      const urlMap = new Map();
+      const cssFiles = [];
+      let entryHtml = '';
+      const entryKey = normalizePath(m.entryFile || 'index.html').toLowerCase();
+
+      for (const f of m.files) {
+        if (!f || typeof f.path !== 'string' || !(f.buffer instanceof ArrayBuffer)) continue;
+        const cleanPath = normalizePath(f.path);
+        if (!cleanPath || cleanPath.includes('..')) continue;
+        const lp = cleanPath.toLowerCase();
+        if (lp === entryKey) {
+          entryHtml = new TextDecoder().decode(new Uint8Array(f.buffer));
+        } else if (lp.endsWith('.css') || f.mimeType === 'text/css') {
+          cssFiles.push({ path: cleanPath, buffer: f.buffer });
+        } else {
+          const u = URL.createObjectURL(
+            new Blob([f.buffer], { type: f.mimeType || 'application/octet-stream' }),
+          );
+          urls.push(u);
+          urlMap.set(cleanPath, u);
+        }
+      }
+
+      for (const cf of cssFiles) {
+        const cssText = rewriteAssets(new TextDecoder().decode(new Uint8Array(cf.buffer)), urlMap);
+        const u = URL.createObjectURL(new Blob([cssText], { type: 'text/css' }));
+        urls.push(u);
+        urlMap.set(cf.path, u);
+      }
+
+      if (!entryHtml) {
+        window.parent?.postMessage({ type: 'omt:sandbox:error', message: 'Missing entry HTML file' }, '*');
+        return;
+      }
+
+      const rewritten = rewriteAssets(entryHtml, urlMap);
+      const inject = buildCspMeta() + buildBridgeScript();
+      const finalHtml = /<head[^>]*>/i.test(rewritten)
+        ? rewritten.replace(/<head[^>]*>/i, (headTag) => headTag + inject)
+        : inject + rewritten;
+      const entryUrl = URL.createObjectURL(new Blob([finalHtml], { type: 'text/html' }));
+      urls.push(entryUrl);
+      stage.src = entryUrl;
+      return;
+    }
+
+    // Relay host -> widget
+    if (m.type.startsWith('omt:')) {
+      stage.contentWindow?.postMessage(m, '*');
+    }
+  });
+
+  window.addEventListener('pagehide', cleanup);
+  window.addEventListener('unload', cleanup);
+  window.parent?.postMessage({ type: 'omt:sandbox:ready' }, '*');
+})();
+</script>
+</body>
+</html>

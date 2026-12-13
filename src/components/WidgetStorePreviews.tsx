@@ -2,6 +2,7 @@ import {
   ArrowUpRight,
   BookmarksSimple,
   Check,
+  Clock,
   GlobeHemisphereEast,
   ListChecks,
   NotePencil,
@@ -19,6 +20,8 @@ export function WidgetCategoryIcon({
   size?: number;
 }) {
   switch (widgetId) {
+    case 'clock':
+      return <Clock size={size} weight="duotone" aria-hidden="true" />;
     case 'todo':
       return <ListChecks size={size} weight="duotone" aria-hidden="true" />;
     case 'pomodoro':
@@ -80,6 +83,23 @@ export function WidgetMiniaturePreview({ widgetId }: { widgetId: WidgetId }) {
           borderRadius: 'var(--omt-radius-control)',
         }}
       >
+        {widgetId === 'clock' ? (
+          <div className="flex h-full flex-col items-center justify-center gap-1 text-center">
+            <span
+              className="tabular-nums text-2xl font-light tracking-tight"
+              style={{ color: 'var(--omt-on-bg)' }}
+            >
+              09:41
+            </span>
+            <span
+              className="text-[9px] font-medium"
+              style={{ color: 'var(--omt-on-surface-variant)' }}
+            >
+              Mon, Jun 15 · Good morning
+            </span>
+          </div>
+        ) : null}
+
         {widgetId === 'todo' ? (
           <>
             <div className="flex items-center justify-between">

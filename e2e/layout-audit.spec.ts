@@ -716,58 +716,165 @@ test.describe('Gate 8 [v0.3.0 Wallpaper Center, Preview Bar & Declarative Widget
     await expect(previewBar).toBeHidden();
     await page.keyboard.press('Escape');
 
-    // 3. Open Widget Store -> Online tab -> Install Year Progress declarative widget
+    // 3. Open Widget Store -> Online tab -> Install Year Progress sandboxed widget via consent modal
     await page.getByRole('button', { name: 'Add to Desktop' }).click();
     const storeDialog = page.getByRole('dialog').first();
     await expect(storeDialog).toBeVisible();
     await storeDialog.getByRole('button', { name: 'Online' }).click();
     await expect(storeDialog.getByText('Year Progress')).toBeVisible();
     await storeDialog.getByRole('button', { name: 'Add' }).first().click();
+
+    const consentDialog = page.getByRole('dialog', {
+      name: 'Widget Permissions & Sandbox Review',
+    });
+    await expect(consentDialog).toBeVisible();
+    await assertOverlayBoundsAndHitTest(consentDialog, 'v0.4:WidgetConsentModal');
+    await consentDialog
+      .getByRole('button', { name: 'Approve & Add to Desktop' })
+      .click();
+    await expect(consentDialog).toBeHidden();
+
     await page.keyboard.press('Escape');
     await expect(storeDialog).toBeHidden();
 
     await expect(page.getByText('Year Progress')).toBeVisible();
-    await assertNoHorizontalOverflow(page, 'v0.3:with-declarative');
-    await assertSiblingTilesZeroOverlap(page, 'v0.3:with-declarative');
-    await assertWidgetShellsNotCrushed(page, 'v0.3:with-declarative');
+    await assertNoHorizontalOverflow(page, 'v0.4:with-sandbox-widget');
+    await assertSiblingTilesZeroOverlap(page, 'v0.4:with-sandbox-widget');
+    await assertWidgetShellsNotCrushed(page, 'v0.4:with-sandbox-widget');
   });
 
   for (const paradigm of PARADIGMS) {
-    test(`declarative widget passes zero-overlap and zero-crush across 2x1/2x2/4x2/4x3 [${paradigm}]`, async ({
+    test(`v0.4.0 sandboxed widgets (card/minimal/frameless) pass zero-overlap, zero-crush & edit-mode hit-test across 2x1/2x2/4x2/4x3 [${paradigm}]`, async ({
       page,
     }) => {
-      const yearManifest = {
-        id: 'year-progress',
-        runtime: 'declarative',
-        name: { en: 'Year Progress', zh: '年度进度条' },
-        description: { en: 'Local year progress', zh: '年度进度' },
-        category: 'time',
+      const makeV2Manifest = (
+        id: string,
+        en: string,
+        surfaceStyle: 'card' | 'minimal' | 'frameless',
+        themeMode: 'adaptive' | 'custom',
+      ) => ({
+        schemaVersion: 2,
+        id,
+        version: '1.0.0',
+        name: { en, zh: en },
+        description: { en: `${en} sandbox widget`, zh: `${en} 沙箱控件` },
         author: 'OhMyTab Registry',
+        category: 'time',
         defaultSize: '2x2',
         supportedSizes: ['2x1', '2x2', '4x2', '4x3'],
-        template: 'progress-card',
-        source: { kind: 'computed', preset: 'year-progress' },
-        mapping: {
-          primaryValue: '{{yearPercent}}%',
-          subtitle: '{{yearLabel}} · {{daysRemaining}}d left',
-          progress: 'yearProgress',
-          secondaryMetrics: [
-            { label: 'Month', value: '{{monthPercent}}%' },
-            { label: 'Day', value: '{{dayPercent}}%' },
-          ],
+        surfaceStyle,
+        themeMode,
+        source: {
+          kind: 'remote',
+          entryUrl: `https://widgets.ohmytab.dev/${id}/index.html`,
         },
-      };
+        permissions: { storage: false, domains: [] },
+        configSchema: [],
+      });
 
       await openNewTabWithTheme(page, paradigm, 'dark', [
-        { id: 'ow-2x1', kind: 'online-widget', size: '2x1', manifest: yearManifest },
-        { id: 'ow-2x2', kind: 'online-widget', size: '2x2', manifest: yearManifest },
-        { id: 'ow-4x2', kind: 'online-widget', size: '4x2', manifest: yearManifest },
-        { id: 'ow-4x3', kind: 'online-widget', size: '4x3', manifest: yearManifest },
+        {
+          id: 'ow-2x1',
+          kind: 'online-widget',
+          size: '2x1',
+          manifest: makeV2Manifest(
+            'year-progress',
+            'Year Progress',
+            'card',
+            'adaptive',
+          ),
+        },
+        {
+          id: 'ow-2x2',
+          kind: 'online-widget',
+          size: '2x2',
+          manifest: makeV2Manifest(
+            'minimal-pulse',
+            'Minimal Pulse',
+            'minimal',
+            'adaptive',
+          ),
+        },
+        {
+          id: 'ow-4x2',
+          kind: 'online-widget',
+          size: '4x2',
+          manifest: makeV2Manifest(
+            'pixel-pomodoro',
+            'Pixel Pomodoro',
+            'frameless',
+            'custom',
+          ),
+        },
+        {
+          id: 'ow-4x3',
+          kind: 'online-widget',
+          size: '4x3',
+          manifest: makeV2Manifest('year-board', 'Year Board', 'card', 'adaptive'),
+        },
       ]);
 
-      await assertNoHorizontalOverflow(page, `v0.3-decl:${paradigm}`);
-      await assertSiblingTilesZeroOverlap(page, `v0.3-decl:${paradigm}`);
-      await assertWidgetShellsNotCrushed(page, `v0.3-decl:${paradigm}`);
+      await expect(page.locator('iframe')).toHaveCount(4);
+      await assertNoHorizontalOverflow(page, `v0.4-sandbox:${paradigm}`);
+      await assertSiblingTilesZeroOverlap(page, `v0.4-sandbox:${paradigm}`);
+      await assertWidgetShellsNotCrushed(page, `v0.4-sandbox:${paradigm}`);
+
+      // Verify strict iframe sandbox attributes across all 4 tiles
+      const sandboxAttrs = await page.evaluate(() =>
+        Array.from(document.querySelectorAll('iframe')).map((f) => ({
+          sandbox: f.getAttribute('sandbox'),
+          referrerPolicy: f.getAttribute('referrerpolicy'),
+        })),
+      );
+      expect(sandboxAttrs.length).toBe(4);
+      for (const attr of sandboxAttrs) {
+        expect(attr.sandbox).toBe('allow-scripts allow-forms allow-popups');
+        expect(attr.referrerPolicy).toBe('no-referrer');
+      }
+
+      // Enter edit mode and verify edit-mode shield + resize/delete hit-test are never swallowed by iframe
+      await page.getByRole('button', { name: 'Edit Desktop' }).click();
+      await expect(page.locator('[data-sandbox-edit-shield="true"]')).toHaveCount(4);
+
+      const editHitCheck = await page.evaluate(() => {
+        const issues: string[] = [];
+        const tiles = document.querySelectorAll<HTMLElement>('[data-tile-id^="ow-"]');
+        for (const tile of tiles) {
+          const tileId = tile.dataset.tileId ?? 'unknown';
+          const shield = tile.querySelector<HTMLElement>(
+            '[data-sandbox-edit-shield="true"]',
+          );
+          if (!shield) {
+            issues.push(`${tileId}: missing edit shield`);
+            continue;
+          }
+          const rect = shield.getBoundingClientRect();
+          const cx = rect.left + rect.width / 2;
+          const cy = rect.top + rect.height / 2;
+          const hit = document.elementFromPoint(cx, cy);
+          if (!hit || hit.tagName === 'IFRAME') {
+            issues.push(
+              `${tileId}: center hit-test intercepted by ${hit?.tagName ?? 'null'}`,
+            );
+          }
+
+          const buttons = tile.querySelectorAll<HTMLButtonElement>('button');
+          for (const btn of buttons) {
+            const bRect = btn.getBoundingClientRect();
+            const bHit = document.elementFromPoint(
+              bRect.left + bRect.width / 2,
+              bRect.top + bRect.height / 2,
+            );
+            if (!bHit || !btn.contains(bHit)) {
+              issues.push(
+                `${tileId}: button "${btn.getAttribute('aria-label')}" occluded by ${bHit?.tagName ?? 'null'}`,
+              );
+            }
+          }
+        }
+        return issues;
+      });
+      expect(editHitCheck, `v0.4-sandbox edit-mode hit-test (${paradigm})`).toEqual([]);
     });
   }
 
@@ -861,5 +968,41 @@ test.describe('Gate 8 [v0.3.0 Wallpaper Center, Preview Bar & Declarative Widget
         '[data-wallpaper-backdrop="true"][data-wallpaper-source="live"] canvas',
       ),
     ).toBeVisible();
+  });
+
+  test('foreground controls opacity slider, hideable hero clock, and desktop clock widget work cleanly', async ({
+    page,
+  }) => {
+    await openNewTabWithTheme(page, 'material-you-m3', 'dark', [
+      { id: 'w-clock-2x1', kind: 'widget', widgetId: 'clock', size: '2x1' },
+      { id: 'w-clock-2x2', kind: 'widget', widgetId: 'clock', size: '2x2' },
+      { id: 'w-clock-4x2', kind: 'widget', widgetId: 'clock', size: '4x2' },
+    ]);
+
+    await assertNoHorizontalOverflow(page, 'v0.3-clock-widget:default');
+    await assertSiblingTilesZeroOverlap(page, 'v0.3-clock-widget:default');
+    await assertWidgetShellsNotCrushed(page, 'v0.3-clock-widget:default');
+
+    // Open Theme Studio -> Wallpaper tab -> adjust foreground opacity & hide hero clock
+    await page.getByRole('button', { name: 'Theme Studio' }).click();
+    const studioDialog = page.getByRole('dialog', { name: 'Theme Studio' });
+    await studioDialog.getByRole('button', { name: 'Wallpaper' }).click();
+
+    await studioDialog.getByRole('button', { name: 'Glass 35%' }).click();
+    await expect
+      .poll(() =>
+        page.evaluate(() => ({
+          alpha: document.documentElement.style.getPropertyValue('--omt-surface-alpha'),
+          translucent: document.documentElement.dataset.translucentUi,
+        })),
+      )
+      .toEqual({ alpha: '35%', translucent: 'true' });
+
+    // Hide top hero clock for wallpapers that bring their own time
+    await studioDialog.getByRole('switch', { name: 'Show top hero clock' }).click();
+    await page.keyboard.press('Escape');
+    await expect(
+      page.locator('main > div > section[aria-label="Current time and date"]'),
+    ).toHaveCount(0);
   });
 });

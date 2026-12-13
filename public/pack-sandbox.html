@@ -1,157 +1,95 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>OhMyTab Isolated Pack Sandbox</title>
-    <style>
-      html,
-      body,
-      iframe {
-        margin: 0;
-        padding: 0;
-        width: 100%;
-        height: 100%;
-        border: 0;
-        overflow: hidden;
-        background: transparent;
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>OhMyTab Isolated Pack Sandbox</title>
+<style>html,body,iframe{margin:0;padding:0;width:100%;height:100%;border:0;overflow:hidden;background:transparent}</style>
+</head>
+<body>
+<iframe id="omt-pack-stage" title="Local Dynamic Wallpaper"></iframe>
+<script>
+(() => {
+  const stage = document.getElementById('omt-pack-stage');
+  const urls = [];
+  let latestProps = {};
+
+  function cleanup() {
+    while (urls.length > 0) {
+      try { URL.revokeObjectURL(urls.pop()); } catch {}
+    }
+  }
+
+  function wrapProps(flat) {
+    const out = {};
+    for (const [k, v] of Object.entries(flat || {})) out[k] = { value: v };
+    return out;
+  }
+
+  function buildBridge(initialProps) {
+    const encoded = JSON.stringify(wrapProps(initialProps));
+    return `<script>(()=>{let aL=[],paused=false,props=${encoded},lRef;const oR=window.requestAnimationFrame.bind(window),qR=[];window.requestAnimationFrame=(c)=>{if(paused){qR.push(c);return 0;}return oR(c);};window.wallpaperRegisterAudioListener=(f)=>{if(typeof f==='function'&&!aL.includes(f))aL.push(f);};const ap=(l,p)=>{if(l&&typeof l.applyUserProperties==='function'){try{l.applyUserProperties(p||{});}catch{}}};try{Object.defineProperty(window,'wallpaperPropertyListener',{configurable:true,get(){return lRef;},set(v){lRef=v;if(v&&typeof v.applyUserProperties==='function')Promise.resolve().then(()=>ap(v,props));}});}catch{}const dp=(m)=>{const x=+m.x||0,y=+m.y||0,b=+m.buttons||0,k=m.kind==='down'?'down':m.kind==='up'?'up':'move',t=document.elementFromPoint(x,y)||document.body||document.documentElement;if(!t)return;const init={bubbles:true,cancelable:true,view:window,clientX:x,clientY:y,screenX:x,screenY:y,buttons:b,button:0};try{t.dispatchEvent(new MouseEvent('mouse'+k,init));if(typeof PointerEvent==='function')t.dispatchEvent(new PointerEvent('pointer'+k,{...init,pointerId:1,pointerType:'mouse',isPrimary:true}));}catch{}};window.addEventListener('message',(e)=>{const m=e.data;if(!m||typeof m!=='object')return;if(m.type==='omt:pack:properties'){props=m.properties||{};ap(window.wallpaperPropertyListener,props);}else if(m.type==='omt:pack:general'){const l=window.wallpaperPropertyListener;if(l&&typeof l.applyGeneralProperties==='function'){try{l.applyGeneralProperties(m.properties||{});}catch{}}}else if(m.type==='omt:pack:pointer'){dp(m);}else if(m.type==='omt:pack:audio'&&Array.isArray(m.spectrum)){for(const f of aL){try{f(m.spectrum);}catch{}}}else if(m.type==='omt:pack:pause'){paused=Boolean(m.paused);document.documentElement.style.animationPlayState=paused?'paused':'running';if(!paused){while(qR.length)oR(qR.shift());}}});window.addEventListener('DOMContentLoaded',()=>ap(window.wallpaperPropertyListener,props));window.addEventListener('load',()=>ap(window.wallpaperPropertyListener,props));})();${'</' + 'script>'}`;
+  }
+
+  function rewriteAssets(text, urlMap) {
+    let out = text;
+    const entries = Array.from(urlMap.entries()).sort((a, b) => b[0].length - a[0].length);
+    for (const [rel, url] of entries) {
+      const esc = rel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      out = out.replace(new RegExp(`(["'(=])(?:\\./)?${esc}(["')\\s>?#])`, 'gi'), `$1${url}$2`);
+    }
+    return out;
+  }
+
+  window.addEventListener('message', (ev) => {
+    const m = ev.data;
+    if (!m || typeof m !== 'object') return;
+    if (m.type === 'omt:pack:load' && Array.isArray(m.files)) {
+      cleanup();
+      latestProps = m.properties || {};
+      const urlMap = new Map();
+      const cssFiles = [];
+      let entryHtml = '';
+      const entryKey = String(m.entryFile || 'index.html').toLowerCase();
+      for (const f of m.files) {
+        if (!f || typeof f.path !== 'string' || !(f.buffer instanceof ArrayBuffer)) continue;
+        const lp = f.path.toLowerCase();
+        if (lp === entryKey) entryHtml = new TextDecoder().decode(new Uint8Array(f.buffer));
+        else if (lp.endsWith('.css') || f.mimeType === 'text/css') cssFiles.push(f);
+        else {
+          const u = URL.createObjectURL(new Blob([f.buffer], { type: f.mimeType || 'application/octet-stream' }));
+          urls.push(u);
+          urlMap.set(f.path, u);
+        }
       }
-    </style>
-  </head>
-  <body>
-    <iframe id="omt-pack-stage" title="Local Dynamic Wallpaper"></iframe>
-    <script>
-      (() => {
-        const stage = document.getElementById('omt-pack-stage');
-        const createdUrls = [];
-        let latestProps = {};
+      for (const cf of cssFiles) {
+        const u = URL.createObjectURL(new Blob([rewriteAssets(new TextDecoder().decode(new Uint8Array(cf.buffer)), urlMap)], { type: 'text/css' }));
+        urls.push(u);
+        urlMap.set(cf.path, u);
+      }
+      if (!entryHtml) return;
+      const rw = rewriteAssets(entryHtml, urlMap);
+      const bridge = buildBridge(latestProps);
+      const html = /<head[^>]*>/i.test(rw) ? rw.replace(/<head[^>]*>/i, (h) => h + bridge) : bridge + rw;
+      const u = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+      urls.push(u);
+      stage.src = u;
+    } else if (m.type === 'omt:pack:properties') {
+      latestProps = m.properties || {};
+      stage.contentWindow?.postMessage({ type: 'omt:pack:properties', properties: wrapProps(latestProps) }, '*');
+    } else if (m.type === 'omt:pack:pause') {
+      stage.contentWindow?.postMessage({ type: 'omt:pack:pause', paused: Boolean(m.paused) }, '*');
+    } else if (m.type === 'omt:pack:audio') {
+      stage.contentWindow?.postMessage({ type: 'omt:pack:audio', spectrum: m.spectrum || [] }, '*');
+    } else if (m.type === 'omt:pack:pointer') {
+      stage.contentWindow?.postMessage({ type: 'omt:pack:pointer', kind: m.kind, x: m.x, y: m.y, buttons: m.buttons }, '*');
+    } else if (m.type === 'omt:pack:general') {
+      stage.contentWindow?.postMessage({ type: 'omt:pack:general', properties: m.properties || {} }, '*');
+    }
+  });
 
-        function cleanupUrls() {
-          while (createdUrls.length > 0) {
-            const u = createdUrls.pop();
-            try {
-              URL.revokeObjectURL(u);
-            } catch {}
-          }
-        }
-
-        function toWallpaperProps(flat) {
-          const wrapped = {};
-          for (const [k, v] of Object.entries(flat || {})) {
-            wrapped[k] = { value: v };
-          }
-          return wrapped;
-        }
-
-        function buildBridgeScript(initialProps) {
-          const encoded = JSON.stringify(toWallpaperProps(initialProps));
-          return `<script>
-            (() => {
-              let audioListeners = [];
-              let paused = false;
-              const origRaf = window.requestAnimationFrame.bind(window);
-              const queuedRaf = [];
-              window.requestAnimationFrame = (cb) => {
-                if (paused) {
-                  queuedRaf.push(cb);
-                  return 0;
-                }
-                return origRaf(cb);
-              };
-              window.wallpaperRegisterAudioListener = (fn) => {
-                if (typeof fn === 'function') audioListeners.push(fn);
-              };
-              window.addEventListener('message', (ev) => {
-                const msg = ev.data;
-                if (!msg || typeof msg !== 'object') return;
-                if (msg.type === 'omt:pack:properties' && window.wallpaperPropertyListener && typeof window.wallpaperPropertyListener.applyUserProperties === 'function') {
-                  window.wallpaperPropertyListener.applyUserProperties(msg.properties || {});
-                } else if (msg.type === 'omt:pack:audio' && Array.isArray(msg.spectrum)) {
-                  for (const fn of audioListeners) {
-                    try { fn(msg.spectrum); } catch {}
-                  }
-                } else if (msg.type === 'omt:pack:pause') {
-                  paused = Boolean(msg.paused);
-                  document.documentElement.style.animationPlayState = paused ? 'paused' : 'running';
-                  if (!paused) {
-                    while (queuedRaf.length > 0) {
-                      origRaf(queuedRaf.shift());
-                    }
-                  }
-                }
-              });
-              window.addEventListener('DOMContentLoaded', () => {
-                if (window.wallpaperPropertyListener && typeof window.wallpaperPropertyListener.applyUserProperties === 'function') {
-                  window.wallpaperPropertyListener.applyUserProperties(${encoded});
-                }
-              });
-            })();
-          ${'</' + 'script>'}`;
-        }
-
-        function rewriteAssets(html, urlMap) {
-          let out = html;
-          for (const [relPath, blobUrl] of urlMap.entries()) {
-            const escaped = relPath.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-            const re = new RegExp(`(["'(=])(?:\\./)?${escaped}(["')\\s>])`, 'gi');
-            out = out.replace(re, `$1${blobUrl}$2`);
-          }
-          return out;
-        }
-
-        window.addEventListener('message', (event) => {
-          const msg = event.data;
-          if (!msg || typeof msg !== 'object') return;
-
-          if (msg.type === 'omt:pack:load' && Array.isArray(msg.files)) {
-            cleanupUrls();
-            latestProps = msg.properties || {};
-            const urlMap = new Map();
-            let entryHtml = '';
-
-            for (const f of msg.files) {
-              if (!f || typeof f.path !== 'string' || !(f.buffer instanceof ArrayBuffer)) continue;
-              const blob = new Blob([f.buffer], { type: f.mimeType || 'application/octet-stream' });
-              if (f.path.toLowerCase() === String(msg.entryFile || 'index.html').toLowerCase()) {
-                entryHtml = new TextDecoder().decode(new Uint8Array(f.buffer));
-              } else {
-                const url = URL.createObjectURL(blob);
-                createdUrls.push(url);
-                urlMap.set(f.path, url);
-              }
-            }
-
-            if (!entryHtml) return;
-            const rewritten = rewriteAssets(entryHtml, urlMap);
-            const bridge = buildBridgeScript(latestProps);
-            const injected = /<head[^>]*>/i.test(rewritten)
-              ? rewritten.replace(/<head[^>]*>/i, (m) => m + bridge)
-              : bridge + rewritten;
-            const entryBlob = new Blob([injected], { type: 'text/html' });
-            const entryUrl = URL.createObjectURL(entryBlob);
-            createdUrls.push(entryUrl);
-            stage.src = entryUrl;
-          } else if (msg.type === 'omt:pack:properties') {
-            latestProps = msg.properties || {};
-            stage.contentWindow?.postMessage(
-              { type: 'omt:pack:properties', properties: toWallpaperProps(latestProps) },
-              '*',
-            );
-          } else if (msg.type === 'omt:pack:pause') {
-            stage.contentWindow?.postMessage(
-              { type: 'omt:pack:pause', paused: Boolean(msg.paused) },
-              '*',
-            );
-          } else if (msg.type === 'omt:pack:audio') {
-            stage.contentWindow?.postMessage(
-              { type: 'omt:pack:audio', spectrum: msg.spectrum || [] },
-              '*',
-            );
-          }
-        });
-
-        window.parent?.postMessage({ type: 'omt:pack:ready' }, '*');
-      })();
-    </script>
-  </body>
+  window.parent?.postMessage({ type: 'omt:pack:ready' }, '*');
+})();
+</script>
+</body>
 </html>

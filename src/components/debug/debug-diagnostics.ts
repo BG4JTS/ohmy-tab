@@ -71,7 +71,7 @@ export function getExtensionVersion(): string {
   } catch {
     // Fallback to static package version in non-extension contexts
   }
-  return '0.3.0';
+  return '0.4.0';
 }
 
 export function inspectLocalStorageEntries(): LocalStorageEntryInfo[] {
@@ -173,9 +173,11 @@ export function buildSanitizedDiagnosticsReport(
   const items = state.layout.desktopItems;
   const appCount = items.filter((item) => item.kind === 'app').length;
   const widgetCount = items.filter((item) => item.kind === 'widget').length;
-  const onlineWidgetCount = items.filter(
-    (item) => item.kind === 'online-widget',
+  const sandboxItems = items.filter((item) => item.kind === 'online-widget');
+  const remoteSandboxCount = sandboxItems.filter(
+    (item) => item.manifest.source.kind === 'remote',
   ).length;
+  const localPackCount = sandboxItems.length - remoteSandboxCount;
 
   const root = typeof document !== 'undefined' ? document.documentElement : null;
 
@@ -224,7 +226,9 @@ export function buildSanitizedDiagnosticsReport(
       breakdown: {
         apps: appCount,
         widgets: widgetCount,
-        onlineWidgets: onlineWidgetCount,
+        sandboxWidgets: sandboxItems.length,
+        remoteSandboxWidgets: remoteSandboxCount,
+        localPackWidgets: localPackCount,
       },
     },
     storage: storageReport
