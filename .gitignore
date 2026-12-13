@@ -10,6 +10,9 @@ coverage/
 test-results/
 playwright-report/
 
+# Internal planning & PRD docs
+docs/
+
 # Logs & OS files
 *.log
 npm-debug.log*

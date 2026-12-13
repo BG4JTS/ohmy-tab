@@ -53,12 +53,8 @@ After running `pnpm build`, open `chrome://extensions` or `edge://extensions`, e
 
 ---
 
-## Documentation & AI Prompt Governance
+## AI Prompt Governance
 
-- [Product Requirements (PRD)](./docs/PRD.md)
-- [System Architecture & Performance Guardrails](./docs/ARCHITECTURE.md)
-- [v0.2.3 Milestone Plan (UI Cohesion & Gates 6–9)](./docs/PLAN-v0.2.3.md)
-- [v0.3.0 Milestone Plan (Optimization, Wallpaper Engine 2.0 & Online Marketplace)](./docs/PLAN-v0.3.0.md)
 - [AI Agent Rules (`AGENTS.md`)](./AGENTS.md)
 - [Prompt Engineering Repository (`prompts/`)](./prompts/README.md)
 
