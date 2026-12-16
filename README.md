@@ -1,65 +1,166 @@
+<div align="center">
+
+<img src="./public/icon/128.png" alt="OhMyTab Logo" width="92" height="92" />
+
 # OhMyTab
 
-> **Ultra-lightweight, open-source New Tab extension for Google Chrome & Microsoft Edge** — crafted for instant cold start (`< 16ms` Zero-FOUC), refined aesthetics, Dotfiles hackability, and a **Multi-Paradigm Theme Engine** featuring an authentic **Google Material Design 3 (Material You)** custom theme alongside our calm default **Zen Bento** aesthetic.
+### Ready from tab one. Built to be yours.
 
-Licensed under **GNU GPL v3.0**. Zero telemetry. Zero ads. Zero affiliate links.
+**生来顺手，生而由你。**
+
+Open-source, privacy-first New Tab for Chrome & Edge — ultra-lightweight, endlessly customizable.<br />
+开源、零追踪、极致轻量的 Chrome & Edge 新标签页。
+
+<p>
+  <a href="./README.md"><strong>English</strong></a>
+  &nbsp;·&nbsp;
+  <a href="./README.zh-CN.md">简体中文</a>
+</p>
+
+<p>
+  <a href="./package.json"><img src="https://img.shields.io/badge/v0.3.0-111113?style=for-the-badge" alt="Version 0.3.0" /></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/GPL--3.0-111113?style=for-the-badge" alt="License GPL-3.0" /></a>
+  <img src="https://img.shields.io/badge/Chrome_%26_Edge-MV3-111113?style=for-the-badge" alt="Chrome and Edge MV3" />
+  <img src="https://img.shields.io/badge/Cold_Start-%3C16ms_Zero--FOUC-2563eb?style=for-the-badge" alt="Cold Start under 16ms" />
+  <img src="https://img.shields.io/badge/Telemetry-Zero-059669?style=for-the-badge" alt="Zero Telemetry" />
+</p>
+
+[Why OhMyTab](#why-ohmytab) · [Themes](#three-design-paradigms-not-just-accent-swaps) · [Wallpapers](#wallpaper-engine-built-for-motion--stillness) · [Workspace](#bento-workspace--open-sandbox) · [Guarantees](#hard-engineering-guarantees) · [Quick Start](#quick-start)
+
+</div>
 
 ---
 
-## Highlights (v0.2)
+## Why OhMyTab?
 
-- **Zero-FOUC Instant Cold Start**: L1 synchronous theme snapshot injection renders accurate surface colors & typography on frame 1 before React hydrates.
-- **Multi-Paradigm Full Theme Engine**:
-  - **Zen Bento (Default)**: Restrained mineral neutrals, crisp 1px edge highlights, balanced geometry, and tabular numerals.
-  - **Material You / Google M3 (Opt-in Flagship Theme)**: Powered by Google's official `@material/material-color-utilities` (HCT color space) — dynamically derives full tonal surface containers (`Lowest` → `Highest`), `28px` expressive organic shapes, full-pill OmniBar, M3 state layers, and `Emphasized Decelerate` motion curves from any seed color **or uploaded local wallpaper** (`QuantizerCelebi`).
-  - **Terminal Mono**: High-contrast monospace developer grid with crisp 4px corners and snappy feedback.
-- **L3 Local Wallpaper Engine**: Store custom 4K wallpapers offline in IndexedDB with blur/dimming controls and built-in CSS art presets.
-- **OmniBar 2.0 Command Palette**: Custom search engines, instant local QuickLinks search, `>` command palette, and CSP-safe `=` inline calculator.
-- **Customizable Bento Grid & Lazy Widgets**: Toggle, reorder, and resize widgets — QuickLinks 2.0 (groups, drag-reorder, optional favicons & bookmark import), Scratchpad 2.0 (multi-note & interactive Markdown checklists), Daily Focus Todo, Pomodoro Timer, World Clock & Countdowns, Opt-in Open-Meteo Weather, and Optional Bookmarks Explorer — plus **Zen Focus Mode** (`Alt+Z`).
-- **Bilingual i18n & Hackable Dotfiles v2**: Full English & Simplified Chinese (`简体中文`) support, JSON & `omt2:` Base64URL share codes, workspace presets gallery, Custom CSS, and keyboard shortcuts (`?`).
-- **Privacy by Design**: Requests only `storage` & `unlimitedStorage` by default. `bookmarks`, `topSites`, and `favicon` stay strictly in `optional_permissions`.
+You open a new tab **50+ times a day**. Yet almost every New Tab extension forces an ugly choice:
+
+- **Bloated commercial portals** — sluggish startup, intrusive ads, cloud lock-in, and opaque trackers.
+- **Sterile minimalism** — fast, yes, but rigid, soulless, and boring by day three.
+
+**OhMyTab refuses that trade-off.**
+
+> **1. Effortless out of the box.** Instant `< 16ms` first paint, restrained defaults, and keyboard-first flow from tab one.<br />
+> **2. Endlessly customizable.** Full design-system paradigms, Wallpaper Engine-style dynamic packs, adaptive Bento tiles, Dotfiles JSON, and Custom CSS.<br />
+> **3. Built to make you _want_ to customize.** Every theme, surface, and interaction is crafted so tweaking your tab feels like tuning an instrument — never fighting a settings maze.
 
 ---
 
-## Tech Stack
+## Three Design Paradigms, Not Just Accent Swaps
 
-- **Extension Framework**: [WXT](https://wxt.dev/) (Chromium Manifest V3 — Chrome & MS Edge)
-- **UI & State**: React 19 + TypeScript (Strict) + Zustand (atomic selectors & lazy panels)
-- **Styling & Color Science**: Tailwind CSS v4 + CSS Custom Properties + `@material/material-color-utilities`
-- **Validation & Icons**: Valibot (~1KB schema safety) + `@phosphor-icons/react`
-- **Quality Gates**: Biome + TypeScript + Vitest + React Testing Library + Automated Bundle/Permission Gate + Lefthook + GitHub Actions
+Most extensions call a hex color picker a "theme." OhMyTab ships **complete, self-consistent design paradigms** driven by semantic `--omt-*` tokens and verified across **36 (`paradigm × mode × seed`) WCAG AA contrast combinations**.
+
+| Paradigm                           | Palette DNA                                                                                                                                       | Philosophy & Craft                                                                                                                                                                                                                                                                                                                                    |
+| :--------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------ | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Zen Bento** _(Default)_          | ![#f4f4f0](https://img.shields.io/badge/Mineral-f4f4f0?style=flat-square) ![#18181b](https://img.shields.io/badge/Ink-18181b?style=flat-square)   | **Calm architectural restraint.** Crisp `1px` edge highlights, `16px` balanced radii, `tabular-nums`, and serene contrast across Light & Dark modes.                                                                                                                                                                                                  |
+| **Material You (M3)** _(Flagship)_ | ![#6750a4](https://img.shields.io/badge/HCT-6750a4?style=flat-square) ![#eaddff](https://img.shields.io/badge/Tonal-eaddff?style=flat-square)     | **Authentic Google Material Design 3.** Powered by `@material/material-color-utilities` (HCT color space) — full tonal surface hierarchy (`Lowest` → `Highest`), `28px` organic containers, full-pill OmniBar, `8% / 12%` M3 state layers, `Emphasized Decelerate` motion, and live seed extraction directly from your wallpaper (`QuantizerCelebi`). |
+| **Terminal Mono**                  | ![#09090b](https://img.shields.io/badge/Void-09090b?style=flat-square) ![#22c55e](https://img.shields.io/badge/Phosphor-22c55e?style=flat-square) | **Razor-sharp developer grid.** Tight `4px` corners, monospace rhythm, high-contrast signals, zero visual fluff.                                                                                                                                                                                                                                      |
+
+---
+
+## Wallpaper Engine: Built for Motion & Stillness
+
+Seven distinct backdrop engines backed by local L3 IndexedDB / OPFS storage — because your new tab should feel alive without burning your CPU.
+
+- **Local Dynamic Packs _(Wallpaper Engine-compatible)_** — Import local HTML/WebGL/video wallpaper packs into a strict null-origin MV3 sandbox (`pack-sandbox.html`), complete with live `project.json` property sliders/toggles and BGM FFT audio reactivity.
+- **Generative Live Canvas** — DPR-aware procedural shaders & canvases: `aurora`, `starfield`, `rain`, `waves`, `constellation`, `mesh-flow`, `matrix`.
+- **Curated & Online Galleries** — Daily Bing, Unsplash, Wallhaven, NASA / Wikimedia, Pexels, custom HTTPS URLs, and automatic rotation (`off` / `tab` / `hourly` / `daily`).
+- **Offline 4K Media** — Store your own high-res images and looping videos locally with blur, dimming, and instant M3 color extraction.
+
+---
+
+## Bento Workspace & Open Sandbox
+
+- **Fluid Bento Grid** — Pointer + FLIP drag-and-drop, multi-size responsive tiles (`2x1`, `2x2`, `4x2`, `4x3`) powered by dual-axis `@container omt-widget` queries, and instant **Zen Focus Mode** (`Alt+Z`).
+- **OmniBar 2.0** — Switch search engines on the fly, search local QuickLinks instantly, trigger `>` commands, or evaluate math inline with a CSP-safe `=` calculator.
+- **8 Lazy-Loaded Built-in Widgets** — Clock & World Clock, QuickLinks 2.0 (groups, drag-reorder, optional favicons & bookmark import), Scratchpad 2.0 (multi-note & interactive Markdown checklists), Daily Focus Todo, Pomodoro Timer, Countdowns, Opt-in Open-Meteo Weather, and Optional Bookmarks Explorer.
+- **Null-Origin Widget Sandbox & SDK** — Third-party widgets run in an isolated MV3 sandbox (`widget-sandbox.html`) over a Valibot-validated `omt:*` RPC bridge, with strict per-widget storage/domain permissions and [`@ohmytab/widget-sdk`](./docs/WIDGET-SDK.md).
+- **Hackable Dotfiles** — Single-source-of-truth JSON export/import, compact `omt2:` Base64URL share codes, workspace presets, Custom CSS, and full **English / 简体中文** i18n.
+
+---
+
+## Architecture at a Glance
+
+```mermaid
+flowchart LR
+    Boot["public/boot.js<br/>Sync L1 &lt; 16ms"] --> App["NewTabApp<br/>React 19 + Tailwind v4"]
+    App --> Store["Zustand Store + Valibot<br/>L2 Dotfiles"]
+    App --> Theme["Theme Engine<br/>Zen · M3 HCT · Mono"]
+    App --> Wall["Wallpaper Engine<br/>7 Sources + L3 IDB/OPFS"]
+    Wall -.-> Pack["pack-sandbox.html<br/>Null-Origin MV3"]
+    App --> Grid["Bento Grid + OmniBar 2.0"]
+    Grid --> Builtin["8 Lazy Built-in Widgets"]
+    Grid -.-> Sandbox["widget-sandbox.html<br/>omt:* RPC + SDK"]
+```
+
+---
+
+## Hard Engineering Guarantees
+
+We don't put "fast and private" in marketing copy and hope for the best. Every commit is gated by `pnpm gate`:
+
+| Principle                  | Enforced Invariant                                                                                                                                 |
+| :------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Zero-FOUC Cold Start**   | Synchronous `public/boot.js` (`<= 1.5 KB` raw) paints accurate tokens on frame 1 (`< 16ms`) before React mounts                                    |
+| **Ruthless Bundle Budget** | Entry JS `<= 32 KB` gzip · Total code `<= 300 KB` gzip · Total bundle `<= 315 KB` gzip (with build-time Phosphor icon weight pruning)              |
+| **Strict Lazy Isolation**  | M3 color engine, wallpaper gallery, debug inspector & sandbox hosts are **forbidden** from cold-start preloads                                     |
+| **Minimal Permissions**    | Default manifest contains **only** `storage` & `unlimitedStorage`; `bookmarks`, `topSites`, `favicon` stay strictly opt-in                         |
+| **Zero-Slop Visual QA**    | 36-combo WCAG AA contrast matrix + static design hygiene audit (`<= 400` lines/component, zero hardcoded hex) + Playwright zero-overlap & Axe A11y |
+
+<details>
+<summary><strong>What OhMyTab Refuses to Ship</strong></summary>
+
+- **No telemetry, analytics, or crash beacons** — your browsing habits stay on your machine.
+- **No intrusive ads or hidden link hijacking** — if optional search referral support is introduced to sustain open-source development, it will always remain transparent and 100% toggleable off.
+- **No forced accounts or cloud lock-in** — your config is plain, portable Dotfiles JSON.
+- **No runtime CSS-in-JS bloat** — pure Tailwind CSS v4 utilities bound to `--omt-*` custom properties.
+
+</details>
 
 ---
 
 ## Quick Start
 
+> Requires **Node.js `>= 20.0.0`** and **`pnpm`**.
+
 ```bash
 # 1. Install dependencies
 pnpm install
 
-# 2. Start development mode (Chrome)
-pnpm dev
+# 2. Launch dev server (Chrome / Edge)
+pnpm dev        # Chrome
+pnpm dev:edge   # Microsoft Edge
 
-# Or start development mode targeting Microsoft Edge
-pnpm dev:edge
+# 3. Build production MV3 extension
+pnpm build
 
-# 3. Run full 5-stage quality gate (Biome + Typecheck + Tests + MV3 Build + Budget Audit)
+# 4. Run the full quality gate (lint, typecheck, hygiene, wiki, registry, tests, build, budget)
 pnpm gate
 ```
 
-### Load Unpacked in Chrome / MS Edge
+### Load Unpacked in Chrome or Microsoft Edge
 
-After running `pnpm build`, open `chrome://extensions` or `edge://extensions`, enable **Developer mode**, click **Load unpacked**, and select `.output/chrome-mv3`.
-
----
-
-## AI Prompt Governance
-
-- [AI Agent Rules (`AGENTS.md`)](./AGENTS.md)
-- [Prompt Engineering Repository (`prompts/`)](./prompts/README.md)
+1. Run `pnpm build` (or `pnpm build:edge`).
+2. Open `chrome://extensions` or `edge://extensions`.
+3. Enable **Developer mode**, click **Load unpacked**, and select `.output/chrome-mv3`.
 
 ---
 
-## License
+## Tech Stack & Docs
 
-Released under the [GNU General Public License v3.0](./LICENSE).
+**Stack**: [WXT](https://wxt.dev/) (MV3) · React 19 · TypeScript (Strict) · Zustand · Tailwind CSS v4 · `@material/material-color-utilities` · Valibot · `@phosphor-icons/react` · Biome · Vitest · Playwright
+
+- **[LLM Repo Wiki](./docs/wiki/INDEX.md)** — Subsystem architecture, runtime contracts, and auto-generated code maps
+- **[Widget SDK Guide](./docs/WIDGET-SDK.md)** — Build and package sandboxed widgets
+- **[Engineering Constitution](./AGENTS.md)** — Performance guardrails, design rules, and quality gates
+- **[Prompt Specifications](./prompts/README.md)** — Versioned architecture and workflow blueprints
+
+---
+
+<div align="center">
+
+Released under the **[GNU General Public License v3.0](./LICENSE)**.
+
+**OhMyTab** — _Ready from tab one. Built to be yours._
+
+</div>
