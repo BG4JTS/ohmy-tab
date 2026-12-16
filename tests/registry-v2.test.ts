@@ -29,11 +29,30 @@ describe('Registry v2 Schema, Validation CI & Market UI (V040-P4-01 / P4-03)', (
     const parsed = v.safeParse(OnlineRegistryCatalogSchema, OFFLINE_FALLBACK_CATALOG);
     expect(parsed.success).toBe(true);
     expect(OFFLINE_FALLBACK_CATALOG.schemaVersion).toBe(2);
-    expect(OFFLINE_FALLBACK_CATALOG.widgets.length).toBeGreaterThanOrEqual(5);
+    expect(OFFLINE_FALLBACK_CATALOG.widgets.length).toBeGreaterThanOrEqual(11);
 
     const modes = new Set(OFFLINE_FALLBACK_CATALOG.widgets.map((w) => w.themeMode));
     expect(modes.has('adaptive')).toBe(true);
     expect(modes.has('custom')).toBe(true);
+
+    const categories = new Set(OFFLINE_FALLBACK_CATALOG.widgets.map((w) => w.category));
+    expect(categories).toEqual(
+      new Set(['time', 'developer', 'reading', 'productivity', 'creative', 'finance']),
+    );
+  });
+
+  it('ensures every registry widget HTML declares dark-light color-scheme to prevent white iframe flash in dark mode', () => {
+    const catalog = JSON.parse(
+      readFileSync(join(process.cwd(), 'registry', 'catalog.json'), 'utf8'),
+    ) as { widgets: Array<{ id: string }> };
+
+    for (const widget of catalog.widgets) {
+      const html = readFileSync(
+        join(process.cwd(), 'registry', 'widgets', widget.id, 'index.html'),
+        'utf8',
+      );
+      expect(html).toContain('name="color-scheme"');
+    }
   });
 
   it('validates registry/catalog.json on disk with both Valibot and validate-registry.mjs', () => {
@@ -138,10 +157,27 @@ describe('Registry v2 Schema, Validation CI & Market UI (V040-P4-01 / P4-03)', (
     });
     expect(screen.getByText('Pixel Pomodoro')).toBeInTheDocument();
 
+    // Category filter isolates finance widget
+    fireEvent.click(screen.getByRole('button', { name: 'Finance' }));
+    expect(screen.getByText('FX & Crypto Ticker')).toBeInTheDocument();
+    expect(screen.queryByText('GitHub Repo Pulse')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'All' }));
+
     // Filter to Custom Style only
     fireEvent.click(screen.getByRole('button', { name: 'Custom Style' }));
     expect(screen.queryByText('GitHub Repo Pulse')).not.toBeInTheDocument();
     expect(screen.getByText('Pixel Pomodoro')).toBeInTheDocument();
+
+    // Selecting a custom tile size before clicking Add passes that size through consent
+    const card = screen.getByText('Pixel Pomodoro').closest('article');
+    expect(card).not.toBeNull();
+    if (card) {
+      const btn4x2 = Array.from(card.querySelectorAll('button')).find((b) =>
+        b.textContent?.includes('4x2'),
+      );
+      expect(btn4x2).toBeDefined();
+      if (btn4x2) fireEvent.click(btn4x2);
+    }
 
     // Clicking Add on a remote widget opens the portal consent modal first
     const addButtons = screen.getAllByRole('button', { name: 'Add' });
@@ -154,9 +190,10 @@ describe('Registry v2 Schema, Validation CI & Market UI (V040-P4-01 / P4-03)', (
     expect(dialog).toBeInTheDocument();
     expect(screen.getByText('Widget Permissions & Sandbox Review')).toBeInTheDocument();
 
-    // Approving installs the widget
+    // Approving installs the widget with chosen size
     fireEvent.click(screen.getByRole('button', { name: 'Approve & Add to Desktop' }));
     expect(onInstallOnline).toHaveBeenCalledTimes(1);
     expect(onInstallOnline.mock.calls[0]?.[0]?.id).toBe('pixel-pomodoro');
+    expect(onInstallOnline.mock.calls[0]?.[1]).toBe('4x2');
   });
 });

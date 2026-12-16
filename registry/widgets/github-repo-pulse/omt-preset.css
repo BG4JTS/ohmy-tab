@@ -1,5 +1,6 @@
-/* OhMyTab Widget SDK Preset CSS (~1 KB) — Optional baseline for adaptive widgets */
+/* OhMyTab Widget SDK Preset CSS (~1.4 KB) — Optional baseline for adaptive widgets */
 :root {
+  color-scheme: light dark;
   --omt-bg: #f6f7f9;
   --omt-surface: #ffffff;
   --omt-surface-container: #f1f3f5;
@@ -9,30 +10,76 @@
   --omt-primary-container: #dbeafe;
   --omt-on-primary-container: #1e3a8a;
   --omt-secondary-container: #e2e8f0;
+  --omt-on-secondary-container: #1e293b;
+  --omt-tertiary-container: #e0f2fe;
+  --omt-on-tertiary-container: #0c4a6e;
   --omt-text: #0f172a;
   --omt-text-muted: #64748b;
   --omt-border: rgba(15, 23, 42, 0.12);
+  --omt-outline: #94a3b8;
   --omt-danger: #dc2626;
+  --omt-on-danger: #ffffff;
+  --omt-state-hover: rgba(15, 23, 42, 0.05);
+  --omt-state-press: rgba(15, 23, 42, 0.09);
   --omt-radius-card: 16px;
+  --omt-radius-control: 10px;
   --omt-radius-pill: 9999px;
   --omt-font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --omt-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
+:root[data-mode="light"] {
+  color-scheme: light;
+}
+
 :root[data-mode="dark"] {
-  --omt-bg: #0f172a;
-  --omt-surface: #1e293b;
-  --omt-surface-container: #172033;
-  --omt-surface-container-high: #263349;
+  color-scheme: dark;
+  --omt-bg: #0f1214;
+  --omt-surface: #1c2227;
+  --omt-surface-container: #1c2227;
+  --omt-surface-container-high: #262f36;
   --omt-primary: #60a5fa;
   --omt-on-primary: #0f172a;
-  --omt-primary-container: #1e3a8a;
+  --omt-primary-container: rgba(96, 165, 250, 0.2);
   --omt-on-primary-container: #dbeafe;
-  --omt-secondary-container: #334155;
-  --omt-text: #f8fafc;
-  --omt-text-muted: #94a3b8;
-  --omt-border: rgba(248, 250, 252, 0.14);
-  --omt-danger: #f87171;
+  --omt-secondary-container: rgba(255, 255, 255, 0.08);
+  --omt-on-secondary-container: #d8e1e8;
+  --omt-tertiary-container: rgba(56, 189, 248, 0.18);
+  --omt-on-tertiary-container: #bae6fd;
+  --omt-text: #eef2f5;
+  --omt-text-muted: #9aa7b2;
+  --omt-border: rgba(255, 255, 255, 0.12);
+  --omt-outline: #64748b;
+  --omt-danger: #f28b82;
+  --omt-on-danger: #380a08;
+  --omt-state-hover: rgba(255, 255, 255, 0.07);
+  --omt-state-press: rgba(255, 255, 255, 0.12);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-mode="light"]) {
+    color-scheme: dark;
+    --omt-bg: #0f1214;
+    --omt-surface: #1c2227;
+    --omt-surface-container: #1c2227;
+    --omt-surface-container-high: #262f36;
+    --omt-primary: #60a5fa;
+    --omt-on-primary: #0f172a;
+    --omt-primary-container: rgba(96, 165, 250, 0.2);
+    --omt-on-primary-container: #dbeafe;
+    --omt-secondary-container: rgba(255, 255, 255, 0.08);
+    --omt-on-secondary-container: #d8e1e8;
+    --omt-tertiary-container: rgba(56, 189, 248, 0.18);
+    --omt-on-tertiary-container: #bae6fd;
+    --omt-text: #eef2f5;
+    --omt-text-muted: #9aa7b2;
+    --omt-border: rgba(255, 255, 255, 0.12);
+    --omt-outline: #64748b;
+    --omt-danger: #f28b82;
+    --omt-on-danger: #380a08;
+    --omt-state-hover: rgba(255, 255, 255, 0.07);
+    --omt-state-press: rgba(255, 255, 255, 0.12);
+  }
 }
 
 *,
@@ -123,6 +170,37 @@ body {
 .omt-btn-primary:hover {
   opacity: 0.92;
   background: var(--omt-primary);
+}
+
+.omt-btn-tonal {
+  background: var(--omt-primary-container);
+  color: var(--omt-on-primary-container);
+  border-color: transparent;
+}
+
+.omt-btn-tonal:hover {
+  opacity: 0.92;
+  background: var(--omt-primary-container);
+}
+
+.omt-input {
+  border-radius: var(--omt-radius-control, 10px);
+  border: 1px solid var(--omt-border);
+  background: var(--omt-surface-container);
+  color: var(--omt-text);
+  font: inherit;
+  font-size: 12px;
+  padding: 5px 9px;
+}
+
+.omt-input::placeholder {
+  color: var(--omt-text-muted);
+}
+
+.omt-btn:focus-visible,
+.omt-input:focus-visible {
+  outline: 2px solid var(--omt-primary);
+  outline-offset: 2px;
 }
 
 .omt-chip {

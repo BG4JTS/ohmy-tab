@@ -233,10 +233,10 @@ export function CustomOnlineInstaller({
             style={{
               backgroundColor: feedback.ok
                 ? 'var(--omt-primary-container)'
-                : 'var(--omt-danger-container)',
+                : 'var(--omt-danger)',
               color: feedback.ok
                 ? 'var(--omt-on-primary-container)'
-                : 'var(--omt-on-danger-container)',
+                : 'var(--omt-on-danger)',
             }}
           >
             <Info size={14} aria-hidden="true" className="shrink-0" />

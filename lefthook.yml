@@ -5,6 +5,8 @@ pre-commit:
       run: pnpm check
     typecheck:
       run: pnpm typecheck
+    wiki-audit:
+      run: node scripts/wiki-audit-gate.mjs --staged
 
 commit-msg:
   commands:
@@ -15,3 +17,5 @@ pre-push:
   commands:
     unit-tests:
       run: pnpm test:run
+    wiki-drift-advisory:
+      run: node scripts/wiki-audit-gate.mjs --diff-base origin/main

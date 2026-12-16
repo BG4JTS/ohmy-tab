@@ -3,8 +3,12 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark light" />
     <title>Particle Orbital Clock</title>
     <style>
+      html {
+        color-scheme: dark light;
+      }
       *,
       *::before,
       *::after {
@@ -232,6 +236,7 @@
           locale = ctx.locale || 'en-US';
           mode = ctx.theme?.mode || 'dark';
           stage.dataset.mode = mode;
+          document.documentElement.style.colorScheme = mode;
           visible = ctx.lifecycle ? ctx.lifecycle.visible : true;
           reducedMotion = ctx.lifecycle ? ctx.lifecycle.reducedMotion : false;
           applyConfig(ctx.config);
@@ -241,6 +246,7 @@
         omt.onTheme((theme) => {
           mode = theme.mode || 'dark';
           stage.dataset.mode = mode;
+          document.documentElement.style.colorScheme = mode;
           drawFrame(false);
         });
         omt.onResize(() => {

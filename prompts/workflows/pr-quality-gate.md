@@ -25,6 +25,10 @@ Run this checklist and the automated gate commands before committing or opening 
 4. **Privacy, Clean Schema & MV3 Security**:
    - Does `.output/chrome-mv3/manifest.json` request ONLY `storage` and `unlimitedStorage` in `permissions`?
    - Are all external inputs / URLs validated via `src/schemas/dotfiles.ts`, with zero dead legacy JSON shims?
-5. **Automated Gate Execution**:
-   - Execute `pnpm gate` (Gates 1–7) and confirm 0 errors.
-   - For UI/CSS/layout changes (once Phase 1 visual gates are deployed), execute `pnpm gate:visual` (Gates 8–9: Playwright zero-overlap / hit-test / visual regression / Axe A11y).
+5. **LLM Repo Wiki Synchronization**:
+   - Did you run `pnpm wiki:sync` so `docs/wiki/_generated/*` reflects all file/export/store/script changes?
+   - If architecture, invariants, or modification recipes changed, did you update the corresponding `docs/wiki/topics/*.md`?
+   - Does `docs/wiki/` stay strictly present-tense and public-safe (no internal plans, roadmaps, credentials, or local paths)?
+6. **Automated Gate Execution**:
+   - Execute `pnpm gate` (Gates 1–7, Registry, Gate 10 Wiki audit) and confirm 0 errors.
+   - For UI/CSS/layout changes, execute `pnpm gate:visual` (Gates 8–9: Playwright zero-overlap / hit-test / visual regression / Axe A11y).

@@ -3,6 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark light" />
     <title>RSS Reader</title>
     <link rel="stylesheet" href="./omt-preset.css" />
     <style>
@@ -54,9 +55,6 @@
       .rss-item:hover {
         background: var(--omt-surface-container-high);
       }
-      .rss-item.is-read {
-        opacity: 0.62;
-      }
       .rss-link {
         flex: 1;
         min-width: 0;
@@ -103,6 +101,16 @@
         font-size: 12px;
         color: var(--omt-text-muted);
         text-align: center;
+      }
+      .rss-item.is-read .rss-title {
+        opacity: 0.65;
+      }
+      .rss-tab:focus-visible,
+      .rss-star:focus-visible,
+      .rss-link:focus-visible {
+        outline: 2px solid var(--omt-primary);
+        outline-offset: 2px;
+        border-radius: 6px;
       }
     </style>
   </head>

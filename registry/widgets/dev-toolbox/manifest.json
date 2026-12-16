@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 2,
+  "id": "dev-toolbox",
+  "version": "1.0.0",
+  "name": {
+    "en": "Dev Toolbox",
+    "zh": "开发者工具箱"
+  },
+  "description": {
+    "en": "Offline Unix timestamp converter, JSON formatter, UTF-8 Base64 codec, and UUID v4 generator.",
+    "zh": "纯离线开发瑞士军刀：Unix 时间戳互转、JSON 格式化校验、Base64 编解码与 UUID v4 生成。"
+  },
+  "author": "OhMyTab Official",
+  "category": "developer",
+  "defaultSize": "4x2",
+  "supportedSizes": ["2x2", "4x2", "4x3"],
+  "surfaceStyle": "card",
+  "themeMode": "adaptive",
+  "source": {
+    "kind": "remote",
+    "entryUrl": "https://bg4jts.github.io/ohmy-tab/registry/widgets/dev-toolbox/index.html"
+  },
+  "permissions": {
+    "storage": true,
+    "domains": []
+  },
+  "configSchema": [
+    {
+      "key": "defaultTool",
+      "type": "select",
+      "label": {
+        "en": "Default Tab",
+        "zh": "默认工具页"
+      },
+      "default": "time",
+      "options": [
+        { "value": "time", "label": { "en": "Timestamp", "zh": "时间戳" } },
+        { "value": "json", "label": { "en": "JSON", "zh": "JSON" } },
+        { "value": "base64", "label": { "en": "Base64", "zh": "Base64" } },
+        { "value": "uuid", "label": { "en": "UUID", "zh": "UUID" } }
+      ]
+    }
+  ]
+}

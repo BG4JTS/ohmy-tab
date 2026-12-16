@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark light" />
+    <title>Dev Toolbox</title>
+    <link rel="stylesheet" href="./omt-preset.css" />
+    <style>
+      .dt-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        flex-shrink: 0;
+      }
+      .dt-tab {
+        padding: 3px 9px;
+        border-radius: var(--omt-radius-pill);
+        border: 1px solid transparent;
+        background: transparent;
+        color: var(--omt-text-muted);
+        font: inherit;
+        font-size: 11px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background-color 140ms ease, color 140ms ease;
+      }
+      .dt-tab[aria-pressed='true'] {
+        background: var(--omt-primary-container);
+        color: var(--omt-on-primary-container);
+      }
+      .dt-tab:focus-visible {
+        outline: 2px solid var(--omt-primary);
+        outline-offset: 1px;
+      }
+      .dt-panel {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .dt-mono {
+        font-family: var(--omt-font-mono);
+      }
+      .dt-row {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .dt-area {
+        flex: 1;
+        min-height: 0;
+        width: 100%;
+        resize: none;
+        padding: 7px 9px;
+        border-radius: calc(var(--omt-radius-card) * 0.55);
+        border: 1px solid var(--omt-border);
+        background: var(--omt-surface-container);
+        color: var(--omt-text);
+        font-family: var(--omt-font-mono);
+        font-size: 11px;
+        line-height: 1.4;
+      }
+      .dt-area:focus-visible {
+        outline: 2px solid var(--omt-primary);
+        outline-offset: 1px;
+      }
+      .dt-kv {
+        padding: 7px 9px;
+        border-radius: calc(var(--omt-radius-card) * 0.55);
+        background: var(--omt-surface-container);
+        border: 1px solid var(--omt-border);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .dt-status {
+        font-size: 10px;
+        color: var(--omt-text-muted);
+        min-height: 14px;
+      }
+      .dt-status.err {
+        color: var(--omt-danger);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="omt-root" aria-label="Dev Toolbox">
+      <nav class="dt-tabs" aria-label="Developer tools">
+        <button class="dt-tab" data-tool="time" aria-pressed="true" type="button">Epoch</button>
+        <button class="dt-tab" data-tool="json" aria-pressed="false" type="button">JSON</button>
+        <button class="dt-tab" data-tool="base64" aria-pressed="false" type="button">Base64</button>
+        <button class="dt-tab" data-tool="uuid" aria-pressed="false" type="button">UUID</button>
+      </nav>
+
+      <section class="dt-panel" id="tool-panel"></section>
+    </main>
+
+    <script src="./omt-sdk.iife.js"></script>
+    <script>
+      (() => {
+        const TAB_KEY = 'devtool:activeTab';
+        let activeTool = 'time';
+        let locale = 'en-US';
+        let visible = true;
+        let epochTimer = null;
+
+        const elPanel = document.getElementById('tool-panel');
+        const tabButtons = Array.from(document.querySelectorAll('.dt-tab'));
+
+        function isZh() {
+          return String(locale).toLowerCase().startsWith('zh');
+        }
+
+        function copyText(txt, btn) {
+          navigator.clipboard?.writeText(txt).catch(() => {});
+          const prev = btn.textContent;
+          btn.textContent = isZh() ? '已复制' : 'Copied';
+          setTimeout(() => {
+            btn.textContent = prev;
+          }, 900);
+        }
+
+        function clearTimer() {
+          if (epochTimer) {
+            clearInterval(epochTimer);
+            epochTimer = null;
+          }
+        }
+
+        function renderTime() {
+          clearTimer();
+          elPanel.textContent = '';
+
+          const liveBox = document.createElement('div');
+          liveBox.className = 'dt-kv';
+          const liveVal = document.createElement('span');
+          liveVal.className = 'dt-mono omt-tabular';
+          liveVal.style.fontSize = '13px';
+          liveVal.style.fontWeight = '700';
+          const copyBtn = document.createElement('button');
+          copyBtn.type = 'button';
+          copyBtn.className = 'omt-btn';
+          copyBtn.textContent = isZh() ? '复制秒' : 'Copy s';
+          copyBtn.addEventListener('click', () =>
+            copyText(String(Math.floor(Date.now() / 1000)), copyBtn),
+          );
+          liveBox.appendChild(liveVal);
+          liveBox.appendChild(copyBtn);
+
+          const row = document.createElement('div');
+          row.className = 'dt-row';
+          const input = document.createElement('input');
+          input.type = 'text';
+          input.className = 'omt-input dt-mono';
+          input.style.flex = '1';
+          input.style.minWidth = '0';
+          input.placeholder = isZh() ? '输入时间戳或 ISO 日期' : 'Epoch or ISO date...';
+          input.setAttribute('aria-label', input.placeholder);
+          const convBtn = document.createElement('button');
+          convBtn.type = 'button';
+          convBtn.className = 'omt-btn omt-btn-tonal';
+          convBtn.textContent = isZh() ? '转换' : 'Parse';
+          row.appendChild(input);
+          row.appendChild(convBtn);
+
+          const out = document.createElement('div');
+          out.className = 'dt-status dt-mono';
+          out.textContent = new Date().toISOString();
+
+          function tick() {
+            liveVal.textContent = `${Math.floor(Date.now() / 1000)} s`;
+          }
+          function convert() {
+            const raw = input.value.trim();
+            if (!raw) {
+              out.classList.remove('err');
+              out.textContent = new Date().toISOString();
+              return;
+            }
+            let d;
+            if (/^-?\d{10,13}$/.test(raw)) {
+              const num = Number(raw);
+              d = new Date(raw.length <= 10 ? num * 1000 : num);
+            } else {
+              d = new Date(raw);
+            }
+            if (Number.isNaN(d.getTime())) {
+              out.classList.add('err');
+              out.textContent = isZh() ? '无法解析的时间格式' : 'Invalid timestamp or date';
+              return;
+            }
+            out.classList.remove('err');
+            out.textContent = `${d.toISOString()} · ${Math.floor(d.getTime() / 1000)}`;
+          }
+
+          convBtn.addEventListener('click', convert);
+          input.addEventListener('input', convert);
+
+          elPanel.appendChild(liveBox);
+          elPanel.appendChild(row);
+          elPanel.appendChild(out);
+
+          tick();
+          if (visible) epochTimer = setInterval(tick, 1000);
+        }
+
+        function renderJson() {
+          clearTimer();
+          elPanel.textContent = '';
+
+          const area = document.createElement('textarea');
+          area.className = 'dt-area omt-scroll';
+          area.placeholder = '{"hello":"world"}';
+          area.setAttribute('aria-label', 'JSON input');
+
+          const bar = document.createElement('div');
+          bar.className = 'dt-row';
+          bar.style.justifyContent = 'space-between';
+
+          const status = document.createElement('span');
+          status.className = 'dt-status';
+
+          const btns = document.createElement('div');
+          btns.className = 'dt-row';
+
+          const fmtBtn = document.createElement('button');
+          fmtBtn.type = 'button';
+          fmtBtn.className = 'omt-btn omt-btn-tonal';
+          fmtBtn.textContent = isZh() ? '格式化' : 'Format';
+          fmtBtn.addEventListener('click', () => {
+            try {
+              const obj = JSON.parse(area.value);
+              area.value = JSON.stringify(obj, null, 2);
+              status.classList.remove('err');
+              status.textContent = isZh() ? 'JSON 有效' : 'Valid JSON';
+            } catch (err) {
+              status.classList.add('err');
+              status.textContent = err instanceof Error ? err.message : 'Invalid JSON';
+            }
+          });
+
+          const minBtn = document.createElement('button');
+          minBtn.type = 'button';
+          minBtn.className = 'omt-btn';
+          minBtn.textContent = isZh() ? '压缩' : 'Minify';
+          minBtn.addEventListener('click', () => {
+            try {
+              area.value = JSON.stringify(JSON.parse(area.value));
+              status.classList.remove('err');
+              status.textContent = isZh() ? '已压缩' : 'Minified';
+            } catch (err) {
+              status.classList.add('err');
+              status.textContent = err instanceof Error ? err.message : 'Invalid JSON';
+            }
+          });
+
+          btns.appendChild(fmtBtn);
+          btns.appendChild(minBtn);
+          bar.appendChild(status);
+          bar.appendChild(btns);
+          elPanel.appendChild(area);
+          elPanel.appendChild(bar);
+        }
+
+        function renderBase64() {
+          clearTimer();
+          elPanel.textContent = '';
+
+          const area = document.createElement('textarea');
+          area.className = 'dt-area omt-scroll';
+          area.placeholder = isZh() ? '输入文本或 Base64...' : 'Text or Base64 string...';
+          area.setAttribute('aria-label', 'Base64 text');
+
+          const bar = document.createElement('div');
+          bar.className = 'dt-row';
+          bar.style.justifyContent = 'space-between';
+
+          const status = document.createElement('span');
+          status.className = 'dt-status';
+
+          const btns = document.createElement('div');
+          btns.className = 'dt-row';
+
+          const encBtn = document.createElement('button');
+          encBtn.type = 'button';
+          encBtn.className = 'omt-btn omt-btn-tonal';
+          encBtn.textContent = isZh() ? '编码' : 'Encode';
+          encBtn.addEventListener('click', () => {
+            try {
+              const bytes = new TextEncoder().encode(area.value);
+              let bin = '';
+              for (const b of bytes) bin += String.fromCharCode(b);
+              area.value = btoa(bin);
+              status.classList.remove('err');
+              status.textContent = 'UTF-8 -> Base64';
+            } catch {
+              status.classList.add('err');
+              status.textContent = 'Encode error';
+            }
+          });
+
+          const decBtn = document.createElement('button');
+          decBtn.type = 'button';
+          decBtn.className = 'omt-btn';
+          decBtn.textContent = isZh() ? '解码' : 'Decode';
+          decBtn.addEventListener('click', () => {
+            try {
+              const bin = atob(area.value.trim());
+              const bytes = new Uint8Array(bin.length);
+              for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
+              area.value = new TextDecoder().decode(bytes);
+              status.classList.remove('err');
+              status.textContent = 'Base64 -> UTF-8';
+            } catch {
+              status.classList.add('err');
+              status.textContent = isZh() ? '无效 Base64 字符串' : 'Invalid Base64 input';
+            }
+          });
+
+          btns.appendChild(encBtn);
+          btns.appendChild(decBtn);
+          bar.appendChild(status);
+          bar.appendChild(btns);
+          elPanel.appendChild(area);
+          elPanel.appendChild(bar);
+        }
+
+        function renderUuid() {
+          clearTimer();
+          elPanel.textContent = '';
+
+          const box = document.createElement('div');
+          box.className = 'dt-kv';
+          const code = document.createElement('code');
+          code.className = 'dt-mono';
+          code.style.fontSize = '12px';
+          code.style.wordBreak = 'break-all';
+          code.textContent = crypto.randomUUID();
+          box.appendChild(code);
+
+          const row = document.createElement('div');
+          row.className = 'dt-row';
+          const genBtn = document.createElement('button');
+          genBtn.type = 'button';
+          genBtn.className = 'omt-btn omt-btn-primary';
+          genBtn.textContent = isZh() ? '重新生成 UUID v4' : 'Generate UUID v4';
+          genBtn.addEventListener('click', () => {
+            code.textContent = crypto.randomUUID();
+          });
+
+          const cpBtn = document.createElement('button');
+          cpBtn.type = 'button';
+          cpBtn.className = 'omt-btn';
+          cpBtn.textContent = isZh() ? '复制' : 'Copy';
+          cpBtn.addEventListener('click', () => copyText(code.textContent || '', cpBtn));
+
+          row.appendChild(genBtn);
+          row.appendChild(cpBtn);
+          elPanel.appendChild(box);
+          elPanel.appendChild(row);
+        }
+
+        function render() {
+          for (const btn of tabButtons) {
+            btn.setAttribute('aria-pressed', String(btn.dataset.tool === activeTool));
+          }
+          if (isZh()) {
+            tabButtons[0].textContent = '时间戳';
+          } else {
+            tabButtons[0].textContent = 'Epoch';
+          }
+          if (activeTool === 'json') renderJson();
+          else if (activeTool === 'base64') renderBase64();
+          else if (activeTool === 'uuid') renderUuid();
+          else renderTime();
+        }
+
+        for (const btn of tabButtons) {
+          btn.addEventListener('click', () => {
+            activeTool = btn.dataset.tool || 'time';
+            omt.storage.set(TAB_KEY, activeTool).catch(() => {});
+            render();
+          });
+        }
+
+        omt.init().then(async (ctx) => {
+          locale = ctx.locale || 'en-US';
+          visible = ctx.lifecycle ? ctx.lifecycle.visible : true;
+          if (typeof ctx.config?.defaultTool === 'string') {
+            activeTool = ctx.config.defaultTool;
+          }
+          try {
+            const saved = await omt.storage.get(TAB_KEY);
+            if (typeof saved === 'string') activeTool = saved;
+          } catch {
+            // Standalone preview
+          }
+          render();
+        });
+
+        omt.onConfig((cfg) => {
+          if (typeof cfg?.defaultTool === 'string') {
+            activeTool = cfg.defaultTool;
+            render();
+          }
+        });
+        omt.onLifecycle((lc) => {
+          visible = lc.visible;
+          if (activeTool === 'time') renderTime();
+        });
+      })();
+    </script>
+  </body>
+</html>

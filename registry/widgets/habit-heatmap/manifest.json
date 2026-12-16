@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 2,
+  "id": "habit-heatmap",
+  "version": "1.0.0",
+  "name": {
+    "en": "Habit Heatmap",
+    "zh": "习惯打卡热力图"
+  },
+  "description": {
+    "en": "Offline daily habit check-in tracker with contribution heatmap, streak counter, and omt.storage persistence.",
+    "zh": "纯离线每日习惯打卡与贡献热力图，实时统计连续坚持天数并持久化至实例隔离存储。"
+  },
+  "author": "OhMyTab Official",
+  "category": "productivity",
+  "defaultSize": "4x2",
+  "supportedSizes": ["2x2", "4x2", "4x3"],
+  "surfaceStyle": "card",
+  "themeMode": "adaptive",
+  "source": {
+    "kind": "remote",
+    "entryUrl": "https://bg4jts.github.io/ohmy-tab/registry/widgets/habit-heatmap/index.html"
+  },
+  "permissions": {
+    "storage": true,
+    "domains": []
+  },
+  "configSchema": [
+    {
+      "key": "habitName",
+      "type": "string",
+      "label": {
+        "en": "Habit Name",
+        "zh": "习惯名称"
+      },
+      "default": "Deep Work",
+      "placeholder": {
+        "en": "e.g. Reading / Coding",
+        "zh": "例如 阅读 / 编码"
+      },
+      "maxLength": 40
+    },
+    {
+      "key": "dailyGoal",
+      "type": "number",
+      "label": {
+        "en": "Daily Check-in Goal",
+        "zh": "每日目标次数"
+      },
+      "default": 1,
+      "min": 1,
+      "max": 10,
+      "step": 1
+    }
+  ]
+}

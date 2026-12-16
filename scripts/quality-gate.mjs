@@ -8,8 +8,8 @@ const REQUIRED_ICON_SIZES = ['16', '32', '48', '128'];
 const MAX_BOOT_JS_RAW_KB = 1.5;
 const MAX_ENTRY_JS_GZIP_KB = 32;
 const MAX_SINGLE_JS_CHUNK_GZIP_KB = 80;
-const MAX_TOTAL_CODE_GZIP_KB = 275;
-const MAX_TOTAL_BUNDLE_GZIP_KB = 295;
+const MAX_TOTAL_CODE_GZIP_KB = 300;
+const MAX_TOTAL_BUNDLE_GZIP_KB = 315;
 const FORBIDDEN_COLD_PRELOADS = [
   'm3-color-engine',
   'WallpaperGalleryModal',

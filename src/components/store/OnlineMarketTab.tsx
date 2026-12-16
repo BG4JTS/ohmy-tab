@@ -1,17 +1,6 @@
-import {
-  ArrowClockwise,
-  Check,
-  Code,
-  Database,
-  Globe,
-  HardDrives,
-  Package,
-  PaintBrush,
-  Plus,
-  Sparkle,
-  WifiSlash,
-} from '@phosphor-icons/react';
+import { ArrowClockwise, Code, MagnifyingGlass, Package } from '@phosphor-icons/react';
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { OnlineMarketCard } from '@/components/store/OnlineMarketCard';
 import { useI18n } from '@/i18n/use-i18n';
 import {
   fetchRegistryCatalog,
@@ -19,11 +8,12 @@ import {
 } from '@/marketplace/registry-client';
 import type {
   SandboxedWidgetManifest,
+  WidgetCategory,
   WidgetThemeMode,
 } from '@/marketplace/registry-schema';
 import type { WidgetTileSize } from '@/schemas/dotfiles-defaults';
 import { useSettingsStore } from '@/stores/use-settings-store';
-import { Badge, Button, IconButton, Surface } from '@/ui';
+import { Badge, Button, IconButton } from '@/ui';
 
 const LazyCustomOnlineInstaller = lazy(() =>
   import('@/components/store/CustomOnlineInstaller').then((m) => ({
@@ -41,6 +31,20 @@ interface OnlineMarketTabProps {
   onInstallOnline: (manifest: SandboxedWidgetManifest, size?: WidgetTileSize) => void;
   justAddedId: string | null;
 }
+
+const CATEGORY_OPTIONS: Array<{
+  id: 'all' | WidgetCategory;
+  en: string;
+  zh: string;
+}> = [
+  { id: 'all', en: 'All', zh: '全部' },
+  { id: 'productivity', en: 'Focus', zh: '效率' },
+  { id: 'developer', en: 'Dev', zh: '开发' },
+  { id: 'time', en: 'Time', zh: '时间' },
+  { id: 'reading', en: 'Reading', zh: '阅读' },
+  { id: 'finance', en: 'Finance', zh: '金融' },
+  { id: 'creative', en: 'Creative', zh: '创意' },
+];
 
 function requiresPermissionConsent(manifest: SandboxedWidgetManifest): boolean {
   return manifest.source.kind === 'remote' || manifest.permissions.domains.length > 0;
@@ -60,9 +64,14 @@ export function OnlineMarketTab({
   const [result, setResult] = useState<RegistryFetchResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [styleFilter, setStyleFilter] = useState<'all' | WidgetThemeMode>('all');
-  const [pendingConsent, setPendingConsent] = useState<SandboxedWidgetManifest | null>(
-    null,
+  const [categoryFilter, setCategoryFilter] = useState<'all' | WidgetCategory>('all');
+  const [selectedSizes, setSelectedSizes] = useState<Record<string, WidgetTileSize>>(
+    {},
   );
+  const [pendingConsent, setPendingConsent] = useState<{
+    manifest: SandboxedWidgetManifest;
+    size: WidgetTileSize;
+  } | null>(null);
   const [customMode, setCustomMode] = useState<'none' | 'local-pack' | 'json'>('none');
 
   const loadCatalog = useCallback(
@@ -96,6 +105,7 @@ export function OnlineMarketTab({
   const needle = search.trim().toLowerCase();
   const widgets = (result?.catalog.widgets ?? []).filter((w) => {
     if (styleFilter !== 'all' && w.themeMode !== styleFilter) return false;
+    if (categoryFilter !== 'all' && w.category !== categoryFilter) return false;
     if (!needle) return true;
     return (
       w.name.en.toLowerCase().includes(needle) ||
@@ -107,16 +117,20 @@ export function OnlineMarketTab({
     );
   });
 
-  const handleInstallClick = (manifest: SandboxedWidgetManifest) => {
+  const handleInstallClick = (
+    manifest: SandboxedWidgetManifest,
+    chosenSize?: WidgetTileSize,
+  ) => {
+    const size = chosenSize ?? manifest.defaultSize;
     if (requiresPermissionConsent(manifest)) {
-      setPendingConsent(manifest);
+      setPendingConsent({ manifest, size });
       return;
     }
-    onInstallOnline(manifest);
+    onInstallOnline(manifest, size);
   };
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-1.5">
           {(['all', 'adaptive', 'custom'] as const).map((mode) => (
@@ -192,171 +206,73 @@ export function OnlineMarketTab({
         </div>
       </div>
 
+      <div className="flex flex-wrap items-center gap-1.5">
+        {CATEGORY_OPTIONS.map((cat) => (
+          <button
+            key={cat.id}
+            type="button"
+            aria-pressed={categoryFilter === cat.id}
+            onClick={() => setCategoryFilter(cat.id)}
+            className={`omt-btn px-2.5 py-1 text-[11px] font-medium ${
+              categoryFilter === cat.id ? 'omt-btn-tonal' : 'omt-btn-ghost'
+            }`}
+            style={{ borderRadius: 'var(--omt-radius-pill)' }}
+          >
+            {isZh ? cat.zh : cat.en}
+          </button>
+        ))}
+      </div>
+
       {customMode !== 'none' ? (
         <Suspense fallback={null}>
           <LazyCustomOnlineInstaller
             mode={customMode}
             isZh={isZh}
-            onInstall={handleInstallClick}
+            onInstall={(manifest) => handleInstallClick(manifest)}
             onDone={() => setCustomMode('none')}
           />
         </Suspense>
       ) : null}
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        {widgets.map((widget) => {
-          const title = isZh ? widget.name.zh : widget.name.en;
-          const desc = isZh ? widget.description.zh : widget.description.en;
-          const count = installedCounts.get(widget.id) ?? 0;
-          const justAdded = justAddedId === widget.id;
-          const isAdaptive = widget.themeMode === 'adaptive';
-          const isRemote = widget.source.kind === 'remote';
-          const domainCount = widget.permissions.domains.length;
-
-          return (
-            <Surface
+      {widgets.length === 0 ? (
+        <div
+          className="flex flex-col items-center justify-center gap-2 py-12 text-center text-xs"
+          style={{ color: 'var(--omt-on-surface-variant)' }}
+        >
+          <MagnifyingGlass size={24} className="opacity-45" aria-hidden="true" />
+          <p>
+            {isZh
+              ? '没有找到匹配的线上小组件，试试切换分类或关键词。'
+              : 'No matching marketplace widgets found.'}
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          {widgets.map((widget) => (
+            <OnlineMarketCard
               key={widget.id}
-              variant="low"
-              rounded="control"
-              className="flex flex-col justify-between gap-3 p-3.5"
-            >
-              <div className="flex flex-col gap-2">
-                {widget.thumbnailUrl ? (
-                  <img
-                    src={widget.thumbnailUrl}
-                    alt={title}
-                    loading="lazy"
-                    referrerPolicy="no-referrer"
-                    className="h-24 w-full rounded-lg object-cover"
-                    style={{ border: '1px solid var(--omt-outline-variant)' }}
-                  />
-                ) : null}
-
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex min-w-0 items-center gap-1.5">
-                    {isAdaptive ? (
-                      <Sparkle
-                        size={15}
-                        weight="duotone"
-                        aria-hidden="true"
-                        className="shrink-0"
-                        style={{ color: 'var(--omt-primary)' }}
-                      />
-                    ) : (
-                      <PaintBrush
-                        size={15}
-                        weight="duotone"
-                        aria-hidden="true"
-                        className="shrink-0"
-                        style={{ color: 'var(--omt-primary)' }}
-                      />
-                    )}
-                    <h3 className="truncate text-sm font-semibold">{title}</h3>
-                  </div>
-
-                  <div className="flex shrink-0 items-center gap-1">
-                    <Badge tone={isAdaptive ? 'primary' : 'tertiary'}>
-                      {isAdaptive
-                        ? isZh
-                          ? '主题融合'
-                          : 'Adaptive'
-                        : isZh
-                          ? '独立风格'
-                          : 'Custom'}
-                    </Badge>
-                    <Badge tone="secondary">
-                      {isRemote
-                        ? isZh
-                          ? '线上沙箱'
-                          : 'Remote'
-                        : isZh
-                          ? '本地包'
-                          : 'Local'}
-                    </Badge>
-                  </div>
-                </div>
-
-                <p
-                  className="text-xs leading-relaxed"
-                  style={{ color: 'var(--omt-on-surface-variant)' }}
-                >
-                  {desc}
-                </p>
-
-                <div
-                  className="flex flex-wrap items-center gap-2 text-[11px]"
-                  style={{ color: 'var(--omt-on-surface-variant)' }}
-                >
-                  {domainCount > 0 ? (
-                    <span className="inline-flex items-center gap-1">
-                      <Globe size={12} aria-hidden="true" />
-                      {isZh ? `网络域名 (${domainCount})` : `Domains (${domainCount})`}
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center gap-1">
-                      <WifiSlash size={12} aria-hidden="true" />
-                      {isZh ? '纯离线' : 'Offline'}
-                    </span>
-                  )}
-
-                  {widget.permissions.storage ? (
-                    <span className="inline-flex items-center gap-1">
-                      <Database size={12} aria-hidden="true" />
-                      {isZh ? '本地存储' : 'Storage'}
-                    </span>
-                  ) : null}
-
-                  <span className="inline-flex items-center gap-1">
-                    <HardDrives size={12} aria-hidden="true" />
-                    {widget.surfaceStyle}
-                  </span>
-                </div>
-              </div>
-
-              <div className="flex items-center justify-between gap-2 pt-1">
-                <span
-                  className="text-[11px]"
-                  style={{ color: 'var(--omt-on-surface-variant)' }}
-                >
-                  {widget.defaultSize} · v{widget.version} · {widget.author}
-                  {count > 0 ? ` · ×${count}` : ''}
-                </span>
-
-                <Button
-                  size="sm"
-                  pill
-                  variant={justAdded ? 'tonal' : 'primary'}
-                  onClick={() => handleInstallClick(widget)}
-                >
-                  {justAdded ? (
-                    <Check size={12} weight="bold" aria-hidden="true" />
-                  ) : (
-                    <Plus size={12} weight="bold" aria-hidden="true" />
-                  )}
-                  <span>
-                    {justAdded
-                      ? isZh
-                        ? '已添加'
-                        : 'Added'
-                      : isZh
-                        ? '添加到桌面'
-                        : 'Add'}
-                  </span>
-                </Button>
-              </div>
-            </Surface>
-          );
-        })}
-      </div>
+              widget={widget}
+              isZh={isZh}
+              installedCount={installedCounts.get(widget.id) ?? 0}
+              justAdded={justAddedId === widget.id}
+              chosenSize={selectedSizes[widget.id] ?? widget.defaultSize}
+              onSelectSize={(widgetId, sz) =>
+                setSelectedSizes((prev) => ({ ...prev, [widgetId]: sz }))
+              }
+              onInstall={handleInstallClick}
+            />
+          ))}
+        </div>
+      )}
 
       {pendingConsent ? (
         <Suspense fallback={null}>
           <LazyWidgetConsentModal
-            manifest={pendingConsent}
+            manifest={pendingConsent.manifest}
             isZh={isZh}
             onCancel={() => setPendingConsent(null)}
             onConfirm={(manifest) => {
-              onInstallOnline(manifest);
+              onInstallOnline(manifest, pendingConsent.size);
               setPendingConsent(null);
             }}
           />

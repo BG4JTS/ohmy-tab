@@ -146,7 +146,11 @@ export function WidgetSandboxHost({
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 animate-pulse"
-            style={{ backgroundColor: 'var(--omt-surface-low)' }}
+            style={{
+              backgroundColor: 'var(--omt-surface-low)',
+              borderRadius:
+                surfaceStyle === 'frameless' ? 'var(--omt-radius-card)' : undefined,
+            }}
           />
         ) : null}
 

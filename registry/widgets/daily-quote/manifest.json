@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 2,
+  "id": "daily-quote",
+  "version": "1.0.0",
+  "name": {
+    "en": "Daily Reflection",
+    "zh": "每日一句"
+  },
+  "description": {
+    "en": "Minimalist bilingual quotes for engineering, design, and calm focus with favorite saving.",
+    "zh": "极简无标题栏卡片，精选编程、设计与哲思双语金句，支持收藏与一键复制。"
+  },
+  "author": "OhMyTab Official",
+  "category": "reading",
+  "defaultSize": "4x2",
+  "supportedSizes": ["2x1", "2x2", "4x2", "4x3"],
+  "surfaceStyle": "minimal",
+  "themeMode": "adaptive",
+  "source": {
+    "kind": "remote",
+    "entryUrl": "https://bg4jts.github.io/ohmy-tab/registry/widgets/daily-quote/index.html"
+  },
+  "permissions": {
+    "storage": true,
+    "domains": []
+  },
+  "configSchema": [
+    {
+      "key": "topic",
+      "type": "select",
+      "label": {
+        "en": "Topic",
+        "zh": "主题分类"
+      },
+      "default": "all",
+      "options": [
+        { "value": "all", "label": { "en": "All Topics", "zh": "全部主题" } },
+        { "value": "engineering", "label": { "en": "Engineering", "zh": "工程思维" } },
+        { "value": "design", "label": { "en": "Design", "zh": "设计美学" } },
+        { "value": "mindfulness", "label": { "en": "Mindfulness", "zh": "心流专注" } }
+      ]
+    }
+  ]
+}

@@ -3,6 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark light" />
     <title>GitHub Repo Pulse</title>
     <link rel="stylesheet" href="./omt-preset.css" />
     <style>
@@ -241,6 +242,12 @@
 
         omt.init().then((ctx) => {
           locale = ctx.locale || 'en-US';
+          if (locale.startsWith('zh')) {
+            document.getElementById('k-stars').textContent = '标星';
+            document.getElementById('k-forks').textContent = '复刻';
+            document.getElementById('k-issues').textContent = '议题';
+            document.getElementById('k-lang').textContent = '语言';
+          }
           owner = sanitizeSegment(ctx.config?.owner, 'wxt-dev');
           repo = sanitizeSegment(ctx.config?.repo, 'wxt');
           loadRepo(false);

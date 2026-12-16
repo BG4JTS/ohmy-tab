@@ -38,6 +38,12 @@ jobs:
       - name: Gate 6 - Design Hygiene Static Audit
         run: pnpm audit:hygiene
 
+      - name: Gate 10 - LLM Repo Wiki Freshness & Coverage Audit
+        run: pnpm audit:wiki
+
+      - name: Registry Validation
+        run: pnpm validate:registry
+
       - name: Gate 3 & 7 - Vitest Unit, Component & WCAG Contrast Matrix
         run: pnpm test:run
 

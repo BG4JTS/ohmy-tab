@@ -24,8 +24,10 @@
     "test:coverage": "vitest run --coverage",
     "audit:budget": "node scripts/quality-gate.mjs",
     "audit:hygiene": "node scripts/design-hygiene-gate.mjs",
+    "audit:wiki": "node scripts/wiki-audit-gate.mjs",
+    "wiki:sync": "node scripts/wiki-sync.mjs",
     "validate:registry": "node scripts/validate-registry.mjs",
-    "gate": "pnpm check && pnpm typecheck && pnpm audit:hygiene && pnpm validate:registry && pnpm test:run && pnpm build && pnpm audit:budget",
+    "gate": "pnpm check && pnpm typecheck && pnpm audit:hygiene && pnpm audit:wiki && pnpm validate:registry && pnpm test:run && pnpm build && pnpm audit:budget",
     "gate:visual": "playwright test",
     "validate:commit": "node scripts/validate-commit-msg.mjs",
     "postinstall": "wxt prepare"

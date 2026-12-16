@@ -85,7 +85,10 @@ function applyThemeToRoot(theme: OmtThemePayload | undefined): void {
   if (!theme || typeof document === 'undefined') return;
   const root = document.documentElement;
   if (theme.paradigm) root.dataset.paradigm = theme.paradigm;
-  if (theme.mode) root.dataset.mode = theme.mode;
+  if (theme.mode) {
+    root.dataset.mode = theme.mode;
+    root.style.colorScheme = theme.mode;
+  }
   if (theme.tokens && typeof theme.tokens === 'object') {
     for (const [key, value] of Object.entries(theme.tokens)) {
       if (key.startsWith('--omt-') && typeof value === 'string') {

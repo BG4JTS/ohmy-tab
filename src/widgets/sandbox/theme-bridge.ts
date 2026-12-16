@@ -8,13 +8,13 @@ import {
   type SandboxThemeTokenKey,
 } from '@/widgets/sandbox/protocol';
 
-const TOKEN_FALLBACK_MAP: Partial<Record<SandboxThemeTokenKey, string>> = {
-  '--omt-surface-container': '--omt-surface-low',
-  '--omt-surface-container-high': '--omt-surface-high',
-  '--omt-text': '--omt-on-surface',
-  '--omt-text-muted': '--omt-on-surface-variant',
-  '--omt-border': '--omt-outline-variant',
-  '--omt-font-sans': '--omt-font-family',
+const TOKEN_FALLBACK_MAP: Partial<Record<SandboxThemeTokenKey, readonly string[]>> = {
+  '--omt-surface-container': ['--omt-surface', '--omt-surface-low'],
+  '--omt-surface-container-high': ['--omt-surface-high'],
+  '--omt-text': ['--omt-on-surface'],
+  '--omt-text-muted': ['--omt-on-surface-variant'],
+  '--omt-border': ['--omt-outline-variant'],
+  '--omt-font-sans': ['--omt-font-family'],
 };
 
 const DEFAULT_MONO_FONT =
@@ -64,9 +64,12 @@ export function extractSandboxThemePayload(
     for (const key of SANDBOX_THEME_TOKEN_KEYS) {
       let val = readCssVar(root, computed, key);
       if (!val) {
-        const fallbackKey = TOKEN_FALLBACK_MAP[key];
-        if (fallbackKey) {
-          val = readCssVar(root, computed, fallbackKey);
+        const fallbacks = TOKEN_FALLBACK_MAP[key];
+        if (fallbacks) {
+          for (const fallbackKey of fallbacks) {
+            val = readCssVar(root, computed, fallbackKey);
+            if (val) break;
+          }
         }
       }
       if (!val && key === '--omt-font-mono') {

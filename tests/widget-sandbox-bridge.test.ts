@@ -200,6 +200,12 @@ describe('theme-bridge (omt:theme extraction & broadcast)', () => {
     expect(payload.tokens['--omt-text']).toBe('rgb(230, 236, 234)');
     expect(payload.tokens['--omt-surface-container']).toBe('rgb(22, 27, 31)');
     expect(payload.tokens['--omt-font-mono']).toBeTruthy();
+
+    // When --omt-surface is present (normal runtime), --omt-surface-container elevates above --omt-surface-low
+    document.documentElement.style.setProperty('--omt-surface', 'rgb(33, 31, 38)');
+    const elevated = extractSandboxThemePayload(document);
+    expect(elevated.tokens['--omt-surface-container']).toBe('rgb(33, 31, 38)');
+    document.documentElement.style.removeProperty('--omt-surface');
   });
 
   it('broadcasts omt:theme to active targets on store theme update', async () => {

@@ -7,7 +7,7 @@
 ## 1. Project Identity & Core Constraints
 
 - **Product**: **OhMyTab** — an open-source (`GPL-3.0-or-later`), privacy-first, ultra-low-footprint browser New Tab extension.
-- **Target Platforms (Phase 1)**: **Google Chrome** and **Microsoft Edge** (Chromium Manifest V3). Keep browser API usage behind `wxt/browser` so Firefox support can be enabled later without refactoring.
+- **Target Platforms**: **Google Chrome** and **Microsoft Edge** (Chromium Manifest V3). Keep browser API usage behind `wxt/browser` for cross-browser portability.
 - **Tech Stack**: `WXT` + `React 19` + `TypeScript (strict)` + `Zustand` + `Tailwind CSS v4` + `@material/material-color-utilities` + `Valibot` + `@phosphor-icons/react`.
 - **Zero Telemetry & Minimal Permissions**:
   - Never add analytics, tracking pixels, affiliate links, or remote code execution.
@@ -39,11 +39,11 @@
   - M3 is a **complete design-system paradigm** and the **primary visual hero** whenever activated — not a simple accent color swap.
   - Must use `@material/material-color-utilities` (HCT color space) to compute authentic tonal surfaces (`surfaceContainerLowest` → `surfaceContainerHighest`), `primaryContainer`, `secondaryContainer`, `tertiaryContainer`, `outlineVariant`, and `--omt-danger` / `--omt-on-danger`.
   - In M3 mode: disable glass blur (`--omt-surface-blur: 0px`) and white glass inset hairlines, let HCT tonal surfaces lead over colorful wallpapers, apply `28px` organic container radii and `9999px` full-pill interactive bars/dock, apply `8% / 12%` M3 state layers, and use M3 `Emphasized Decelerate` (`cubic-bezier(0.05, 0.7, 0.1, 1)`) motion easing.
-- **UI Cohesion, Portal Overlays & Responsive Density (v0.2.3 Standard)**:
+- **UI Cohesion, Portal Overlays & Responsive Density**:
   - Compose UI from shared semantic primitives (`src/ui/`) and `--omt-*` tokens — zero hardcoded hex/rgb colors in `src/components/` or `src/widgets/`, zero `transition-all`, and keep component files `<= 400` lines.
   - Render all transient overlays (popovers, dropdowns, context menus, drawers, dialogs) through `createPortal(..., document.body)` on a strict global Z-index ladder — never trapped inside `backdrop-filter` or `opacity < 1` ancestors.
   - Every widget MUST adapt across its declared tile sizes (`2x1` / `2x2` / `4x2` / `4x3`) via dual-axis `@container omt-widget` (`container-type: size`), use React `useId()` for multi-instance safety, and avoid double scrollbars or out-of-bounds edit badges.
-  - During pre-release dev, keep Dotfiles Schema clean as a single source of truth (`desktopItems`) with zero legacy JSON compatibility shims.
+  - Keep Dotfiles Schema clean as a single source of truth (`desktopItems`) with zero legacy JSON compatibility shims.
 - **Anti-Slop Visual Discipline**:
   - No emojis in UI markup; use `@phosphor-icons/react` exclusively with consistent weight/stroke.
   - No default AI-purple neon gradients.
@@ -51,13 +51,23 @@
 
 ---
 
-## 4. Prompt Management, Milestone Plans & Workflow Templates
+## 4. LLM Repo Wiki Protocol ("Read Wiki First, Update Wiki Last")
 
-Before implementing major features or executing v0.2.3 phases, consult the milestone plan and versioned prompt specifications in [`prompts/`](./prompts/README.md):
+Before scanning raw source files, consult the public, LLM-first Repo Wiki in [`docs/wiki/INDEX.md`](./docs/wiki/INDEX.md):
 
-- [`docs/PLAN-v0.2.3.md`](./docs/PLAN-v0.2.3.md) — **v0.2.3 Milestone Plan** (UI Cohesion, Zero-Overlap Layout, Motion & Gates 6–9).
-- [`docs/PLAN-v0.3.0.md`](./docs/PLAN-v0.3.0.md) — **v0.3.0 Milestone Plan** (Bundle & Storage Optimization, Wallpaper Engine 2.0, Compliant Local Dynamic Pack Importer & Online Marketplace).
-- [`docs/PLAN-v0.4.0.md`](./docs/PLAN-v0.4.0.md) — **v0.4.0 Milestone Plan** (Open Sandboxed Widget Architecture: Retire Demo Declarative Engine, Dual-Channel Isolation Sandbox, Theme Token Bridge, Capability RPC & `.omtw` Local Widget SDK).
+- **On task start**: Read [`docs/wiki/INDEX.md`](./docs/wiki/INDEX.md) first, then open only the 1–2 relevant topic pages (`docs/wiki/topics/*.md`) or auto-generated fact indexes (`docs/wiki/_generated/*.md`) for your target subsystem.
+- **Before finishing a task**:
+  1. Run `pnpm wiki:sync` whenever files, exports, store actions, storage keys, scripts, or gate budgets change.
+  2. Update the affected `docs/wiki/topics/*.md` whenever module architecture, invariants, data flows, or modification recipes change.
+  3. Keep `docs/wiki/` strictly factual, present-tense, and public-safe — never include internal planning docs, unreleased roadmaps, credentials, or local filesystem paths.
+  4. Verify Gate 10 (`pnpm audit:wiki`) passes with zero uncovered files, zero dead links, and up-to-date generated indexes.
+
+---
+
+## 5. Prompt Specifications & Workflow Templates
+
+Consult the versioned prompt specifications in [`prompts/`](./prompts/README.md):
+
 - [`prompts/system/architecture-guardrails.md`](./prompts/system/architecture-guardrails.md) — Storage hierarchy, security, and bundle budget rules.
 - [`prompts/design/theme-m3-specification.md`](./prompts/design/theme-m3-specification.md) — Multi-paradigm token contract, M3 primary visual & HCT specification.
 - [`prompts/design/ui-primitives-and-motion.md`](./prompts/design/ui-primitives-and-motion.md) — `src/ui/` primitives, Portal overlay Z-index ladder, paradigm cohesion & zero-bloat motion rules.
@@ -69,18 +79,17 @@ Before implementing major features or executing v0.2.3 phases, consult the miles
 
 ---
 
-## 5. Mandatory Quality Gate (`pnpm gate`)
+## 6. Mandatory Quality Gate (`pnpm gate`)
 
 No task or PR is complete until `pnpm gate` passes all checks with zero errors:
 
-1. `pnpm check` — Biome formatting, lint, and a11y static rules
-2. `pnpm typecheck` — Strict TypeScript verification
-3. `pnpm test:run` — Vitest unit & component test suite (expanding with Gate 7 WCAG contrast matrix in v0.2.3 Phase 1)
-4. `pnpm build` — WXT Chromium MV3 production build
-5. `pnpm audit:budget` — Bundle gzip size budget & Manifest permission security audit
+1. `pnpm check` — Biome formatting, lint, and a11y static rules (Gate 1)
+2. `pnpm typecheck` — Strict TypeScript verification (Gate 2)
+3. `pnpm audit:hygiene` — Static Design Hygiene audit: no hardcoded colors, no `transition-all`, no static widget IDs, no arbitrary z-index, `<= 400` line cap (Gate 6)
+4. `pnpm audit:wiki` — LLM Repo Wiki coverage, dead-link, privacy-leak, and AST index freshness audit (Gate 10)
+5. `pnpm validate:registry` — Marketplace registry schema & widget manifest validation
+6. `pnpm test:run` — Vitest unit, component & 36-combo WCAG AA contrast matrix (Gates 3 & 7)
+7. `pnpm build` — WXT Chromium MV3 production build (Gate 4)
+8. `pnpm audit:budget` — Bundle gzip size budget, cold-start preload guard & Manifest permission/CSP audit (Gate 5)
 
-**v0.2.3 Gate Roadmap** (specified in [`prompts/workflows/ui-visual-quality-gate.md`](./prompts/workflows/ui-visual-quality-gate.md)):
-
-- **Gate 6**: Static Design Hygiene audit (no hardcoded colors, no `transition-all`, no static widget IDs, file size cap)
-- **Gate 7**: 36-combo WCAG AA contrast matrix
-- **Gate 8–9 (`pnpm gate:visual`)**: Playwright real-Chromium zero-overlap / no-crush / hit-test audit, visual regression baselines & Axe A11y
+For UI/CSS/layout changes, also run `pnpm gate:visual` (Gates 8 & 9: Playwright real-Chromium zero-overlap / no-crush / hit-test audit, visual regression baselines & Axe A11y).

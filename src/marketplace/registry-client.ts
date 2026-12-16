@@ -22,8 +22,8 @@ interface CachedCatalogRecord {
 }
 
 /**
- * Offline built-in Registry v2 catalog referencing the 5 official dual-style
- * demo widgets so the Marketplace works seamlessly even when offline.
+ * Offline built-in Registry v2 catalog referencing the 11 official dual-style
+ * widgets so the Marketplace works seamlessly even when offline.
  */
 export const OFFLINE_FALLBACK_CATALOG: OnlineRegistryCatalog = {
   schemaVersion: 2,
@@ -222,6 +222,242 @@ export const OFFLINE_FALLBACK_CATALOG: OnlineRegistryCatalog = {
             { value: 'medium', label: { en: 'Medium (44)', zh: '中 (44)' } },
             { value: 'high', label: { en: 'High (72)', zh: '高 (72)' } },
           ],
+        },
+      ],
+    },
+    {
+      schemaVersion: 2,
+      id: 'crypto-fx-ticker',
+      version: '1.0.0',
+      name: { en: 'FX & Crypto Ticker', zh: '汇率与加密行情' },
+      description: {
+        en: 'Live global fiat FX rates and Bitcoin/Ethereum/Solana prices via allowlisted omt.fetch with offline cache.',
+        zh: '通过白名单代理实时查看主流外汇汇率与 BTC/ETH/SOL 行情，支持基准货币切换与离线缓存。',
+      },
+      author: 'OhMyTab Official',
+      category: 'finance',
+      defaultSize: '2x2',
+      supportedSizes: ['2x1', '2x2', '4x2', '4x3'],
+      surfaceStyle: 'card',
+      themeMode: 'adaptive',
+      source: {
+        kind: 'remote',
+        entryUrl:
+          'https://bg4jts.github.io/ohmy-tab/registry/widgets/crypto-fx-ticker/index.html',
+      },
+      permissions: {
+        storage: true,
+        domains: ['api.frankfurter.app', 'api.coingecko.com'],
+      },
+      configSchema: [
+        {
+          key: 'baseCurrency',
+          type: 'select',
+          label: { en: 'Base Currency', zh: '基准货币' },
+          default: 'USD',
+          options: [
+            { value: 'USD', label: { en: 'USD ($)', zh: '美元 (USD)' } },
+            { value: 'CNY', label: { en: 'CNY (¥)', zh: '人民币 (CNY)' } },
+            { value: 'EUR', label: { en: 'EUR (€)', zh: '欧元 (EUR)' } },
+            { value: 'JPY', label: { en: 'JPY (¥)', zh: '日元 (JPY)' } },
+            { value: 'GBP', label: { en: 'GBP (£)', zh: '英镑 (GBP)' } },
+          ],
+        },
+        {
+          key: 'showCrypto',
+          type: 'boolean',
+          label: { en: 'Show Crypto Prices', zh: '显示加密货币行情' },
+          default: true,
+        },
+      ],
+    },
+    {
+      schemaVersion: 2,
+      id: 'habit-heatmap',
+      version: '1.0.0',
+      name: { en: 'Habit Heatmap', zh: '习惯打卡热力图' },
+      description: {
+        en: 'Offline daily habit check-in tracker with contribution heatmap, streak counter, and omt.storage persistence.',
+        zh: '纯离线每日习惯打卡与贡献热力图，实时统计连续坚持天数并持久化至实例隔离存储。',
+      },
+      author: 'OhMyTab Official',
+      category: 'productivity',
+      defaultSize: '4x2',
+      supportedSizes: ['2x2', '4x2', '4x3'],
+      surfaceStyle: 'card',
+      themeMode: 'adaptive',
+      source: {
+        kind: 'remote',
+        entryUrl:
+          'https://bg4jts.github.io/ohmy-tab/registry/widgets/habit-heatmap/index.html',
+      },
+      permissions: { storage: true, domains: [] },
+      configSchema: [
+        {
+          key: 'habitName',
+          type: 'string',
+          label: { en: 'Habit Name', zh: '习惯名称' },
+          default: 'Deep Work',
+          placeholder: { en: 'e.g. Reading / Coding', zh: '例如 阅读 / 编码' },
+          maxLength: 40,
+        },
+        {
+          key: 'dailyGoal',
+          type: 'number',
+          label: { en: 'Daily Check-in Goal', zh: '每日目标次数' },
+          default: 1,
+          min: 1,
+          max: 10,
+          step: 1,
+        },
+      ],
+    },
+    {
+      schemaVersion: 2,
+      id: 'daily-quote',
+      version: '1.0.0',
+      name: { en: 'Daily Reflection', zh: '每日一句' },
+      description: {
+        en: 'Minimalist bilingual quotes for engineering, design, and calm focus with favorite saving.',
+        zh: '极简无标题栏卡片，精选编程、设计与哲思双语金句，支持收藏与一键复制。',
+      },
+      author: 'OhMyTab Official',
+      category: 'reading',
+      defaultSize: '4x2',
+      supportedSizes: ['2x1', '2x2', '4x2', '4x3'],
+      surfaceStyle: 'minimal',
+      themeMode: 'adaptive',
+      source: {
+        kind: 'remote',
+        entryUrl:
+          'https://bg4jts.github.io/ohmy-tab/registry/widgets/daily-quote/index.html',
+      },
+      permissions: { storage: true, domains: [] },
+      configSchema: [
+        {
+          key: 'topic',
+          type: 'select',
+          label: { en: 'Topic', zh: '主题分类' },
+          default: 'all',
+          options: [
+            { value: 'all', label: { en: 'All Topics', zh: '全部主题' } },
+            { value: 'engineering', label: { en: 'Engineering', zh: '工程思维' } },
+            { value: 'design', label: { en: 'Design', zh: '设计美学' } },
+            { value: 'mindfulness', label: { en: 'Mindfulness', zh: '心流专注' } },
+          ],
+        },
+      ],
+    },
+    {
+      schemaVersion: 2,
+      id: 'dev-toolbox',
+      version: '1.0.0',
+      name: { en: 'Dev Toolbox', zh: '开发者工具箱' },
+      description: {
+        en: 'Offline Unix timestamp converter, JSON formatter, UTF-8 Base64 codec, and UUID v4 generator.',
+        zh: '纯离线开发瑞士军刀：Unix 时间戳互转、JSON 格式化校验、Base64 编解码与 UUID v4 生成。',
+      },
+      author: 'OhMyTab Official',
+      category: 'developer',
+      defaultSize: '4x2',
+      supportedSizes: ['2x2', '4x2', '4x3'],
+      surfaceStyle: 'card',
+      themeMode: 'adaptive',
+      source: {
+        kind: 'remote',
+        entryUrl:
+          'https://bg4jts.github.io/ohmy-tab/registry/widgets/dev-toolbox/index.html',
+      },
+      permissions: { storage: true, domains: [] },
+      configSchema: [
+        {
+          key: 'defaultTool',
+          type: 'select',
+          label: { en: 'Default Tab', zh: '默认工具页' },
+          default: 'time',
+          options: [
+            { value: 'time', label: { en: 'Timestamp', zh: '时间戳' } },
+            { value: 'json', label: { en: 'JSON', zh: 'JSON' } },
+            { value: 'base64', label: { en: 'Base64', zh: 'Base64' } },
+            { value: 'uuid', label: { en: 'UUID', zh: 'UUID' } },
+          ],
+        },
+      ],
+    },
+    {
+      schemaVersion: 2,
+      id: 'breathing-orb',
+      version: '1.0.0',
+      name: { en: 'Breathing Orb', zh: '正念呼吸光环' },
+      description: {
+        en: 'Frameless atmospheric mindfulness breathing guide (Box 4-4-4-4 / 4-7-8 / Coherent) with lifecycle auto-pause.',
+        zh: '无边框氛围感呼吸冥想引导器（4-4-4-4 方盒呼吸 / 4-7-8 助眠），后台自动休眠。',
+      },
+      author: 'OhMyTab Official',
+      category: 'creative',
+      defaultSize: '2x2',
+      supportedSizes: ['2x1', '2x2', '4x2', '4x3'],
+      surfaceStyle: 'frameless',
+      themeMode: 'custom',
+      source: {
+        kind: 'remote',
+        entryUrl:
+          'https://bg4jts.github.io/ohmy-tab/registry/widgets/breathing-orb/index.html',
+      },
+      permissions: { storage: false, domains: [] },
+      configSchema: [
+        {
+          key: 'pattern',
+          type: 'select',
+          label: { en: 'Breathing Rhythm', zh: '呼吸节律' },
+          default: 'box',
+          options: [
+            {
+              value: 'box',
+              label: { en: 'Box Breathing (4-4-4-4)', zh: '方盒呼吸 (4-4-4-4)' },
+            },
+            { value: '478', label: { en: '4-7-8 Relaxing', zh: '4-7-8 舒缓助眠' } },
+            {
+              value: 'coherent',
+              label: { en: 'Coherent (5-5)', zh: '平衡共振 (5-5)' },
+            },
+          ],
+        },
+      ],
+    },
+    {
+      schemaVersion: 2,
+      id: 'flip-clock',
+      version: '1.0.0',
+      name: { en: 'Mechanical Flip Clock', zh: '机械翻页时钟' },
+      description: {
+        en: 'Frameless retro split-flap mechanical clock with dual Light/Dark palettes and 12h/24h support.',
+        zh: '无边框复古机械翻页时钟，深浅双色质感面板，支持 12/24 小时制与秒数开关。',
+      },
+      author: 'OhMyTab Official',
+      category: 'time',
+      defaultSize: '4x2',
+      supportedSizes: ['2x1', '2x2', '4x2', '4x3'],
+      surfaceStyle: 'frameless',
+      themeMode: 'custom',
+      source: {
+        kind: 'remote',
+        entryUrl:
+          'https://bg4jts.github.io/ohmy-tab/registry/widgets/flip-clock/index.html',
+      },
+      permissions: { storage: false, domains: [] },
+      configSchema: [
+        {
+          key: 'use24Hour',
+          type: 'boolean',
+          label: { en: '24-Hour Format', zh: '24 小时制' },
+          default: true,
+        },
+        {
+          key: 'showSeconds',
+          type: 'boolean',
+          label: { en: 'Show Seconds', zh: '显示秒数' },
+          default: true,
         },
       ],
     },

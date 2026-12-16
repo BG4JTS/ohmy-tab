@@ -10,8 +10,9 @@ coverage/
 test-results/
 playwright-report/
 
-# Internal planning & PRD docs
-docs/
+# Internal planning & PRD docs (only docs/wiki/ is tracked)
+docs/*
+!docs/wiki/
 
 # Logs & OS files
 *.log

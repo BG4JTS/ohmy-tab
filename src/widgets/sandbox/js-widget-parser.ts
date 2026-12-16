@@ -135,9 +135,11 @@ export function buildJsWidgetWrapperHtml(
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
+<meta name="color-scheme" content="dark light" />
 <style>
+  html{color-scheme:dark light}
   *,*::before,*::after{box-sizing:border-box}
-  html,body,#app{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:transparent;color:var(--omt-text,inherit);font-family:var(--omt-font-sans,system-ui,sans-serif)}
+  html,body,#app{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:transparent;color:var(--omt-text,CanvasText);font-family:var(--omt-font-sans,system-ui,sans-serif)}
 </style>
 </head>
 <body>
@@ -149,6 +151,17 @@ export function buildJsWidgetWrapperHtml(
   const pending = new Map();
   const subs = { theme: new Set(), resize: new Set(), lifecycle: new Set(), config: new Set(), init: new Set() };
   const emit = (k, v) => { for (const fn of subs[k]) { try { fn(v); } catch {} } };
+  const applyTheme = (t) => {
+    if (!t || typeof t !== 'object') return;
+    const r = document.documentElement;
+    if (typeof t.paradigm === 'string') r.dataset.paradigm = t.paradigm;
+    if (typeof t.mode === 'string') { r.dataset.mode = t.mode; r.style.colorScheme = t.mode; }
+    if (t.tokens && typeof t.tokens === 'object') {
+      for (const [k, v] of Object.entries(t.tokens)) {
+        if (k.startsWith('--omt-') && typeof v === 'string') r.style.setProperty(k, v);
+      }
+    }
+  };
   const rpc = (method, params) => new Promise((resolve, reject) => {
     const id = 'rpc-' + (++seq);
     pending.set(id, { resolve, reject });
@@ -159,12 +172,14 @@ export function buildJsWidgetWrapperHtml(
     if (!m || typeof m !== 'object') return;
     if (m.type === 'omt:init') {
       ctx = m;
+      if (m.theme) applyTheme(m.theme);
       emit('init', m);
       if (m.theme) emit('theme', m.theme);
       if (m.size) emit('resize', m.size);
       if (m.config) emit('config', m.config);
     } else if (m.type === 'omt:theme' && m.payload) {
       if (ctx) ctx = { ...ctx, theme: m.payload };
+      applyTheme(m.payload);
       emit('theme', m.payload);
     } else if (m.type === 'omt:resize') {
       emit('resize', m);
