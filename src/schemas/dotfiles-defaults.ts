@@ -1,4 +1,4 @@
-import type { LocalePreference } from '@/i18n/messages';
+import type { LocalePreference } from '@/i18n/registry';
 import type { SandboxedWidgetManifest } from '@/marketplace/registry-schema';
 import { DEFAULT_THEME_CONFIG } from '@/themes/presets';
 import type { ThemeConfig } from '@/themes/types';

@@ -17,7 +17,7 @@ export interface DebugOverviewTabProps {
 }
 
 export function DebugOverviewTab({ fps, viewport }: DebugOverviewTabProps) {
-  const { t, resolvedLocale } = useI18n();
+  const { t, resolvedLocale } = useI18n('debug');
   const paradigm = useSettingsStore((s) => s.theme.paradigm);
   const mode = useSettingsStore((s) => s.theme.mode);
   const seedColor = useSettingsStore((s) => s.theme.seedColor);

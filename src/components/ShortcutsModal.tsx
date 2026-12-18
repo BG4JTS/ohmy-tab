@@ -8,7 +8,7 @@ interface ShortcutsModalProps {
 }
 
 export default function ShortcutsModal({ onClose }: ShortcutsModalProps) {
-  const { t } = useI18n();
+  const { t } = useI18n('desktop');
   const titleId = useId();
 
   const rows = [

@@ -16,7 +16,7 @@ function formatLogTime(ts: number): string {
 }
 
 export function DebugLogsTab() {
-  const { t } = useI18n();
+  const { t } = useI18n('debug');
   const logs = useDebugStore((s) => s.logs);
   const clearLogs = useDebugStore((s) => s.clearLogs);
   const log = useDebugStore((s) => s.log);

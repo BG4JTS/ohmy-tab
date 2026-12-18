@@ -1,4 +1,9 @@
-import type { LocalePreference, MessageKey } from '@/i18n/messages';
+import {
+  LOCALE_REGISTRY,
+  type LocalePreference,
+  SUPPORTED_LOCALES,
+} from '@/i18n/registry';
+import type { NamespaceMessageKey, TranslateFn } from '@/i18n/types';
 import type { DesktopItem, QuickLinkItem } from '@/schemas/dotfiles';
 import {
   DEFAULT_SEARCH_ENGINES,
@@ -23,7 +28,7 @@ export interface OmniSuggestionLink {
 }
 
 export interface BuildCommandsDeps {
-  t: (key: MessageKey) => string;
+  t: TranslateFn<NamespaceMessageKey<'core'>>;
   setParadigm: (p: ThemeParadigm) => void;
   setColorMode: (m: ColorMode) => void;
   toggleZenMode: () => void;
@@ -106,18 +111,15 @@ export function buildPaletteCommands({
       label: t('omnibar.cmd.debug'),
       run: () => onToggleDebug?.(),
     },
-    {
-      id: 'zh',
-      keywords: 'zh chinese 中文 语言',
-      label: t('omnibar.cmd.langZh'),
-      run: () => setLocale('zh-CN'),
-    },
-    {
-      id: 'en',
-      keywords: 'en english language',
-      label: t('omnibar.cmd.langEn'),
-      run: () => setLocale('en-US'),
-    },
+    ...SUPPORTED_LOCALES.map((code) => {
+      const meta = LOCALE_REGISTRY[code];
+      return {
+        id: meta.commandId,
+        keywords: meta.commandKeywords,
+        label: t('omnibar.cmd.switchLang', { language: meta.nativeLabel }),
+        run: () => setLocale(code),
+      };
+    }),
   ];
 }
 

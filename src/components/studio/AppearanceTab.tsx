@@ -21,7 +21,7 @@ const COLOR_MODES: readonly ColorMode[] = ['dark', 'light', 'system'];
 const FONT_FAMILIES: readonly FontFamilyPreference[] = ['sans', 'serif', 'mono'];
 
 export function AppearanceTab() {
-  const { t } = useI18n();
+  const { t } = useI18n('studio');
   const paradigm = useSettingsStore((s) => s.theme.paradigm);
   const mode = useSettingsStore((s) => s.theme.mode);
   const seedColor = useSettingsStore((s) => s.theme.seedColor);

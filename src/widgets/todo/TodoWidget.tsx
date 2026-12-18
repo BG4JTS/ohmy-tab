@@ -6,7 +6,7 @@ import { useSettingsStore } from '@/stores/use-settings-store';
 import { Badge, Button, IconButton, Input } from '@/ui';
 
 export default function TodoWidget() {
-  const { t } = useI18n();
+  const { t } = useI18n('widgets');
   const headingId = useId();
   const todos = useSettingsStore((s) => s.todos);
   const addTodo = useSettingsStore((s) => s.addTodo);

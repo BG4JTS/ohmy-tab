@@ -10,7 +10,7 @@ const OPACITY_PRESETS = [
 ] as const;
 
 export function ForegroundOpacityCard() {
-  const { t, resolvedLocale } = useI18n();
+  const { t, resolvedLocale } = useI18n(['wallpaper', 'studio']);
   const isZh = resolvedLocale === 'zh-CN';
   const surfaceOpacity = useSettingsStore((s) => s.wallpaper.surfaceOpacity ?? 1);
   const showHeroClock = useSettingsStore((s) => s.clock.showHeroClock ?? true);

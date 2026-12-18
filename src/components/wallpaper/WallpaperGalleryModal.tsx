@@ -29,7 +29,7 @@ export default function WallpaperGalleryModal({
   onClose,
   initialSection = 'bing',
 }: WallpaperGalleryModalProps) {
-  const { t, resolvedLocale } = useI18n();
+  const { t, resolvedLocale } = useI18n('wallpaper');
   const isZh = resolvedLocale === 'zh-CN';
   const titleId = useId();
 

@@ -5,7 +5,7 @@ import { Input, Surface } from '@/ui';
 import { collectThemeTokensSnapshot } from './debug-diagnostics';
 
 export function DebugTokensTab() {
-  const { t } = useI18n();
+  const { t } = useI18n('debug');
   const paradigm = useSettingsStore((s) => s.theme.paradigm);
   const mode = useSettingsStore((s) => s.theme.mode);
   const seedColor = useSettingsStore((s) => s.theme.seedColor);

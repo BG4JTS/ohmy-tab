@@ -32,7 +32,7 @@ export function AppStoreTab({
   onAddCustomApp,
   onCloseModal,
 }: AppStoreTabProps) {
-  const { resolvedLocale } = useI18n();
+  const { resolvedLocale } = useI18n('store');
   const copy = STORE_COPY[resolvedLocale];
 
   return (

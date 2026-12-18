@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import type { MessageKey } from '@/i18n/messages';
+import type { NoParamMessageKey } from '@/i18n/types';
 import { useI18n } from '@/i18n/use-i18n';
 import { useSettingsStore } from '@/stores/use-settings-store';
 
-function getGreetingKey(hour: number): MessageKey {
+function getGreetingKey(hour: number): NoParamMessageKey<'core'> {
   if (hour >= 5 && hour < 12) return 'clock.greeting.morning';
   if (hour >= 12 && hour < 18) return 'clock.greeting.afternoon';
   if (hour >= 18 && hour < 23) return 'clock.greeting.evening';

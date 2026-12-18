@@ -90,7 +90,7 @@ export function WallpaperGalleryContent({
   onApplyLive,
   onApplyLocal,
 }: WallpaperGalleryContentProps) {
-  const { t } = useI18n();
+  const { t } = useI18n('wallpaper');
 
   if (section === 'live') {
     return (

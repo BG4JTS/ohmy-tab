@@ -28,7 +28,7 @@ function computeDayDelta(targetDate: string): number {
 }
 
 export default function CountdownWidget() {
-  const { t, resolvedLocale } = useI18n();
+  const { t, resolvedLocale } = useI18n('widgets');
   const headingId = useId();
   const worldClocks = useSettingsStore((s) => s.worldClocks);
   const countdowns = useSettingsStore((s) => s.countdowns);

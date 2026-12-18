@@ -29,6 +29,7 @@ See `docs/wiki/_generated/gates-and-scripts.md` for exact current thresholds and
 | **Gate 4**     | `pnpm build` / `pnpm build:edge`                           | WXT Chromium & Edge MV3 production builds                                                                                                                        |
 | **Gate 5**     | `pnpm audit:budget` (`scripts/quality-gate.mjs`)           | Gzip bundle budgets, `boot.js` raw size, forbidden cold-start preloads, zero default sensitive permissions, MV3 sandbox CSP                                      |
 | **Gate 6**     | `pnpm audit:hygiene` (`scripts/design-hygiene-gate.mjs`)   | Zero hardcoded hex/rgb/hsl colors in UI dirs, zero `transition-all`, zero static `id="omt-..."` in widgets, zero arbitrary z-index, `<= 400` lines per component |
+| **i18n Gate**  | `pnpm audit:i18n` (`scripts/i18n-audit-gate.mjs`)          | 5 static i18n checks: `key-parity`, `placeholder-parity`, `dead-key-scan`, `core-budget` (`<= 80` keys / `<= 4.5 KB`), and `no-eager-all-locales`                |
 | **Registry**   | `pnpm validate:registry` (`scripts/validate-registry.mjs`) | Schema & integrity validation for `registry/*.json` and `registry/widgets/*`                                                                                     |
 | **Gate 8 & 9** | `pnpm gate:visual` (`e2e/*.spec.ts`)                       | Real Chromium Playwright zero-overlap / no-crush / hit-test audit (`e2e/layout-audit.spec.ts`), visual snapshots & Axe A11y (`e2e/visual-a11y.spec.ts`)          |
 | **Gate 10**    | `pnpm audit:wiki` (`scripts/wiki-audit-gate.mjs`)          | 100% source coverage in `docs/wiki/topics/`, 0 dead links/phantom paths, 0 internal-plan/local-path leaks, up-to-date `docs/wiki/_generated/`                    |
@@ -43,6 +44,7 @@ See `docs/wiki/_generated/gates-and-scripts.md` for exact current thresholds and
 
 ## 4. Utility Scripts (`scripts/`)
 
+- `scripts/i18n-audit-gate.mjs`: Static 5-check i18n audit gate (`pnpm audit:i18n`).
 - `scripts/wiki-sync.mjs`: Zero-dependency static extractor generating `docs/wiki/_generated/*.md` (`pnpm wiki:sync`, supports `--check`).
 - `scripts/wiki-audit-gate.mjs`: Gate 10 anti-drift & privacy audit (`pnpm audit:wiki`, supports `--diff-base <ref>` / `--staged`).
 - `scripts/generate-icons.mjs`: Generates extension icons (`public/icon/{16,32,48,128}.png`).

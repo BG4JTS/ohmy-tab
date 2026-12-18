@@ -1,0 +1,33 @@
+import type { ExactNamespaceDict } from '../../types';
+import type { EN_WALLPAPER } from '../en-US/wallpaper';
+
+export const ZH_WALLPAPER = {
+  'studio.wallpaper.source': '背景来源',
+  'studio.wallpaper.none': '纯色/默认',
+  'studio.wallpaper.preset': '艺术预设',
+  'studio.wallpaper.bing': 'Bing 每日壁纸',
+  'studio.wallpaper.online': '在线壁纸',
+  'studio.wallpaper.live': '动态壁纸',
+  'studio.wallpaper.local': '本地媒体',
+  'studio.wallpaper.pack': '动态壁纸包',
+  'studio.wallpaper.openCenter': '打开壁纸中心',
+  'studio.wallpaper.rotation': '定时自动轮换',
+  'studio.wallpaper.rotation.off': '关闭',
+  'studio.wallpaper.rotation.tab': '每次新标签',
+  'studio.wallpaper.rotation.hourly': '每小时',
+  'studio.wallpaper.rotation.daily': '每日',
+  'studio.wallpaper.live.aurora': '极光流动',
+  'studio.wallpaper.live.starfield': '深空星海',
+  'studio.wallpaper.live.rain': '静谧雨夜',
+  'studio.wallpaper.live.waves': '流体波纹',
+  'studio.wallpaper.live.constellation': '星轨连线',
+  'studio.wallpaper.live.mesh-flow': 'M3 流体网格',
+  'studio.wallpaper.live.matrix': '终端代码雨',
+  'studio.wallpaper.autoExtract': '应用壁纸时自动提取 Material You (M3) 种子色',
+  'studio.wallpaper.extracting': '正在提取 HCT 动态调色板...',
+  'studio.wallpaper.extracted': '已提取种子色 {hex}',
+  'studio.wallpaper.blur': '背景模糊度',
+  'studio.wallpaper.dim': '暗色遮罩强度',
+  'studio.wallpaper.surfaceOpacity': '壁纸前方控件透明度',
+  'studio.wallpaper.extractM3Now': '提取并适配 M3 主题色',
+} as const satisfies ExactNamespaceDict<typeof EN_WALLPAPER>;

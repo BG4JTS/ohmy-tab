@@ -14,7 +14,7 @@ import { QuickLinkCard } from './QuickLinkCard';
 import { QuickLinkEditor } from './QuickLinkEditor';
 
 export function QuickLinksWidget() {
-  const { t } = useI18n();
+  const { t } = useI18n('widgets');
   const headingId = useId();
 
   const quickLinks = useSettingsStore((s) => s.quickLinks);

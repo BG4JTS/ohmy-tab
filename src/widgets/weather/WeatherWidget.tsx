@@ -42,7 +42,7 @@ export default function WeatherWidget({
   itemId,
   instanceConfig,
 }: WidgetRuntimeProps = {}) {
-  const { t } = useI18n();
+  const { t } = useI18n('widgets');
   const uid = useId();
   const headingId = `${uid}-heading`;
   const cityInputId = `${uid}-city`;

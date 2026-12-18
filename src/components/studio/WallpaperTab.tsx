@@ -46,7 +46,7 @@ const QUICK_LIVE: readonly LiveWallpaperId[] = [
 const ROTATION_MODES: readonly WallpaperRotation[] = ['off', 'tab', 'hourly', 'daily'];
 
 export function WallpaperTab({ onOpenWallpaperCenter }: WallpaperTabProps) {
-  const { t, resolvedLocale } = useI18n();
+  const { t, resolvedLocale } = useI18n('wallpaper');
   const isZh = resolvedLocale === 'zh-CN';
   const wallpaper = useSettingsStore((s) => s.wallpaper);
   const colorMode = useSettingsStore((s) => s.theme.mode);

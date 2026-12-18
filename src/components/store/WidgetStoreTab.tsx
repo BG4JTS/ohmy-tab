@@ -33,7 +33,7 @@ export function WidgetStoreTab({
   onInstallWidget,
   onRemoveWidgetType,
 }: WidgetStoreTabProps) {
-  const { t, resolvedLocale } = useI18n();
+  const { t, resolvedLocale } = useI18n(['store', 'widgets']);
   const copy = STORE_COPY[resolvedLocale];
 
   const badgeLabel = (badge?: WidgetStoreItem['badge']) => {

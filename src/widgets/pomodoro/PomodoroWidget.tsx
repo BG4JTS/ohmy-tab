@@ -18,7 +18,7 @@ function formatTimer(totalSeconds: number): string {
  * Per-second countdown runs strictly inside this component with zero sibling re-renders.
  */
 export default function PomodoroWidget() {
-  const { t } = useI18n();
+  const { t } = useI18n('widgets');
   const headingId = useId();
   const focusMinutes = useSettingsStore((s) => s.pomodoro.focusMinutes);
   const breakMinutes = useSettingsStore((s) => s.pomodoro.breakMinutes);

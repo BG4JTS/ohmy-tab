@@ -58,9 +58,12 @@ sequenceDiagram
 ## 4. Subsystems Covered
 
 - **i18n (`src/i18n/`)**:
-  - `core.ts`: Locale preference (`system` | `en-US` | `zh-CN`) and L1 persistence (`omt:l1:locale`).
-  - `messages-en.ts` / `messages-zh.ts` / `messages.ts`: Typed `MessageKey` dictionaries (English & Simplified Chinese).
-  - `runtime.ts` & `use-i18n.ts`: React hook `useI18n()` returning `{ t, locale }`.
+  - `registry.ts`: Single source of truth `LOCALE_REGISTRY`, `SUPPORTED_LOCALES`, `LOCALE_PREFERENCES`, and BCP-47 fallback chain resolution (`matchBcp47Locale`, `getLocaleFallbackChain`).
+  - `types.ts`: 8-namespace union (`I18nNamespace`: `core`, `desktop`, `studio`, `style-editor`, `wallpaper`, `store`, `widgets`, `debug`), compile-time placeholder inference (`ExtractPlaceholderKeys<T>`, `MessageParams<T>`), and `NoParamMessageKey`.
+  - `core.ts`: Locale resolution (`auto` | `en-US` | `zh-CN`), L1 persistence (`omt:l1:locale`), ICU plural formatting (`{count, plural, ...}`), and lightweight `Intl` helpers.
+  - `locales/{en-US,zh-CN}/*.ts`: 8 isomorphic domain-scoped dictionaries (`en-US` is the compile-time source of truth; target locales enforce parity via `satisfies ExactNamespaceDict<...>`).
+  - `runtime.ts` & `use-i18n.ts`: Fine-grained `(locale, namespace)` lazy loader with in-flight deduplication and React hook `useI18n(namespaces?)` returning `{ t, locale, resolvedLocale, formatNumber, formatRelativeTime, formatDateTime }`.
+  - `test-helpers.ts`: Synchronous/async preload utilities for Vitest (never imported by production code).
 - **Utilities (`src/utils/`)**:
   - `browser-permissions.ts`: Wraps `wxt/browser` `permissions.contains/request/remove` for `optional_permissions` (`bookmarks`, `topSites`, `favicon`, dynamic origin access).
   - `safe-math.ts`: CSP-safe arithmetic parser/evaluator used by OmniBar `=` calculator (zero `eval`/`Function`).
@@ -71,6 +74,6 @@ sequenceDiagram
 
 ## 5. Common Modification Recipes
 
-- **Add a UI translation string**: Add the key to both `src/i18n/messages-en.ts` and `src/i18n/messages-zh.ts` (TypeScript enforces key parity via `src/i18n/messages.ts`).
+- **Add a UI translation string**: Add the key to both `src/i18n/locales/en-US/<namespace>.ts` and `src/i18n/locales/zh-CN/<namespace>.ts`, declare the namespace in `useI18n('<namespace>')`, and verify with `pnpm audit:i18n` (enforces key parity, placeholder parity, dead-key scan, core budget, and lazy loading).
 - **Add a global shortcut**: Add the key handler in `onGlobalKey` inside `src/entrypoints/newtab/NewTabApp.tsx` and document it in `src/components/ShortcutsModal.tsx`.
 - **Request an optional browser permission**: Always route through `src/utils/browser-permissions.ts` and declare the permission in `optional_permissions` inside `wxt.config.ts`, never in `permissions`.
