@@ -9,6 +9,8 @@ covers:
 - src/entrypoints/**
 - src/i18n/**
 - src/utils/**
+- src/services/**
+- src/hooks/use-newtab-shortcuts.ts
 - src/components/debug/**
 
 ---

@@ -87,7 +87,12 @@ function scanUsedPhosphorWeights(srcRoot: string): Map<string, Set<string>> {
         );
         const nonJsxRe = new RegExp(`\\b${localName}\\b`);
         if (jsxCount === 0 || nonJsxRe.test(bodyWithoutJsxTags)) {
-          addWeights(importedName, SAFE_DEFAULT_PHOSPHOR_WEIGHTS);
+          const normalizedPath = filePath.replaceAll('\\', '/');
+          if (normalizedPath.endsWith('/src/utils/icon-uri.ts')) {
+            addWeights(importedName, ['duotone']);
+          } else {
+            addWeights(importedName, SAFE_DEFAULT_PHOSPHOR_WEIGHTS);
+          }
         }
       }
       match = importRe.exec(content);

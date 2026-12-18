@@ -5,25 +5,21 @@
 
 | Key | Referenced In |
 | :--- | :--- |
+| `omt:cache:bing-archive:` | `src/wallpapers/providers/bing-provider.ts` |
 | `omt:cache:bing-gallery:` | `src/wallpapers/providers/bing-provider.ts` |
 | `omt:cache:bing-wp:` | `src/utils/wallpaper-services.ts` |
-| `omt:cache:registry-catalog:v2` | `src/marketplace/registry-client.ts` |
+| `omt:cache:network-profile:v1` | `src/wallpapers/network-router.ts` |
+| `omt:cache:registry-catalog:v3` | `src/marketplace/registry-client.ts` |
 | `omt:cache:version-check:v1` | `src/marketplace/update-checker.ts` |
-| `omt:cache:weather` | `src/widgets/weather/weather-client.ts` |
 | `omt:l1:locale` | `src/i18n/core.ts` |
 | `omt:l1:theme-snapshot` | `public/boot.js`, `src/themes/types.ts` |
+| `omt:l2:custom-declarative-specs` | `src/widgets/declarative/core-blueprints.ts` |
+| `omt:l2:decl-kv:` | `src/components/debug/DebugSandboxTab.tsx`, `src/widgets/declarative/data-pipeline.ts` |
 | `omt:l2:settings` | `src/stores/use-settings-store.ts` |
 
 ## Built-in Widget Registry (`src/widgets/registry.ts`)
 
-- `clock`
-- `quick-links`
-- `scratchpad`
-- `todo`
-- `pomodoro`
-- `countdown`
-- `weather`
-- `bookmarks`
+
 
 ## Sandbox Protocol Frame Types (`src/widgets/sandbox/protocol.ts`)
 
@@ -38,4 +34,4 @@
 
 ## Zustand Store Interfaces
 
-- `useSettingsStore` (`src/stores/use-settings-store.ts` -> `SettingsState`, 55 actions): `setLocale`, `setRegistryBaseUrl`, `setParadigm`, `setColorMode`, `setSeedColor`, `setM3Variant`, `setFontFamily`, `setCustomCss`, `applyThemePatch`, `updateWallpaper`, `updateBgm`, `setDefaultEngine`, `addSearchEngine`, `removeSearchEngine`, `updateClock`, `addQuickLinkGroup`, `removeQuickLinkGroup`, `addQuickLink`, `updateQuickLink`, `removeQuickLink`, `reorderQuickLinks`, `importQuickLinksBatch`, `setUseFavicons`, `addNote`, `selectNote`, `updateNoteContent`, `renameNote`, `deleteNote`, `addTodo`, `toggleTodo`, `removeTodo`, `clearCompletedTodos`, `updatePomodoro`, `addCountdown`, `removeCountdown`, `addWorldClock`, `removeWorldClock`, `updateWeather`, `toggleZenMode`, `setZenMode`, `toggleWidget`, `addDesktopApp`, `updateDesktopApp`, `addDesktopWidget`, `addOnlineDesktopWidget`, `updateDesktopWidgetConfig`, `removeDesktopItem`, `removeDesktopWidgetsByType`, `resizeDesktopItem`, `reorderDesktopItems`, `applyWorkspacePreset`, `getDotfilesSnapshot`, `exportDotfilesJson`, `applyImportedDotfiles`, `resetDefaults`
+- `useSettingsStore` (`src/stores/use-settings-store.ts` -> `SettingsState`, 8 actions): `developer`, `ecosystem`, `setLocale`, `applyWorkspacePreset`, `getDotfilesSnapshot`, `exportDotfilesJson`, `applyImportedDotfiles`, `resetDefaults`

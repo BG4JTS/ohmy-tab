@@ -4,11 +4,6 @@ import {
   type WallpaperFitMode,
   type WallpaperFocalPoint,
 } from '@/schemas/dotfiles-defaults';
-import { resolveProxiedImageUrl } from '@/wallpapers/network-router';
-import {
-  cacheOnlineWallpaperToOpfs,
-  loadCachedOnlineWallpaper,
-} from '@/wallpapers/online-cache';
 
 export function buildBackdropFilterStyle(opts: {
   blur: number;
@@ -96,6 +91,13 @@ export async function resolveOnlineBackdropUrl(params: {
 
   if (!targetUrl) return { url: null, blobUrlToRevoke: null };
 
+  const [
+    { resolveProxiedImageUrl },
+    { cacheOnlineWallpaperToOpfs, loadCachedOnlineWallpaper },
+  ] = await Promise.all([
+    import('@/wallpapers/network-router'),
+    import('@/wallpapers/online-cache'),
+  ]);
   const resolvedUrl = resolveProxiedImageUrl(targetUrl, params.imageProxyBaseUrl);
   if (!/\.(mp4|webm)(\?|$)/i.test(resolvedUrl)) {
     const cachedBlob = await loadCachedOnlineWallpaper(resolvedUrl);

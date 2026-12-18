@@ -7,25 +7,23 @@ covers:
 
 - public/widget-sandbox.html
 - src/widgets/**
+- src/developer/**
+- src/components/developer/**
+- src/styles/declarative-blocks.css
 - packages/widget-sdk/src/**
 
 ---
 
 # Built-in Widgets, OmniBar & Open Sandboxed Widget Runtime
 
-## 1. Built-in Widgets (`src/widgets/`)
+## 1. Declarative Widgets & Shell Widgets (`src/widgets/`)
 
-All 8 desktop widgets are lazy-loaded via `WIDGET_REGISTRY` (`src/widgets/registry.ts`):
+Desktop grid widgets run on the embedded declarative engine (`src/widgets/declarative/`):
 
-- `clock` (`clock/ClockDesktopWidget.tsx`, hero `clock/ClockWidget.tsx`)
-- `quick-links` (`quick-links/QuickLinksWidget.tsx`, `QuickLinkCard.tsx`, `QuickLinkEditor.tsx`)
-- `scratchpad` (`scratchpad/ScratchpadWidget.tsx`)
-- `todo` (`todo/TodoWidget.tsx`)
-- `pomodoro` (`pomodoro/PomodoroWidget.tsx`)
-- `countdown` (`countdown/CountdownWidget.tsx`)
-- `weather` (`weather/WeatherWidget.tsx`, `weather/weather-client.ts` — opt-in Open-Meteo)
-- `bookmarks` (`bookmarks/BookmarksWidget.tsx` — gated by optional `bookmarks` permission)
-- **OmniBar 2.0 (`omnibar/`)**: `OmniBarWidget.tsx`, `OmniBarDropdown.tsx`, `omnibar-utils.ts` — custom search engine prefixes, instant local QuickLinks search, `>` command palette, and CSP-safe `=` inline calculator (`src/utils/safe-math.ts`).
+- **Core Offline Blueprints (`src/widgets/declarative/core-blueprints.ts`)**: `core-clock`, `core-quick-links`, `core-todo`, `core-scratchpad`, `core-pomodoro`, `core-countdown`, `core-year-progress`, `core-habit-heatmap`, `core-bookmarks`.
+- **Declarative Runtime**: `schema.ts` (Valibot spec validation), `expr-engine.ts` (zero-`eval` interpolation & pipes), `data-pipeline.ts` (`static`, `http-json`, `rss-atom`, `ical`, `local-kv`, `browser`, `system`), `blocks/` (native `--omt-*` UI primitives & isolated interactive leaves), `adapters/` (Glance, Homepage, Adaptive Cards, RSS/OPML), `yaml-codec.ts`, and `DeclarativeWidgetHost.tsx`.
+- **Hero Shell Widgets**: `clock/ClockWidget.tsx` (top hero clock) and **OmniBar 2.0 (`omnibar/`)** (`OmniBarWidget.tsx`, `OmniBarDropdown.tsx`, `omnibar-utils.ts` — custom search engine prefixes, instant local QuickLinks search, `>` command palette, and CSP-safe `=` inline calculator).
+- **Developer Options (`src/developer/schema.ts`, `src/components/developer/DeveloperSandboxDrawer.tsx`)**: Hidden by default; unlocked via 7-tap version unlock in Dotfiles tab with 4 security levels (`disabled`, `strict-local`, `allowlisted`, `experimental`), granular RPC/network switches, and Kill Switch.
 
 **Built-in Widget Invariants** (enforced by Gate 6 & Gate 8):
 
@@ -69,5 +67,5 @@ flowchart LR
 
 ## 4. Common Modification Recipes
 
-- **Add a new built-in widget**: Follow `prompts/workflows/create-widget.md` — create `src/widgets/<id>/`, add `<id>` to `WidgetId` in `src/schemas/dotfiles-defaults.ts` & `src/schemas/dotfiles.ts`, register lazy entry in `src/widgets/registry.ts`, add store metadata in `src/components/widget-store-catalog.ts`, then run `pnpm wiki:sync && pnpm gate`.
+- **Add a new declarative widget**: Define a `DeclarativeWidgetSpec` in `src/widgets/declarative/core-blueprints.ts` or `registry/blueprints/*.yaml`, add store metadata in `src/components/widget-store-catalog.ts` or `registry/catalog.json`, then run `pnpm wiki:sync && pnpm gate`.
 - **Add a new sandbox RPC capability**: Define request/response schemas in `src/widgets/sandbox/protocol.ts`, enforce permission checks in `src/widgets/sandbox/host-bridge.ts`, expose client method in `packages/widget-sdk/src/index.ts`, and add unit tests in `tests/widget-sandbox-bridge.test.ts`.

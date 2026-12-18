@@ -8,6 +8,8 @@ import {
 import {
   type FormEvent,
   type KeyboardEvent,
+  lazy,
+  Suspense,
   useCallback,
   useEffect,
   useId,
@@ -25,13 +27,19 @@ import { useSettingsStore } from '@/stores/use-settings-store';
 import { Button } from '@/ui/Button';
 import { IconButton } from '@/ui/IconButton';
 import { evaluateSafeMath } from '@/utils/safe-math';
-import { OmniBarEnginePopover, OmniBarSuggestionsPopover } from './OmniBarDropdown';
 import {
   buildPaletteCommands,
   buildSearchTargetUrl,
   matchOmniSuggestionLinks,
   type PaletteCommand,
 } from './omnibar-utils';
+
+const LazyOmniBarEnginePopover = lazy(() =>
+  import('./OmniBarDropdown').then((m) => ({ default: m.OmniBarEnginePopover })),
+);
+const LazyOmniBarSuggestionsPopover = lazy(() =>
+  import('./OmniBarDropdown').then((m) => ({ default: m.OmniBarSuggestionsPopover })),
+);
 
 export { buildSearchTargetUrl };
 
@@ -298,14 +306,18 @@ export function OmniBarWidget({
             ) : null}
           </Button>
 
-          <OmniBarEnginePopover
-            open={engineMenuOpen}
-            onClose={() => setEngineMenuOpen(false)}
-            anchorRef={engineTriggerRef}
-            engines={engines}
-            activeEngineId={activeEngine?.id}
-            onSelectEngine={selectEngine}
-          />
+          {engineMenuOpen ? (
+            <Suspense fallback={null}>
+              <LazyOmniBarEnginePopover
+                open={engineMenuOpen}
+                onClose={() => setEngineMenuOpen(false)}
+                anchorRef={engineTriggerRef}
+                engines={engines}
+                activeEngineId={activeEngine?.id}
+                onSelectEngine={selectEngine}
+              />
+            </Suspense>
+          ) : null}
         </div>
 
         <label htmlFor={inputId} className="sr-only">
@@ -349,20 +361,24 @@ export function OmniBarWidget({
         </IconButton>
       </form>
 
-      <OmniBarSuggestionsPopover
-        open={showDropdown}
-        onClose={() => setDropdownDismissed(true)}
-        anchorRef={formRef}
-        isMathMode={isMathMode}
-        isCommandMode={isCommandMode}
-        mathResult={mathResult}
-        copiedMath={copiedMath}
-        onCopyMath={(val) => void copyMathToClipboard(val)}
-        matchedCommands={matchedCommands}
-        onExecuteCommand={executeCommand}
-        matchedLinks={matchedLinks}
-        selectedIndex={selectedIndex}
-      />
+      {showDropdown ? (
+        <Suspense fallback={null}>
+          <LazyOmniBarSuggestionsPopover
+            open={showDropdown}
+            onClose={() => setDropdownDismissed(true)}
+            anchorRef={formRef}
+            isMathMode={isMathMode}
+            isCommandMode={isCommandMode}
+            mathResult={mathResult}
+            copiedMath={copiedMath}
+            onCopyMath={(val) => void copyMathToClipboard(val)}
+            matchedCommands={matchedCommands}
+            onExecuteCommand={executeCommand}
+            matchedLinks={matchedLinks}
+            selectedIndex={selectedIndex}
+          />
+        </Suspense>
+      ) : null}
     </div>
   );
 }

@@ -703,3 +703,24 @@ export const DEFAULT_DOTFILES: OhMyTabDotfiles = {
     desktopItems: DEFAULT_DESKTOP_ITEMS,
   },
 };
+
+export function mapLegacyWidgetIdToCore(widgetId: WidgetId): string {
+  switch (widgetId) {
+    case 'clock':
+      return 'core-clock';
+    case 'quick-links':
+      return 'core-quick-links';
+    case 'scratchpad':
+      return 'core-scratchpad';
+    case 'todo':
+      return 'core-todo';
+    case 'pomodoro':
+      return 'core-pomodoro';
+    case 'countdown':
+      return 'core-countdown';
+    case 'bookmarks':
+      return 'core-bookmarks';
+    case 'weather':
+      return 'weather-open-meteo';
+  }
+}

@@ -59,7 +59,7 @@ describe('In-Extension Debug Mode Integration', () => {
     expect(screen.queryByRole('region', { name: /Debug Inspector/i })).toBeNull();
 
     // Open Theme Studio -> Dotfiles tab and enable Debug Mode
-    await user.click(screen.getByRole('button', { name: /Theme Studio/i }));
+    await user.click(await screen.findByRole('button', { name: /Theme Studio/i }));
     await user.click(await screen.findByRole('button', { name: /Dotfiles/i }));
 
     const debugSwitch = await screen.findByRole('switch', {

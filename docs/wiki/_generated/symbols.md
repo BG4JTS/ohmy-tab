@@ -12,14 +12,16 @@ Compact AST-extracted export index for `src/` and `packages/widget-sdk/src/`.
 - `src/components/AppIconTile.tsx`: `fn:AppIconTile`
 - `src/components/BgmPlayer.tsx`: `interface:BgmPlayerProps`, `fn:BgmPlayer`, `default:BgmPlayer`
 - `src/components/DesktopGrid.tsx`: `fn:DesktopGrid`, `default:DesktopGrid`
+- `src/components/FloatingDock.tsx`: `interface:FloatingDockProps`, `fn:FloatingDock`
 - `src/components/LiveCanvasBackdrop.tsx`: `type:CanvasLiveMode`, `default fn:LiveCanvasBackdrop`
 - `src/components/ShortcutsModal.tsx`: `default fn:ShortcutsModal`
+- `src/components/ShowcaseController.tsx`: `default fn:ShowcaseController`
+- `src/components/ShowcaseOverlay.tsx`: `fn:ShowcaseOverlay`
 - `src/components/ThemeStudioDrawer.tsx`: `default fn:ThemeStudioDrawer`
 - `src/components/TileContextMenu.tsx`: `interface:TileContextMenuProps`, `fn:TileContextMenu`
 - `src/components/WallpaperBackdrop.tsx`: `fn:WallpaperBackdrop`
 - `src/components/WidgetGalleryModal.tsx`: `default fn:WidgetGalleryModal`
 - `src/components/WidgetShell.tsx`: `interface:WidgetShellProps`, `fn:WidgetShell`
-- `src/components/WidgetStorePreviews.tsx`: `fn:WidgetCategoryIcon`, `fn:SizeGridGlyph`, `fn:WidgetMiniaturePreview`
 - `src/components/use-pointer-flip.ts`: `interface:UsePointerFlipOptions`, `interface:PointerFlipDragState`, `fn:usePointerFlip`
 - `src/components/widget-store-catalog.ts`: `type:WidgetStoreCategory`, `type:AppStoreCategory`, `interface:LocalizedText`, `interface:WidgetStoreItem`, `interface:CuratedAppItem`, `const:WIDGET_STORE_ITEMS`, `const:CURATED_APPS`, `const:STORE_COPY`, `const:APP_ACCENT_SWATCHES`, `fn:pickLocaleText`
 
@@ -28,29 +30,50 @@ Compact AST-extracted export index for `src/` and `packages/widget-sdk/src/`.
 - `src/components/debug/DebugInspector.tsx`: `default fn:DebugInspector`
 - `src/components/debug/DebugLogsTab.tsx`: `fn:DebugLogsTab`
 - `src/components/debug/DebugOverviewTab.tsx`: `interface:DebugOverviewTabProps`, `fn:DebugOverviewTab`
+- `src/components/debug/DebugSandboxTab.tsx`: `fn:DebugSandboxTab`
 - `src/components/debug/DebugStorageTab.tsx`: `fn:DebugStorageTab`
 - `src/components/debug/DebugTokensTab.tsx`: `fn:DebugTokensTab`
 - `src/components/debug/debug-diagnostics.ts`: `interface:LocalStorageEntryInfo`, `interface:ThemeTokenEntry`, `interface:StorageAndPermissionsReport`, `fn:isSensitiveStorageKey`, `fn:utf8ByteLength`, `fn:formatBytes`, `fn:getExtensionVersion`, `fn:inspectLocalStorageEntries`, `fn:collectThemeTokensSnapshot`, `fn:collectStorageAndPermissionsReport`, `fn:buildSanitizedDiagnosticsReport`
+
+## `src/components/developer`
+
+- `src/components/developer/DeveloperSandboxDrawer.tsx`: `interface:DeveloperSandboxDrawerProps`, `fn:DeveloperSandboxDrawer`, `default:DeveloperSandboxDrawer`
 
 ## `src/components/store`
 
 - `src/components/store/AppStoreTab.tsx`: `interface:AppStoreTabProps`, `fn:AppStoreTab`
 - `src/components/store/CustomAppForm.tsx`: `interface:CustomAppFormProps`, `fn:CustomAppForm`
 - `src/components/store/CustomOnlineInstaller.tsx`: `interface:CustomOnlineInstallerProps`, `fn:CustomOnlineInstaller`
+- `src/components/store/DeclarativeEditorModal.tsx`: `interface:DeclarativeEditorModalProps`, `fn:DeclarativeEditorModal`, `default:DeclarativeEditorModal`
+- `src/components/store/EcosystemImportTab.tsx`: `interface:EcosystemImportTabProps`, `fn:EcosystemImportTab`, `default:EcosystemImportTab`
 - `src/components/store/OnlineMarketCard.tsx`: `interface:OnlineMarketCardProps`, `fn:OnlineMarketCard`
 - `src/components/store/OnlineMarketTab.tsx`: `fn:OnlineMarketTab`
-- `src/components/store/OnlineWidgetPreview.tsx`: `fn:OnlineWidgetPreview`
 - `src/components/store/StoreCategoryRail.tsx`: `interface:StoreCategoryOption`, `interface:StoreCategoryRailProps`, `fn:StoreCategoryRail`
 - `src/components/store/WidgetConsentModal.tsx`: `interface:WidgetConsentModalProps`, `fn:WidgetConsentModal`
+- `src/components/store/WidgetGalleryHeader.tsx`: `type:GalleryTab`, `fn:WidgetGalleryHeader`
 - `src/components/store/WidgetStoreTab.tsx`: `interface:WidgetStoreTabProps`, `fn:WidgetStoreTab`
 
 ## `src/components/studio`
 
 - `src/components/studio/AppearanceTab.tsx`: `fn:AppearanceTab`
+- `src/components/studio/CustomizeTab.tsx`: `fn:CustomizeTab`, `default:CustomizeTab`
+- `src/components/studio/DeveloperOptionsTab.tsx`: `interface:DeveloperOptionsTabProps`, `fn:DeveloperOptionsTab`, `default:DeveloperOptionsTab`
 - `src/components/studio/DotfilesTab.tsx`: `fn:DotfilesTab`
 - `src/components/studio/ForegroundOpacityCard.tsx`: `fn:ForegroundOpacityCard`
 - `src/components/studio/LayoutTab.tsx`: `interface:LayoutTabProps`, `fn:LayoutTab`
 - `src/components/studio/WallpaperTab.tsx`: `fn:WallpaperTab`
+
+## `src/components/style-editor`
+
+- `src/components/style-editor/CssAutocompleteMenu.tsx`: `interface:AutocompleteItem`, `interface:AutocompleteContext`, `fn:detectCssAutocompleteContext`, `fn:buildAutocompleteItems`, `interface:CssAutocompleteMenuProps`, `fn:CssAutocompleteMenu`
+- `src/components/style-editor/CssDeclarationsEditor.tsx`: `interface:CssDeclarationsEditorProps`, `fn:CssDeclarationsEditor`
+- `src/components/style-editor/ElementPickerOverlay.tsx`: `fn:ElementPickerOverlay`
+- `src/components/style-editor/InspectorQuickSliders.tsx`: `interface:InspectorQuickSlidersProps`, `fn:InspectorQuickSliders`
+- `src/components/style-editor/ProCssStudio.tsx`: `fn:ProCssStudio`, `default:ProCssStudio`
+- `src/components/style-editor/ProCssToolbar.tsx`: `interface:ProCssToolbarProps`, `fn:ProCssToolbar`
+- `src/components/style-editor/SafeStyleBanner.tsx`: `fn:SafeStyleBanner`
+- `src/components/style-editor/TokenControlRow.tsx`: `interface:TokenControlRowProps`, `fn:TokenControlRow`
+- `src/components/style-editor/VisualStyleInspector.tsx`: `fn:VisualStyleInspector`
 
 ## `src/components/wallpaper`
 
@@ -59,17 +82,29 @@ Compact AST-extracted export index for `src/` and `packages/widget-sdk/src/`.
 - `src/components/wallpaper/PackPropertiesEditor.tsx`: `default fn:PackPropertiesEditor`
 - `src/components/wallpaper/PackPropertyField.tsx`: `fn:PackSwitch`, `fn:PackPropertyField`
 - `src/components/wallpaper/PackSandboxBackdrop.tsx`: `default fn:PackSandboxBackdrop`
+- `src/components/wallpaper/WallpaperAdjustmentsCard.tsx`: `fn:WallpaperAdjustmentsCard`
 - `src/components/wallpaper/WallpaperApiKeysPopover.tsx`: `fn:WallpaperApiKeysPopover`
 - `src/components/wallpaper/WallpaperGalleryContent.tsx`: `type:GallerySection`, `fn:isProviderSection`, `fn:WallpaperGalleryContent`
+- `src/components/wallpaper/WallpaperGalleryFilters.tsx`: `fn:WallpaperGalleryFilters`
 - `src/components/wallpaper/WallpaperGalleryModal.tsx`: `default fn:WallpaperGalleryModal`
 - `src/components/wallpaper/WallpaperGridCard.tsx`: `fn:WallpaperGridCard`
 - `src/components/wallpaper/WallpaperLocalSection.tsx`: `fn:WallpaperLocalSection`
 - `src/components/wallpaper/WallpaperPreviewBar.tsx`: `default fn:WallpaperPreviewBar`
+- `src/components/wallpaper/backdrop-utils.ts`: `fn:buildBackdropFilterStyle`, `fn:getBackdropFitStyles`, `fn:resolveOnlineBackdropUrl`
 - `src/components/wallpaper/use-wallpaper-actions.ts`: `fn:useWallpaperActions`
+
+## `src/developer`
+
+- `src/developer/schema.ts`: `interface:SandboxPolicyDecision`, `interface:DeveloperTierMeta`, `const:DEVELOPER_SECURITY_TIERS`, `fn:evaluateSandboxPolicy`, `fn:syncWidgetBoundsDebugAttribute`, `interface:SandboxAuditEvent`, `fn:recordSandboxEvent`, `fn:getSandboxEvents`, `fn:clearSandboxEvents`, `fn:subscribeSandboxEvents`, `re:DEFAULT_DEVELOPER_OPTIONS`, `re:DeveloperOptions`, `re:DeveloperOptionsSchema`, `re:DeveloperSecurityLevel`, `re:DeveloperSecurityLevelSchema`
 
 ## `src/entrypoints`
 
 - `src/entrypoints/newtab/NewTabApp.tsx`: `fn:NewTabApp`
+
+## `src/hooks`
+
+- `src/hooks/use-newtab-shortcuts.ts`: `interface:BlueprintEditorLaunchDetail`, `interface:BlueprintEditorState`, `fn:useNewTabShell`
+- `src/hooks/use-showcase-mode.ts`: `type:ShowcaseTrigger`, `type:ShowcaseVisualMode`, `const:SHOWCASE_MOUSE_DEADZONE_PX`, `const:SHOWCASE_SPACE_HOLD_MS`, `interface:UseShowcaseModeOptions`, `interface:UseShowcaseModeReturn`, `fn:useShowcaseMode`
 
 ## `src/i18n`
 
@@ -99,14 +134,22 @@ Compact AST-extracted export index for `src/` and `packages/widget-sdk/src/`.
 
 ## `src/marketplace`
 
-- `src/marketplace/registry-client.ts`: `const:DEFAULT_REGISTRY_CDNS`, `const:OFFLINE_FALLBACK_CATALOG`, `interface:RegistryFetchResult`, `fn:fetchRegistryCatalog`
+- `src/marketplace/official-blueprints.ts`: `const:OFFICIAL_DECLARATIVE_BLUEPRINTS`
+- `src/marketplace/registry-client.ts`: `const:DEFAULT_REGISTRY_CDNS`, `const:OFFLINE_FALLBACK_CATALOG`, `fn:extractDeclarativeSpecsFromCatalog`, `interface:RegistryFetchResult`, `fn:fetchRegistryCatalog`, `fn:fetchFederatedCatalogs`
 - `src/marketplace/registry-schema.ts`: `fn:isSafeHttpsUrl`, `fn:isValidAllowedDomain`, `fn:isSafeRelativeEntryFile`, `fn:hasPrototypePollutionKey`, `const:SafeHttpsUrlSchema`, `const:AllowedDomainSchema`, `const:LocaleTextSchema`, `const:WidgetSizeSchema`, `const:WidgetCategorySchema`, `const:WidgetSurfaceStyleSchema`, `const:WidgetThemeModeSchema`, `const:WidgetSourceSchema`, `const:WidgetPermissionsSchema`, `const:WidgetConfigFieldSchema`, `const:SandboxedWidgetManifestSchema`, `const:OnlineCuratedAppSchema`, `const:OnlineRegistryCatalogSchema`, `type:WidgetSurfaceStyle`, `type:WidgetThemeMode`, `type:WidgetCategory`, `type:WidgetSource`, `type:WidgetPermissions`, `type:WidgetConfigField`, `type:SandboxedWidgetManifest`, `type:OnlineWidgetManifest`, `type:OnlineCuratedApp`, `type:OnlineRegistryCatalog`, `fn:parseSandboxedWidgetManifest`, `const:parseOnlineWidgetManifest`, `fn:parseOnlineRegistryCatalog`
 - `src/marketplace/update-checker.ts`: `const:RemoteVersionManifestSchema`, `type:RemoteVersionManifest`, `interface:UpdateCheckResult`, `fn:compareSemver`, `fn:checkForExtensionUpdate`
 
 ## `src/schemas`
 
-- `src/schemas/dotfiles-defaults.ts`: `type:SearchEngineId`, `interface:SearchEnginePreset`, `const:DEFAULT_SEARCH_ENGINES`, `interface:QuickLinkGroup`, `interface:QuickLinkItem`, `interface:ClockSettings`, `type:WallpaperSource`, `type:OnlineWallpaperCategory`, `type:LiveWallpaperId`, `type:WallpaperRotation`, `type:BingMarket`, `type:BingResolution`, `type:PrimitiveConfigValue`, `type:WidgetInstanceConfig`, `interface:WallpaperConfig`, `type:BgmSource`, `type:AmbientSoundId`, `interface:BgmConfig`, `interface:ScratchNote`, `interface:TodoItem`, `interface:PomodoroSettings`, `interface:CountdownItem`, `interface:WorldClockItem`, `interface:WeatherSettings`, `type:WidgetId`, `type:WidgetTileSize`, `type:DesktopTileSize`, `interface:DesktopAppItem`, `interface:DesktopWidgetItem`, `interface:DesktopOnlineWidgetItem`, `type:DesktopItem`, `interface:LayoutConfig`, `interface:OhMyTabDotfiles`, `type:ParseDotfilesResult`, `fn:isSafeHttpUrl`, `fn:isSafeHttpsUrl`, `fn:isSafeSearchTemplate`, `const:DEFAULT_QUICK_LINK_GROUPS`, `const:DEFAULT_QUICK_LINKS`, `const:DEFAULT_DESKTOP_ITEMS`, `const:DEFAULT_NOTES`, `const:DEFAULT_WORLD_CLOCKS`, `const:DEFAULT_DOTFILES`
-- `src/schemas/dotfiles.ts`: `const:QuickLinkGroupSchema`, `const:QuickLinkSchema`, `const:ThemeConfigSchema`, `const:WidgetInstanceConfigSchema`, `const:DotfilesSchema`, `fn:parseDotfilesJson`, `fn:encodeShareCode`, `fn:decodeShareCode`, `* from ./dotfiles-defaults`
+- `src/schemas/dotfiles-defaults.ts`: `type:SearchEngineId`, `interface:SearchEnginePreset`, `const:DEFAULT_SEARCH_ENGINES`, `interface:QuickLinkGroup`, `interface:QuickLinkItem`, `interface:ClockSettings`, `const:MAX_CUSTOM_CSS_LENGTH`, `type:ThemeTokenOverrides`, `interface:ElementStyleRule`, `interface:DotfilesThemeConfig`, `interface:StylePackDocument`, `type:WallpaperSource`, `type:OnlineWallpaperCategory`, `type:LiveWallpaperId`, `type:WallpaperRotation`, `type:BingMarket`, `type:BingResolution`, `type:WallpaperFitMode`, `type:WallpaperDarkModeOverride`, `interface:WallpaperFocalPoint`, `interface:WallpaperShowcaseConfig`, `const:DEFAULT_WALLPAPER_SHOWCASE`, `type:PrimitiveConfigValue`, `type:WidgetInstanceConfig`, `interface:WallpaperConfig`, `const:DEFAULT_WALLPAPER_CONFIG`, `type:BgmSource`, `type:AmbientSoundId`, `interface:BgmConfig`, `const:DEFAULT_BGM_CONFIG`, `type:DeveloperSecurityLevel`, `interface:DeveloperOptions`, `const:DEFAULT_DEVELOPER_OPTIONS`, `interface:EcosystemEndpoints`, `const:DEFAULT_ECOSYSTEM_ENDPOINTS`, `interface:ScratchNote`, `interface:TodoItem`, `interface:PomodoroSettings`, `interface:CountdownItem`, `interface:WorldClockItem`, `interface:WeatherSettings`, `type:WidgetId`, `type:WidgetTileSize`, `type:DesktopTileSize`, `type:DeclarativeWidgetSource`, `interface:DesktopAppItem`, `interface:DesktopDeclarativeWidgetItem`, `interface:DesktopSandboxJsWidgetItem`, `type:DesktopItem`, `interface:LayoutConfig`, `interface:OhMyTabDotfiles`, `type:ParseDotfilesResult`, `const:FORBIDDEN_CONFIG_KEYS`, `fn:isSafeHttpUrl`, `fn:isSafeHttpsUrl`, `fn:isSafeSearchTemplate`, `fn:isSafeLanAllowlistEntry`, `fn:sanitizeDotfilesForShare`, `const:DEFAULT_QUICK_LINK_GROUPS`, `const:DEFAULT_QUICK_LINKS`, `const:DEFAULT_DESKTOP_ITEMS`, `const:DEFAULT_NOTES`, `const:DEFAULT_WORLD_CLOCKS`, `const:DEFAULT_DOTFILES`, `fn:mapLegacyWidgetIdToCore`
+- `src/schemas/dotfiles.ts`: `const:QuickLinkGroupSchema`, `const:QuickLinkSchema`, `const:DotfilesSchema`, `fn:parseDotfilesJson`, `fn:encodeShareCode`, `fn:decodeShareCode`, `* from ./dotfiles-defaults`, `re:decodeStylePackCode`, `re:ElementStyleRuleSchema`, `re:encodeStylePackCode`, `re:isSafeCssValue`, `re:ParseStylePackResult`, `re:parseStylePackJson`, `re:StylePackDocumentSchema`, `re:ThemeConfigSchema`, `re:ThemeTokenOverridesSchema`, `re:BgmSchema`, `re:WallpaperConfigSchema`, `re:WallpaperFocalPointSchema`, `re:WallpaperShowcaseConfigSchema`, `re:DesktopAppItemSchema`, `re:DesktopDeclarativeWidgetItemSchema`, `re:DesktopItemSchema`, `re:DesktopSandboxJsWidgetItemSchema`, `re:DeveloperOptionsSchema`, `re:DeveloperSecurityLevelSchema`, `re:EcosystemEndpointsSchema`, `re:HexColorSchema`, `re:LegacyWidgetIdPicklist`, `re:OptionalHttpsUrlSchema`, `re:SafeHttpUrlSchema`, `re:WidgetInstanceConfigSchema`, `re:WidgetTileSizeSchema`
+- `src/schemas/theme-style.ts`: `const:ThemeTokenOverridesSchema`, `const:ElementStyleRuleSchema`, `const:ThemeConfigSchema`, `const:StylePackDocumentSchema`, `type:ParseStylePackResult`, `fn:parseStylePackJson`, `fn:encodeStylePackCode`, `fn:decodeStylePackCode`, `re:isSafeCssValue`, `re:DotfilesThemeConfig`, `re:ElementStyleRule`, `re:MAX_CUSTOM_CSS_LENGTH`, `re:StylePackDocument`, `re:ThemeTokenOverrides`
+- `src/schemas/wallpaper.ts`: `const:WallpaperFocalPointSchema`, `const:WallpaperShowcaseConfigSchema`, `const:WallpaperConfigSchema`, `const:BgmSchema`, `re:AmbientSoundId`, `re:BgmConfig`, `re:BgmSource`, `re:BingMarket`, `re:BingResolution`, `re:DEFAULT_BGM_CONFIG`, `re:DEFAULT_WALLPAPER_CONFIG`, `re:DEFAULT_WALLPAPER_SHOWCASE`, `re:LiveWallpaperId`, `re:OnlineWallpaperCategory`, `re:WallpaperConfig`, `re:WallpaperDarkModeOverride`, `re:WallpaperFitMode`, `re:WallpaperFocalPoint`, `re:WallpaperRotation`, `re:WallpaperShowcaseConfig`, `re:WallpaperSource`
+- `src/schemas/widgets-and-dev.ts`: `const:HexColorSchema`, `const:SafeHttpUrlSchema`, `const:OptionalHttpsUrlSchema`, `const:WidgetTileSizeSchema`, `const:WidgetInstanceConfigSchema`, `const:LegacyWidgetIdPicklist`, `const:DesktopAppItemSchema`, `const:DesktopDeclarativeWidgetItemSchema`, `const:DesktopSandboxJsWidgetItemSchema`, `const:DesktopItemSchema`, `const:DeveloperSecurityLevelSchema`, `const:DeveloperOptionsSchema`, `const:EcosystemEndpointsSchema`, `re:DEFAULT_DESKTOP_ITEMS`, `re:DEFAULT_DEVELOPER_OPTIONS`, `re:DEFAULT_ECOSYSTEM_ENDPOINTS`, `re:DeclarativeWidgetSource`, `re:DesktopAppItem`, `re:DesktopDeclarativeWidgetItem`, `re:DesktopItem`, `re:DesktopSandboxJsWidgetItem`, `re:DesktopTileSize`, `re:DeveloperOptions`, `re:DeveloperSecurityLevel`, `re:EcosystemEndpoints`, `re:PrimitiveConfigValue`, `re:WidgetId`, `re:WidgetInstanceConfig`, `re:WidgetTileSize`
+
+## `src/services`
+
+- `src/services/context-bridge.ts`: `type:OmtContextDomain`, `interface:OmtDateContext`, `type:OmtWeatherCondition`, `interface:OmtWeatherContext`, `interface:OmtNetworkContext`, `interface:OmtCalendarEventSummary`, `interface:OmtCalendarContext`, `interface:OmtThemeContext`, `interface:OmtContextSnapshot`, `interface:OmtContextGrants`, `type:OmtContextProvider`, `interface:ContextSubscribeOptions`, `fn:getSolarTermForDate`, `fn:formatLunarDate`, `fn:buildDateContext`, `fn:buildNetworkContext`, `fn:buildThemeContext`, `fn:getContextSnapshot`, `fn:filterContextSnapshot`, `fn:notifyContextUpdate`, `fn:registerWeatherContextProvider`, `fn:registerCalendarContextProvider`, `fn:registerThemeContextProvider`, `fn:subscribeContextSnapshot`, `fn:resetContextBridge`
 
 ## `src/storage`
 
@@ -115,20 +158,33 @@ Compact AST-extracted export index for `src/` and `packages/widget-sdk/src/`.
 ## `src/stores`
 
 - `src/stores/debounced-storage.ts`: `interface:ExtensionStorageArea`, `fn:getExtensionLocalStorage`, `fn:getExtensionStorageOnChanged`, `interface:DebouncedStorageController`, `fn:createDebouncedStorage`, `fn:subscribeCrossTabStorage`
+- `src/stores/slices/desktop-widget-slice.ts`: `interface:DeclarativeWidgetOptions`, `interface:DesktopWidgetSlice`, `fn:makeSliceId`, `fn:defaultSizeForWidget`, `fn:createDesktopWidgetSlice`
+- `src/stores/slices/developer-slice.ts`: `interface:DeveloperSlice`, `fn:createDeveloperSlice`
+- `src/stores/slices/theme-style-slice.ts`: `interface:ThemeStyleSlice`, `fn:syncThemeSideEffects`, `fn:createThemeStyleSlice`
+- `src/stores/slices/wallpaper-slice.ts`: `interface:WallpaperSlice`, `fn:createWallpaperSlice`
 - `src/stores/use-debug-store.ts`: `const:DEBUG_STORAGE_KEY`, `const:MAX_DEBUG_LOGS`, `type:DebugLogLevel`, `interface:DebugLogEntry`, `interface:DebugState`, `fn:readPersistedDebugPrefs`, `fn:syncDebugDocumentAttributes`, `const:useDebugStore`
 - `src/stores/use-settings-store.ts`: `const:L2_STORAGE_KEY`, `fn:flushSettingsStorage`, `interface:SettingsState`, `const:useSettingsStore`, `fn:applyExternalStorageSnapshot`
+- `src/stores/use-style-editor-store.ts`: `const:MAX_STYLE_HISTORY`, `interface:StyleHistorySnapshot`, `interface:PickedElementTarget`, `interface:FloatingPoint`, `interface:FloatingSize`, `interface:StyleEditorState`, `const:useStyleEditorStore`
 - `src/stores/use-wallpaper-preview-store.ts`: `interface:WallpaperPreviewTarget`, `const:useWallpaperPreviewStore`
 
 ## `src/themes`
 
-- `src/themes/apply-theme.ts`: `fn:ensureM3Engine`, `fn:resolveColorMode`, `fn:buildThemeTokens`, `fn:sanitizeCustomCss`, `fn:buildL1Snapshot`, `fn:applySnapshotToDocument`, `fn:persistL1Snapshot`, `fn:applyAndPersistTheme`, `fn:applyAndPersistThemeAsync`
-- `src/themes/index.ts`: `* from ./apply-theme`, `* from ./m3-engine`, `* from ./presets`, `* from ./types`
+- `src/themes/apply-theme.ts`: `fn:isSafeStyleModeActive`, `fn:setSafeStyleMode`, `fn:ensureM3Engine`, `fn:resolveColorMode`, `fn:buildThemeTokens`, `fn:buildL1Snapshot`, `fn:applySnapshotToDocument`, `fn:persistL1Snapshot`, `fn:applyAndPersistTheme`, `fn:applyAndPersistThemeAsync`, `re:sanitizeCustomCss`
+- `src/themes/contrast-advisor.ts`: `interface:RgbaColor`, `interface:ContrastEvaluation`, `fn:parseCssColor`, `fn:computeContrastRatio`, `fn:evaluateContrast`, `fn:suggestAccessibleColor`
+- `src/themes/css-property-catalog.ts`: `interface:CssPropertyEntry`, `const:CSS_PROPERTY_CATALOG`, `fn:searchCssProperties`, `fn:getPropertyKeywordCompletions`
+- `src/themes/css-sanitizer.ts`: `interface:CssDiagnostic`, `fn:isValidCssPropertyName`, `fn:isSafeCssValue`, `fn:sanitizeCssValue`, `fn:sanitizeCustomCss`, `fn:diagnoseCustomCss`
+- `src/themes/index.ts`: `* from ./apply-theme`, `* from ./contrast-advisor`, `* from ./css-sanitizer`, `* from ./m3-engine`, `* from ./presets`, `* from ./style-compiler`, `* from ./theme-bridge`, `* from ./types`
 - `src/themes/live-wallpapers.ts`: `interface:DualModeCss`, `const:LIVE_WALLPAPER_BACKGROUNDS`, `const:TERMINAL_MONO_GRID_CSS`, `fn:getLiveCanvasParticleStyle`, `const:LIVE_WALLPAPER_SEEDS`, `const:PRESET_WALLPAPER_SEEDS`, `fn:getLiveWallpaperPreviewCss`, `fn:getWallpaperDimColor`
 - `src/themes/m3-engine.ts`: `fn:buildMaterialYouM3Tokens`, `re:DEFAULT_SEED_COLOR`, `re:FONT_STACKS`, `re:normalizeSeedHex`
+- `src/themes/omt-parts.ts`: `const:OMT_PARTS`, `type:OmtPartId`, `fn:isOmtPartId`
 - `src/themes/presets.ts`: `interface:WallpaperPreset`, `const:WALLPAPER_PRESETS`, `const:DEFAULT_THEME_CONFIG`, `fn:buildZenBentoTokens`, `fn:buildTerminalMonoTokens`
 - `src/themes/studio-presets.ts`: `interface:SeedColorPreset`, `const:SEED_COLOR_PRESETS`, `interface:WorkspacePreset`, `const:WORKSPACE_PRESETS`
+- `src/themes/style-compiler.ts`: `type:ElementStyleScope`, `type:ElementPseudoState`, `interface:ParsedElementRuleMeta`, `interface:CompiledStyleResult`, `fn:encodeScopedTokenKey`, `fn:parseScopedTokenKey`, `fn:resolveEffectiveTokenOverrides`, `fn:mergeEffectiveTokens`, `fn:buildElementRuleSelector`, `fn:parseElementRuleSelector`, `fn:compileElementStyleRules`, `fn:compileStyleSheet`
+- `src/themes/style-controls-catalog.ts`: `type:StyleControlKind`, `type:StyleControlGroupId`, `interface:StyleControlOption`, `interface:StyleControlDescriptor`, `interface:StyleControlGroup`, `const:STYLE_CONTROL_GROUPS`, `const:ALL_CONTROL_DESCRIPTORS`
+- `src/themes/style-recipes.ts`: `type:StyleRecipeId`, `interface:StyleRecipe`, `const:STYLE_RECIPES`, `fn:findStyleRecipe`
+- `src/themes/theme-bridge.ts`: `fn:subscribeThemeBridgeUpdates`, `fn:notifyThemeBridgeUpdated`, `fn:previewRootTokenOverride`
 - `src/themes/tokens-shared.ts`: `const:DEFAULT_SEED_COLOR`, `const:FONT_STACKS`, `fn:normalizeSeedHex`
-- `src/themes/types.ts`: `type:ThemeParadigm`, `type:ColorMode`, `type:ResolvedColorMode`, `type:M3Variant`, `type:FontFamilyPreference`, `interface:ThemeConfig`, `const:THEME_CSS_VARS`, `type:ThemeCssVar`, `type:ThemeTokens`, `interface:L1ThemeSnapshot`, `const:L1_SNAPSHOT_STORAGE_KEY`
+- `src/themes/types.ts`: `type:ThemeParadigm`, `type:ColorMode`, `type:ResolvedColorMode`, `type:M3Variant`, `type:FontFamilyPreference`, `type:TokenOverrideScope`, `interface:ThemeConfig`, `const:THEME_CSS_VARS`, `const:SLOT_CSS_VARS`, `const:ALL_STYLE_TOKEN_VARS`, `type:CoreThemeCssVar`, `type:SlotCssVar`, `type:StyleTokenVar`, `type:ScopedThemeCssVar`, `type:ThemeCssVar`, `type:ThemeTokens`, `interface:L1ThemeSnapshot`, `const:L1_SNAPSHOT_STORAGE_KEY`, `const:SAFE_STYLE_SESSION_KEY`, `re:isOmtPartId`, `re:OMT_PARTS`, `re:OmtPartId`
 - `src/themes/wallpaper-quantizer.ts`: `fn:extractSeedColorFromBlob`, `fn:extractSeedColorFromVideoBlob`, `fn:extractSeedColorFromUrl`, `fn:extractSeedColorForWallpaper`
 
 ## `src/ui`
@@ -151,39 +207,59 @@ Compact AST-extracted export index for `src/` and `packages/widget-sdk/src/`.
 
 - `src/utils/ambient-audio.ts`: `const:ambientAudio`
 - `src/utils/browser-permissions.ts`: `type:OptionalPermissionName`, `interface:BrowserBookmarkEntry`, `fn:hasOptionalPermission`, `fn:requestOptionalPermission`, `fn:hasOptionalOriginPermission`, `fn:requestOptionalOriginPermission`, `fn:getExtensionFaviconUrl`, `fn:fetchBrowserBookmarks`, `fn:fetchTopSites`
+- `src/utils/icon-uri.ts`: `type:IconUriScheme`, `const:DEFAULT_ICON_CDN_BASE_URL`, `const:DEFAULT_FALLBACK_PH_ICON`, `interface:ParsedIconUri`, `interface:ResolveIconUriOptions`, `interface:ResolvedPhosphorIcon`, `interface:ResolvedRemoteIcon`, `interface:ResolvedFallbackIcon`, `type:ResolvedIconUri`, `type:IconCacheResolver`, `fn:registerLocalPhosphorIcons`, `fn:getLocalPhosphorIcon`, `fn:registerIconCacheResolver`, `fn:parseIconUri`, `fn:resolveIconUri`, `fn:resolveIconUriAsync`, `fn:installIconL3Cache`, `fn:clearIconMemoryCache`
+- `src/utils/safe-fetch.ts`: `const:SAFE_FETCH_DEFAULT_TIMEOUT_MS`, `const:SAFE_FETCH_MAX_TIMEOUT_MS`, `const:SAFE_FETCH_MAX_RESPONSE_BYTES`, `type:SafeFetchErrorCode`, `class:SafeFetchError`, `interface:SafeFetchRequest`, `interface:SafeFetchResponse`, `interface:SafeFetchUrlOptions`, `interface:SafeFetchOptions`, `fn:isPrivateOrLocalHost`, `fn:normalizeLanAllowlistEntry`, `fn:validateSafeFetchUrl`, `fn:safeFetch`
 - `src/utils/safe-math.ts`: `fn:evaluateSafeMath`
 - `src/utils/wallpaper-services.ts`: `interface:BingWallpaperData`, `const:ONLINE_WALLPAPER_URLS`, `fn:fetchBingWallpaper`
 
 ## `src/wallpapers`
 
 - `src/wallpapers/api-keys.ts`: `const:PRIVATE_API_KEYS_STORAGE_KEY`, `fn:loadWallpaperApiKeys`, `fn:saveWallpaperApiKeys`
-- `src/wallpapers/index.ts`: `fn:fetchWallpapersByProvider`, `fn:shouldRotateWallpaper`, `fn:computeNextRotationPatch`, `* from ./api-keys`, `* from ./types`, `re:WALLHAVEN_ORIGIN_PATTERN`, `re:CURATED_UNSPLASH_WALLPAPERS`
-- `src/wallpapers/pack-audio-bridge.ts`: `type:PackAudioMode`, `interface:PackAudioBridgeState`, `const:packAudioBridge`
+- `src/wallpapers/index.ts`: `fn:inferAspectRatio`, `fn:filterAndRankWallpapers`, `fn:fetchWallpapersByProvider`, `fn:shouldRotateWallpaper`, `fn:computeNextRotationPatch`, `* from ./api-keys`, `* from ./network-router`, `* from ./types`, `re:FALLBACK_BING_ITEMS`, `re:fetchBingYearlyArchive`, `re:filterBingOnThisDay`, `re:formatBingDateDisplay`, `re:normalizeBingDate`, `re:pickRandomBingItem`, `re:fetchCustomJsonWallpapers`, `re:WALLHAVEN_ORIGIN_PATTERN`, `re:CURATED_UNSPLASH_WALLPAPERS`
+- `src/wallpapers/network-router.ts`: `const:NETWORK_PROBE_CACHE_KEY`, `const:NETWORK_PROBE_TTL_MS`, `const:NETWORK_PROBE_TIMEOUT_MS`, `type:NetworkRegionTier`, `interface:NetworkConnectivityProfile`, `interface:NetworkRouteConfig`, `fn:clearNetworkProbeCache`, `fn:probeConnectivity`, `fn:getCachedNetworkProfile`, `fn:resolveProxiedImageUrl`, `fn:resolvePreferredBingHost`, `fn:resolveMirrorUrl`, `fn:fetchSafeJson`
+- `src/wallpapers/online-cache.ts`: `fn:loadCachedOnlineWallpaper`, `fn:cacheOnlineWallpaperToOpfs`
+- `src/wallpapers/pack-audio-bridge.ts`: `type:PackAudioMode`, `interface:PackAudioBridgeState`, `interface:PackAudioProcessingOptions`, `fn:loadPreferredPackAudioMode`, `fn:savePreferredPackAudioMode`, `fn:scanPackAudioSupport`, `const:packAudioBridge`
 - `src/wallpapers/pack-importer.ts`: `type:DynamicPackKind`, `interface:PackInputFile`, `interface:PackImportResult`, `fn:sanitizePackRelativePath`, `fn:normalizeDirectoryFiles`, `fn:checkVideoCodecSupport`, `fn:stripPackLabelHtml`, `fn:normalizePackProperties`, `fn:importLocalDynamicPack`, `re:evaluatePackCondition`
-- `src/wallpapers/pack-sandbox-runtime.ts`: `const:PACK_SANDBOX_PATH`, `fn:getPackSandboxUrl`, `fn:postPackLoad`, `fn:postPackProperties`, `fn:postPackPause`, `interface:PackPointerPayload`, `fn:postPackAudioSpectrum`, `fn:postPackPointer`, `fn:postPackGeneralProperties`, `fn:rgbFloatToHex`, `fn:hexToRgbFloat`, `fn:evaluatePackCondition`
-- `src/wallpapers/providers/bing-provider.ts`: `fn:fetchBingGallery`
+- `src/wallpapers/pack-sandbox-runtime.ts`: `const:PACK_SANDBOX_PATH`, `fn:getPackSandboxUrl`, `fn:postPackLoad`, `fn:postPackProperties`, `fn:postPackPause`, `type:PackPointerKind`, `interface:PackPointerPayload`, `interface:PointerRectLike`, `fn:computeNormalizedPointer`, `interface:LerpPointerTracker`, `fn:createLerpPointerTracker`, `fn:shouldForwardPointerEvent`, `fn:postPackAudioSpectrum`, `fn:postPackPointer`, `fn:postPackGeneralProperties`, `fn:postPackContext`, `fn:postPackDirectoryFiles`, `interface:PackMediaEventPayload`, `fn:postPackMediaEvent`, `fn:rgbFloatToHex`, `fn:hexToRgbFloat`, `fn:evaluatePackCondition`
+- `src/wallpapers/pkg/lz4-decompress.ts`: `fn:decompressLz4Block`
+- `src/wallpapers/pkg/pkg-unpacker.ts`: `const:MAX_PKG_UNPACK_BYTES`, `const:MAX_PKG_ENTRIES`, `interface:PkgEntryMeta`, `interface:PkgDiagnosticSummary`, `interface:PkgIndex`, `interface:PkgOpfsUnpackResult`, `fn:sanitizePkgEntryPath`, `fn:parsePkgIndex`, `fn:extractPkgEntry`, `fn:unpackPkgToMap`, `fn:streamUnpackPkgToOpfs`
+- `src/wallpapers/pkg/scene-particles.ts`: `interface:ParticleEmitterConfig`, `interface:ParticleState`, `fn:parseParticleJson`, `class:ParticleEmitterSystem`
+- `src/wallpapers/pkg/scene-renderer.ts`: `type:SceneBlendMode`, `interface:SceneLayerEffect`, `interface:SceneLayerSpec`, `interface:ParsedSceneDocument`, `fn:parseSceneJson`, `class:WebGl2SceneRenderer`
+- `src/wallpapers/pkg/scene-script-bridge.ts`: `interface:SceneScriptDiagnostic`, `interface:SceneScriptTickInput`, `interface:SceneScriptTickResult`, `fn:analyzeSceneScript`, `fn:buildSceneScriptSandboxHtml`, `class:SceneScriptSandbox`
+- `src/wallpapers/pkg/scene-shaders.ts`: `const:SUPPORTED_SCENE_EFFECTS`, `type:SceneEffectType`, `const:SCENE_EFFECT_ID`, `const:SCENE_QUAD_VERT`, `const:SCENE_LAYER_FRAG`
+- `src/wallpapers/pkg/tex-decoder.ts`: `type:TexPixelFormat`, `interface:TexSpriteFrame`, `interface:DecodedTexEmbedded`, `interface:DecodedTexCompressed`, `interface:DecodedTexRgba`, `type:DecodedTex`, `fn:decodeDxtToRgba`, `fn:decodeTexBinary`, `fn:decodeTexToRgba`
+- `src/wallpapers/providers/bing-provider.ts`: `interface:BingArchiveRecord`, `const:FALLBACK_BING_ITEMS`, `fn:normalizeBingDate`, `fn:formatBingDateDisplay`, `fn:fetchBingYearlyArchive`, `fn:filterBingOnThisDay`, `fn:pickRandomBingItem`, `fn:fetchBingGallery`
+- `src/wallpapers/providers/custom-json-provider.ts`: `fn:fetchCustomJsonWallpapers`
 - `src/wallpapers/providers/nasa-wikimedia-provider.ts`: `fn:fetchNasaWikimediaWallpapers`
 - `src/wallpapers/providers/pexels-provider.ts`: `fn:fetchPexelsWallpapers`
 - `src/wallpapers/providers/unsplash-provider.ts`: `const:CURATED_UNSPLASH_WALLPAPERS`, `fn:fetchUnsplashWallpapers`
 - `src/wallpapers/providers/wallhaven-provider.ts`: `const:WALLHAVEN_ORIGIN_PATTERN`, `fn:fetchWallhavenWallpapers`
-- `src/wallpapers/types.ts`: `type:WallpaperProviderId`, `type:WallpaperMediaKind`, `interface:WallpaperItem`, `interface:WallpaperQuery`, `interface:WallpaperProviderResult`, `interface:WallpaperApiKeys`
-
-## `src/widgets`
-
-- `src/widgets/registry.ts`: `interface:WidgetRuntimeProps`, `interface:WidgetRegistryEntry`, `const:WIDGET_REGISTRY`
-
-## `src/widgets/bookmarks`
-
-- `src/widgets/bookmarks/BookmarksWidget.tsx`: `default fn:BookmarksWidget`
+- `src/wallpapers/types.ts`: `type:WallpaperProviderId`, `type:WallpaperMediaKind`, `type:WallpaperAspectRatioFilter`, `type:BingQueryMode`, `interface:WallpaperItem`, `interface:WallpaperQuery`, `interface:WallpaperProviderResult`, `interface:WallpaperApiKeys`
 
 ## `src/widgets/clock`
 
-- `src/widgets/clock/ClockDesktopWidget.tsx`: `default fn:ClockDesktopWidget`
 - `src/widgets/clock/ClockWidget.tsx`: `fn:ClockWidget`
 
-## `src/widgets/countdown`
+## `src/widgets/declarative`
 
-- `src/widgets/countdown/CountdownWidget.tsx`: `default fn:CountdownWidget`
+- `src/widgets/declarative/DeclarativeWidgetHost.tsx`: `interface:DeclarativeWidgetHostProps`, `fn:DeclarativeWidgetHost`, `default:DeclarativeWidgetHost`
+- `src/widgets/declarative/adapters/adaptive-card-adapter.ts`: `fn:adaptAdaptiveCardJson`
+- `src/widgets/declarative/adapters/feed-and-opml-builder.ts`: `fn:buildFeedWidgetSpec`, `fn:adaptOpmlXml`
+- `src/widgets/declarative/adapters/glance-adapter.ts`: `type:AdapterResult`, `fn:adaptGlanceYaml`
+- `src/widgets/declarative/adapters/homepage-adapter.ts`: `fn:adaptHomepageYaml`
+- `src/widgets/declarative/blocks/BlockIcon.tsx`: `fn:BlockIcon`
+- `src/widgets/declarative/blocks/BlockRenderer.tsx`: `fn:renderDeclarativeNode`
+- `src/widgets/declarative/blocks/CollectionBlocks.tsx`: `fn:ListBlock`, `fn:FeedBlock`, `fn:LinkGridBlock`
+- `src/widgets/declarative/blocks/DisplayBlocks.tsx`: `fn:TextBlock`, `fn:BadgeBlock`, `fn:MetricBlock`, `fn:ProgressBlock`, `fn:SparklineBlock`, `fn:HeatmapBlock`, `re:FeedBlock`, `re:LinkGridBlock`, `re:ListBlock`
+- `src/widgets/declarative/blocks/InteractiveBlocks.tsx`: `fn:LiveClockBlock`, `fn:CountdownViewBlock`, `fn:PomodoroTimerBlock`, `re:BreathingGuideBlock`, `re:ChecklistEditorBlock`, `re:NotePadBlock`
+- `src/widgets/declarative/blocks/LayoutBlocks.tsx`: `fn:StackBlock`, `fn:GridBlock`, `fn:HeaderBlock`, `fn:DividerBlock`, `fn:SpacerBlock`
+- `src/widgets/declarative/blocks/ProductivityBlocks.tsx`: `fn:ChecklistEditorBlock`, `fn:NotePadBlock`, `fn:BreathingGuideBlock`
+- `src/widgets/declarative/blocks/types.ts`: `interface:BlockRenderProps`, `fn:resolveToneColor`, `const:GAP_CLASS`
+- `src/widgets/declarative/core-blueprints.ts`: `const:CUSTOM_DECLARATIVE_STORAGE_KEY`, `const:CORE_BLUEPRINTS`, `const:CORE_BLUEPRINTS_MAP`, `fn:registerRegistryDeclarativeSpecs`, `fn:loadCustomDeclarativeSpecs`, `fn:saveCustomDeclarativeSpec`, `fn:deleteCustomDeclarativeSpec`, `fn:resolveDeclarativeSpecById`, `re:mapLegacyWidgetIdToCore`
+- `src/widgets/declarative/data-pipeline.ts`: `interface:FeedItemNormalized`, `interface:FeedResultNormalized`, `interface:IcalEventNormalized`, `interface:IcalResultNormalized`, `interface:PipelineFetchContext`, `fn:mapWmoCodeToCondition`, `fn:initDeclarativeContextProviders`, `fn:updateCachedWeatherContext`, `fn:updateCachedCalendarContext`, `fn:clearPipelineCache`, `fn:resolveVirtualProtocolUrl`, `fn:readDeclarativeKv`, `fn:writeDeclarativeKv`, `fn:clearDeclarativeKv`, `fn:parseFeedDocument`, `fn:parseIcalDocument`, `fn:resolveDeclarativeSource`, `fn:resolveAllDeclarativeSources`
+- `src/widgets/declarative/expr-engine.ts`: `interface:ExprContext`, `fn:resolvePath`, `fn:evaluateExpr`, `fn:interpolateTemplate`, `fn:evaluateCondition`, `fn:resolveEachItems`
+- `src/widgets/declarative/schema.ts`: `const:DECLARATIVE_SCHEMA_VERSION`, `const:MAX_LAYOUT_DEPTH`, `const:MAX_LAYOUT_NODES`, `const:LocaleTextOrStringSchema`, `type:LocaleTextOrString`, `fn:resolveLocaleText`, `const:DeclarativePermissionsSchema`, `type:DeclarativePermissions`, `const:DeclarativeDataSourceSchema`, `type:DeclarativeDataSource`, `const:DeclarativeActionSchema`, `type:DeclarativeAction`, `type:ActionRef`, `type:ToneToken`, `interface:DeclarativeBlockBase`, `interface:StackBlockNode`, `interface:GridBlockNode`, `interface:HeaderBlockNode`, `interface:DividerBlockNode`, `interface:SpacerBlockNode`, `interface:TextBlockNode`, `interface:BadgeBlockNode`, `interface:MetricBlockNode`, `interface:ProgressBlockNode`, `interface:SparklineBlockNode`, `interface:HeatmapBlockNode`, `interface:ListBlockNode`, `interface:FeedBlockNode`, `interface:LinkGridBlockNode`, `interface:LiveClockBlockNode`, `interface:CountdownViewBlockNode`, `interface:PomodoroTimerBlockNode`, `interface:ChecklistEditorBlockNode`, `interface:NotePadBlockNode`, `interface:BreathingGuideBlockNode`, `type:DeclarativeBlockNode`, `const:DeclarativeBlockNodeSchema`, `const:DeclarativeWidgetSpecSchema`, `type:DeclarativeWidgetSpec`, `type:ValidateDeclarativeSpecResult`, `fn:validateDeclarativeWidgetSpec`, `fn:parseDeclarativeWidgetJson`
+- `src/widgets/declarative/yaml-codec.ts`: `type:YamlParseResult`, `fn:parseYaml`, `fn:stringifyYaml`, `fn:yamlToJson`, `fn:jsonToYaml`
 
 ## `src/widgets/omnibar`
 
@@ -191,21 +267,11 @@ Compact AST-extracted export index for `src/` and `packages/widget-sdk/src/`.
 - `src/widgets/omnibar/OmniBarWidget.tsx`: `interface:OmniBarWidgetProps`, `fn:OmniBarWidget`, `re:buildSearchTargetUrl`
 - `src/widgets/omnibar/omnibar-utils.ts`: `interface:PaletteCommand`, `interface:OmniSuggestionLink`, `interface:BuildCommandsDeps`, `fn:buildPaletteCommands`, `fn:buildSearchTargetUrl`, `fn:matchOmniSuggestionLinks`
 
-## `src/widgets/pomodoro`
-
-- `src/widgets/pomodoro/PomodoroWidget.tsx`: `default fn:PomodoroWidget`
-
-## `src/widgets/quick-links`
-
-- `src/widgets/quick-links/QuickLinkCard.tsx`: `interface:QuickLinkCardProps`, `fn:QuickLinkCard`
-- `src/widgets/quick-links/QuickLinkEditor.tsx`: `interface:QuickLinkEditorProps`, `fn:QuickLinkEditor`
-- `src/widgets/quick-links/QuickLinksWidget.tsx`: `fn:QuickLinksWidget`, `default:QuickLinksWidget`
-
 ## `src/widgets/sandbox`
 
 - `src/widgets/sandbox/WidgetConfigModal.tsx`: `interface:WidgetConfigModalProps`, `fn:buildResolvedWidgetConfig`, `fn:WidgetConfigModal`
 - `src/widgets/sandbox/WidgetSandboxHost.tsx`: `interface:WidgetSandboxHostProps`, `fn:WidgetSandboxHost`, `default:WidgetSandboxHost`
-- `src/widgets/sandbox/capabilities/widget-fetch-proxy.ts`: `const:WIDGET_FETCH_DEFAULT_TIMEOUT_MS`, `const:WIDGET_FETCH_MAX_TIMEOUT_MS`, `const:WIDGET_FETCH_MAX_RESPONSE_BYTES`, `class:WidgetFetchError`, `interface:WidgetFetchRequest`, `interface:WidgetFetchResponse`, `interface:WidgetFetchOptions`, `fn:isPrivateOrLocalHost`, `fn:validateWidgetFetchUrl`, `fn:proxyWidgetFetch`
+- `src/widgets/sandbox/capabilities/widget-fetch-proxy.ts`: `const:WIDGET_FETCH_DEFAULT_TIMEOUT_MS`, `const:WIDGET_FETCH_MAX_TIMEOUT_MS`, `const:WIDGET_FETCH_MAX_RESPONSE_BYTES`, `class:WidgetFetchError`, `type:WidgetFetchRequest`, `interface:WidgetFetchResponse`, `interface:WidgetFetchOptions`, `fn:validateWidgetFetchUrl`, `fn:proxyWidgetFetch`, `re:isPrivateOrLocalHost`
 - `src/widgets/sandbox/capabilities/widget-storage.ts`: `const:WIDGET_KV_PREFIX`, `const:WIDGET_STORAGE_MAX_TOTAL_BYTES`, `const:WIDGET_STORAGE_MAX_KEY_BYTES`, `const:WIDGET_STORAGE_MAX_KEYS`, `type:JsonPrimitive`, `type:JsonValue`, `interface:WidgetStorageBackend`, `interface:WidgetStorageUsage`, `class:WidgetStorageError`, `fn:createDefaultStorageBackend`, `fn:buildWidgetKvKey`, `interface:WidgetStorageService`, `fn:createWidgetStorageService`, `const:defaultWidgetStorage`, `fn:clearWidgetInstanceStorage`
 - `src/widgets/sandbox/host-bridge.ts`: `const:WIDGET_SANDBOX_PATH`, `fn:getWidgetSandboxUrl`, `fn:postSandboxPackLoad`, `fn:getReducedMotionPreference`, `fn:buildLifecycleMessage`, `interface:SandboxRpcContext`, `fn:handleSandboxRpcRequest`
 - `src/widgets/sandbox/js-widget-parser.ts`: `fn:buildManifestFromJsSource`, `fn:buildJsWidgetWrapperHtml`
@@ -215,16 +281,3 @@ Compact AST-extracted export index for `src/` and `packages/widget-sdk/src/`.
 - `src/widgets/sandbox/widget-pack-importer.ts`: `const:MAX_WIDGET_PACK_BYTES`, `const:MAX_WIDGET_PACK_FILES`, `const:ALLOWED_WIDGET_EXTENSIONS`, `interface:WidgetPackInputFile`, `interface:WidgetPackImportResult`, `fn:isAllowedWidgetExtension`, `fn:sanitizeWidgetPackPath`, `fn:normalizeWidgetDirectoryFiles`, `fn:extractZipArchive`, `fn:importLocalWidgetFiles`, `fn:importJsWidgetFile`, `fn:importZipWidgetFile`, `fn:importLocalWidgetFile`, `fn:reloadLocalWidgetPack`, `re:deleteLocalWidgetPack`, `re:getLocalWidgetPackMeta`, `re:isWidgetOpfsAvailable`, `re:LOCAL_WIDGET_PACK_UPDATED_EVENT`, `re:LocalWidgetPackMeta`, `re:listLocalWidgetPacks`, `re:loadLocalWidgetPackFiles`, `re:StoredWidgetPackFile`
 - `src/widgets/sandbox/widget-pack-storage.ts`: `interface:StoredWidgetPackFile`, `interface:LocalWidgetPackMeta`, `const:LOCAL_WIDGET_PACK_UPDATED_EVENT`, `fn:isWidgetOpfsAvailable`, `fn:saveLocalWidgetPack`, `fn:loadLocalWidgetPackFiles`, `fn:listLocalWidgetPacks`, `fn:getLocalWidgetPackMeta`, `fn:deleteLocalWidgetPack`, `fn:notifyLocalWidgetPackUpdated`
 - `src/widgets/sandbox/zip-extractor.ts`: `interface:ExtractedZipEntry`, `interface:ExtractZipOptions`, `fn:stripCommonRootPrefix`, `fn:extractZipArchiveEntries`
-
-## `src/widgets/scratchpad`
-
-- `src/widgets/scratchpad/ScratchpadWidget.tsx`: `fn:ScratchpadWidget`, `default:ScratchpadWidget`
-
-## `src/widgets/todo`
-
-- `src/widgets/todo/TodoWidget.tsx`: `default fn:TodoWidget`
-
-## `src/widgets/weather`
-
-- `src/widgets/weather/WeatherWidget.tsx`: `default fn:WeatherWidget`
-- `src/widgets/weather/weather-client.ts`: `interface:CachedWeather`, `fn:formatTemp`, `fn:readCachedWeather`, `fn:fetchOpenMeteoWeather`

@@ -7,7 +7,9 @@ covers:
 
 - src/themes/**
 - src/ui/**
+- src/components/style-editor/**
 - src/styles/globals.css
+- src/styles/tokens-slots.css
 
 ---
 

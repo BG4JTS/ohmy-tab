@@ -14,6 +14,7 @@ import {
   type DeveloperOptions,
   type DotfilesThemeConfig,
   type EcosystemEndpoints,
+  mapLegacyWidgetIdToCore,
   type OhMyTabDotfiles,
   type WallpaperConfig,
   type WidgetId,
@@ -42,7 +43,6 @@ import {
   type WallpaperSlice,
 } from '@/stores/slices/wallpaper-slice';
 import { applyAndPersistTheme } from '@/themes/apply-theme';
-import { mapLegacyWidgetIdToCore } from '@/widgets/declarative/core-blueprints';
 
 export const L2_STORAGE_KEY = 'omt:l2:settings';
 

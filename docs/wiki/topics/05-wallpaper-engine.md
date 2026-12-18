@@ -8,6 +8,8 @@ covers:
 - public/pack-sandbox.html
 - src/wallpapers/**
 - src/components/wallpaper/**
+- src/hooks/use-showcase-mode.ts
+- src/styles/showcase.css
 
 ---
 

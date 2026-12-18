@@ -4,7 +4,6 @@ import {
   getBackdropFitStyles,
   resolveOnlineBackdropUrl,
 } from '@/components/wallpaper/backdrop-utils';
-import { ManagedBackdropVideo } from '@/components/wallpaper/ManagedBackdropVideo';
 import { useSettingsStore } from '@/stores/use-settings-store';
 import { useWallpaperPreviewStore } from '@/stores/use-wallpaper-preview-store';
 import { resolveColorMode } from '@/themes/apply-theme';
@@ -17,6 +16,11 @@ import { WALLPAPER_PRESETS } from '@/themes/presets';
 
 const LazyLiveCanvasBackdrop = lazy(() => import('./LiveCanvasBackdrop'));
 const LazyPackSandboxBackdrop = lazy(() => import('./wallpaper/PackSandboxBackdrop'));
+const LazyManagedBackdropVideo = lazy(() =>
+  import('./wallpaper/ManagedBackdropVideo').then((m) => ({
+    default: m.ManagedBackdropVideo,
+  })),
+);
 
 export function WallpaperBackdrop() {
   const paradigm = useSettingsStore((s) => s.theme.paradigm);
@@ -208,13 +212,15 @@ export function WallpaperBackdrop() {
   const renderLayer = () => {
     if (preview?.url && preview.mediaKind === 'video') {
       return (
-        <ManagedBackdropVideo
-          key={preview.url}
-          src={preview.url}
-          playbackRate={videoPlaybackRate}
-          className={`omt-backdrop-media absolute inset-0 h-full w-full ${scaleClass}`.trim()}
-          style={{ objectFit: videoObjectFit, objectPosition, ...filterStyle }}
-        />
+        <Suspense fallback={null}>
+          <LazyManagedBackdropVideo
+            key={preview.url}
+            src={preview.url}
+            playbackRate={videoPlaybackRate}
+            className={`omt-backdrop-media absolute inset-0 h-full w-full ${scaleClass}`.trim()}
+            style={{ objectFit: videoObjectFit, objectPosition, ...filterStyle }}
+          />
+        </Suspense>
       );
     }
 
@@ -246,13 +252,15 @@ export function WallpaperBackdrop() {
 
     if (source === 'local' && localMedia?.isVideo) {
       return (
-        <ManagedBackdropVideo
-          key={localMedia.url}
-          src={localMedia.url}
-          playbackRate={videoPlaybackRate}
-          className={`omt-backdrop-media absolute inset-0 h-full w-full ${scaleClass}`.trim()}
-          style={{ objectFit: videoObjectFit, objectPosition, ...filterStyle }}
-        />
+        <Suspense fallback={null}>
+          <LazyManagedBackdropVideo
+            key={localMedia.url}
+            src={localMedia.url}
+            playbackRate={videoPlaybackRate}
+            className={`omt-backdrop-media absolute inset-0 h-full w-full ${scaleClass}`.trim()}
+            style={{ objectFit: videoObjectFit, objectPosition, ...filterStyle }}
+          />
+        </Suspense>
       );
     }
 
@@ -297,13 +305,15 @@ export function WallpaperBackdrop() {
 
     if (source === 'online' && bingUrl && /\.(mp4|webm)(\?|$)/i.test(bingUrl)) {
       return (
-        <ManagedBackdropVideo
-          key={bingUrl}
-          src={bingUrl}
-          playbackRate={videoPlaybackRate}
-          className={`omt-backdrop-media absolute inset-0 h-full w-full ${scaleClass}`.trim()}
-          style={{ objectFit: videoObjectFit, objectPosition, ...filterStyle }}
-        />
+        <Suspense fallback={null}>
+          <LazyManagedBackdropVideo
+            key={bingUrl}
+            src={bingUrl}
+            playbackRate={videoPlaybackRate}
+            className={`omt-backdrop-media absolute inset-0 h-full w-full ${scaleClass}`.trim()}
+            style={{ objectFit: videoObjectFit, objectPosition, ...filterStyle }}
+          />
+        </Suspense>
       );
     }
 

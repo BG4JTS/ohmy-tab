@@ -11,7 +11,7 @@ describe('NewTabApp v0.2 Integration', () => {
     expect(screen.getByText(/Zen Bento Default/i)).toBeInTheDocument();
     expect(document.documentElement.dataset.paradigm).toBe('zen-bento');
 
-    const m3Toggle = screen.getByRole('button', { name: /Try Material 3/i });
+    const m3Toggle = await screen.findByRole('button', { name: /Try Material 3/i });
     await user.click(m3Toggle);
 
     expect(document.documentElement.dataset.paradigm).toBe('material-you-m3');
@@ -35,7 +35,7 @@ describe('NewTabApp v0.2 Integration', () => {
 
     // Open compact engine dropdown and switch to DuckDuckGo
     await user.click(engineTrigger);
-    await user.click(screen.getByRole('menuitemradio', { name: /DuckDuckGo/i }));
+    await user.click(await screen.findByRole('menuitemradio', { name: /DuckDuckGo/i }));
     expect(
       screen.getByRole('button', { name: /Switch search engine: DuckDuckGo/i }),
     ).toBeInTheDocument();
@@ -43,7 +43,7 @@ describe('NewTabApp v0.2 Integration', () => {
     // Inline math calculator
     await user.clear(input);
     await user.type(input, '= 12 * 8');
-    expect(screen.getByText('= 96')).toBeInTheDocument();
+    expect(await screen.findByText('= 96')).toBeInTheDocument();
 
     // Command palette: switch language to Chinese
     await user.clear(input);
@@ -61,13 +61,13 @@ describe('NewTabApp v0.2 Integration', () => {
     // Right-click context menu on app tile
     fireEvent.contextMenu(githubTile);
     expect(
-      screen.getByRole('menuitem', { name: /Open in new tab/i }),
+      await screen.findByRole('menuitem', { name: /Open in new tab/i }),
     ).toBeInTheDocument();
     await user.click(screen.getByRole('menuitem', { name: /Remove from desktop/i }));
     expect(screen.queryByText('GitHub')).not.toBeInTheDocument();
 
     // Toggle Zen Focus Mode hides desktop grid
-    await user.click(screen.getByRole('button', { name: /^Focus$/i }));
+    await user.click(await screen.findByRole('button', { name: /^Focus$/i }));
     expect(screen.queryByText('MDN')).not.toBeInTheDocument();
   });
 
@@ -89,7 +89,7 @@ describe('NewTabApp v0.2 Integration', () => {
     const user = userEvent.setup();
     render(<NewTabApp />);
 
-    await user.click(screen.getByRole('button', { name: /Add to Desktop/i }));
+    await user.click(await screen.findByRole('button', { name: /Add to Desktop/i }));
     await user.click(await screen.findByRole('button', { name: /App Icon/i }));
     await user.type(await screen.findByLabelText(/Title/i), 'Linear');
     await user.type(screen.getByLabelText(/Destination URL/i), 'https://linear.app');

@@ -36,8 +36,8 @@
 | `MAX_BOOT_JS_RAW_KB` | `1.5` |
 | `MAX_ENTRY_JS_GZIP_KB` | `32` |
 | `MAX_SINGLE_JS_CHUNK_GZIP_KB` | `80` |
-| `MAX_TOTAL_CODE_GZIP_KB` | `300` |
-| `MAX_TOTAL_BUNDLE_GZIP_KB` | `315` |
+| `MAX_TOTAL_CODE_GZIP_KB` | `365` |
+| `MAX_TOTAL_BUNDLE_GZIP_KB` | `380` |
 | `MAX_COMPONENT_LINES` | `400` |
 
 ## Forbidden Cold-Start Preload Chunks
@@ -48,3 +48,16 @@
 - `WidgetSandboxHost`
 - `widget-pack-importer`
 - `DebugInspector`
+- `DeclarativeEditorModal`
+- `yaml-codec`
+- `DeveloperOptionsTab`
+- `DeveloperSandboxDrawer`
+- `pkg-unpacker`
+- `tex-decoder`
+- `scene-renderer`
+- `scene-shaders`
+- `scene-particles`
+- `CustomizeTab`
+- `VisualStyleInspector`
+- `ProCssStudio`
+- `style-recipes`

@@ -1,4 +1,3 @@
-import type { WidgetId } from '@/schemas/dotfiles-defaults';
 import { type DeclarativeWidgetSpec, validateDeclarativeWidgetSpec } from './schema';
 
 export const CUSTOM_DECLARATIVE_STORAGE_KEY = 'omt:l2:custom-declarative-specs';
@@ -390,26 +389,7 @@ export function registerRegistryDeclarativeSpecs(
   }
 }
 
-export function mapLegacyWidgetIdToCore(widgetId: WidgetId): string {
-  switch (widgetId) {
-    case 'clock':
-      return 'core-clock';
-    case 'quick-links':
-      return 'core-quick-links';
-    case 'scratchpad':
-      return 'core-scratchpad';
-    case 'todo':
-      return 'core-todo';
-    case 'pomodoro':
-      return 'core-pomodoro';
-    case 'countdown':
-      return 'core-countdown';
-    case 'bookmarks':
-      return 'core-bookmarks';
-    case 'weather':
-      return 'weather-open-meteo';
-  }
-}
+export { mapLegacyWidgetIdToCore } from '@/schemas/dotfiles-defaults';
 
 export function loadCustomDeclarativeSpecs(): DeclarativeWidgetSpec[] {
   try {

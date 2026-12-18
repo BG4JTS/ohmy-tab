@@ -1,9 +1,7 @@
 import { X } from '@phosphor-icons/react';
-import { lazy, type ReactNode, Suspense } from 'react';
-import { FloatingDock } from '@/components/FloatingDock';
+import { lazy, type ReactNode, Suspense, useState } from 'react';
 import { WallpaperBackdrop } from '@/components/WallpaperBackdrop';
 import { useNewTabShell } from '@/hooks/use-newtab-shortcuts';
-import { useShowcaseMode } from '@/hooks/use-showcase-mode';
 import { useI18n } from '@/i18n/use-i18n';
 import { useDebugStore } from '@/stores/use-debug-store';
 import { useSettingsStore } from '@/stores/use-settings-store';
@@ -31,9 +29,10 @@ const LazyDeclarativeEditorModal = lazy(
 const LazyDeveloperSandboxDrawer = lazy(
   () => import('@/components/developer/DeveloperSandboxDrawer'),
 );
-const LazyShowcaseOverlay = lazy(() =>
-  import('@/components/ShowcaseOverlay').then((m) => ({ default: m.ShowcaseOverlay })),
+const LazyFloatingDock = lazy(() =>
+  import('@/components/FloatingDock').then((m) => ({ default: m.FloatingDock })),
 );
+const LazyShowcaseController = lazy(() => import('@/components/ShowcaseController'));
 const LazyElementPickerOverlay = lazy(() =>
   import('@/components/style-editor/ElementPickerOverlay').then((m) => ({
     default: m.ElementPickerOverlay,
@@ -74,10 +73,7 @@ export function NewTabApp() {
   const hasWallpaperPreview = useWallpaperPreviewStore((s) => s.preview !== null);
 
   const shell = useNewTabShell();
-  const showcase = useShowcaseMode({
-    isEditMode: shell.editDesktop,
-    hasOpenModal: shell.hasOpenModal,
-  });
+  const [showcaseActive, setShowcaseActive] = useState(false);
 
   return (
     <>
@@ -88,7 +84,7 @@ export function NewTabApp() {
       <div
         data-omt-part="canvas"
         data-zen-mode={zenMode ? 'true' : 'false'}
-        data-omt-showcase={showcase.active ? 'true' : 'false'}
+        data-omt-showcase={showcaseActive ? 'true' : 'false'}
         className="omt-z-canvas relative mx-auto flex min-h-[100dvh] w-full max-w-5xl flex-col items-center justify-between gap-10 px-6 pt-12 pb-24 md:px-10 md:pt-16"
       >
         <main
@@ -158,32 +154,31 @@ export function NewTabApp() {
       </div>
 
       {!hasWallpaperPreview ? (
-        <FloatingDock
-          editDesktop={shell.editDesktop}
-          showcaseActive={showcase.active}
-          stylePickerActive={shell.pickerActive}
-          onOpenGallery={() => shell.setGalleryOpen(true)}
-          onSetEditDesktop={shell.setEditDesktop}
-          onToggleShowcase={showcase.toggleShowcaseLock}
-          onToggleStylePicker={shell.toggleStylePicker}
-          onOpenWallpaper={() => shell.setWallpaperOpen(true)}
-          onOpenShortcuts={() => shell.setShortcutsOpen(true)}
-          onOpenStudio={() => shell.setStudioOpen(true)}
-        />
-      ) : null}
-
-      {showcase.active ? (
         <LazySlot>
-          <LazyShowcaseOverlay
-            active={showcase.active}
-            locked={showcase.locked}
-            visualMode={showcase.visualMode}
-            showWallpaperCaption={showcase.config.showWallpaperCaption}
-            onChangeVisualMode={showcase.setVisualMode}
-            onExit={showcase.exitShowcase}
+          <LazyFloatingDock
+            editDesktop={shell.editDesktop}
+            showcaseActive={showcaseActive}
+            stylePickerActive={shell.pickerActive}
+            onOpenGallery={() => shell.setGalleryOpen(true)}
+            onSetEditDesktop={shell.setEditDesktop}
+            onToggleShowcase={() =>
+              window.dispatchEvent(new CustomEvent('omt:toggle-showcase'))
+            }
+            onToggleStylePicker={shell.toggleStylePicker}
+            onOpenWallpaper={() => shell.setWallpaperOpen(true)}
+            onOpenShortcuts={() => shell.setShortcutsOpen(true)}
+            onOpenStudio={() => shell.setStudioOpen(true)}
           />
         </LazySlot>
       ) : null}
+
+      <LazySlot>
+        <LazyShowcaseController
+          isEditMode={shell.editDesktop}
+          hasOpenModal={shell.hasOpenModal}
+          onActiveChange={setShowcaseActive}
+        />
+      </LazySlot>
       {shell.galleryOpen ? (
         <LazySlot onError={() => shell.setGalleryOpen(false)}>
           <LazyWidgetGalleryModal onClose={() => shell.setGalleryOpen(false)} />

@@ -29,13 +29,16 @@ describe('data-omt-part Public DOM Contract', () => {
       'omnibar-engine',
       'omnibar-input',
       'omnibar-submit',
-      'dock',
       'footer',
     ] as const;
 
     for (const part of expectedImmediate) {
       expect(document.querySelector(`[data-omt-part="${part}"]`)).toBeInTheDocument();
     }
+
+    // Lazy FloatingDock resolves asynchronously
+    await screen.findByRole('button', { name: /Theme Studio/i });
+    expect(document.querySelector('[data-omt-part="dock"]')).toBeInTheDocument();
 
     // Desktop grid, widget slots, widget cards/headers, and app tiles
     await screen.findByText('GitHub');
@@ -63,9 +66,10 @@ describe('data-omt-part Public DOM Contract', () => {
       document.querySelector('[data-omt-part="app-tile"][data-omt-item-id]'),
     ).toBeInTheDocument();
 
-    // OmniBar dropdown
+    // OmniBar dropdown (lazy-loaded)
     const input = screen.getByLabelText(/Search query, URL/i);
     await user.type(input, '= 2 + 2');
+    await screen.findByText('= 4');
     expect(
       document.querySelector('[data-omt-part="omnibar-dropdown"]'),
     ).toBeInTheDocument();

@@ -37,7 +37,7 @@ Lazy-loaded side drawer (`Alt+,`) split into cohesive sub-tabs (`<= 400` lines e
 
 Lazy-loaded modal (`Alt+A`) with category rail (`StoreCategoryRail.tsx`) and 3 main sections:
 
-- `WidgetStoreTab.tsx`: Built-in widgets catalog (`src/components/widget-store-catalog.ts`) with live mini-previews (`WidgetStorePreviews.tsx`).
+- `WidgetStoreTab.tsx`: Core declarative widgets catalog (`src/components/widget-store-catalog.ts`) with live embedded declarative previews.
 - `AppStoreTab.tsx` + `CustomAppForm.tsx`: Quick-add app shortcuts and custom URL tiles.
 - `OnlineMarketTab.tsx` + `CustomOnlineInstaller.tsx` + `WidgetConsentModal.tsx`: Browse/install sandboxed widgets from the online registry or custom HTTPS manifest URLs, plus local `.omtw` / `.js` import with explicit permission consent (`storage` & allowlisted `domains`).
 
@@ -50,4 +50,4 @@ Lazy-loaded modal (`Alt+A`) with category rail (`StoreCategoryRail.tsx`) and 3 m
 ## 5. Common Modification Recipes
 
 - **Add a new Theme Studio setting control**: Place it in the matching `src/components/studio/*Tab.tsx`, bind via atomic `useSettingsStore` selectors, and keep each `.tsx` file `<= 400` lines (Gate 6).
-- **Add a new built-in widget to the Store UI**: Register metadata & preview in `src/components/widget-store-catalog.ts` and `src/components/WidgetStorePreviews.tsx` after registering the runtime component in `src/widgets/registry.ts`.
+- **Add a new core declarative widget to the Store UI**: Register its `DeclarativeWidgetSpec` in `src/widgets/declarative/core-blueprints.ts` and add store metadata in `src/components/widget-store-catalog.ts`.
