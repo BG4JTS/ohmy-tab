@@ -6,9 +6,11 @@ import { useSettingsStore } from '@/stores/use-settings-store';
 import { Dialog, IconButton, Surface } from '@/ui';
 import { requestOptionalOriginPermission } from '@/utils/browser-permissions';
 import {
+  type BingQueryMode,
   fetchWallpapersByProvider,
   loadWallpaperApiKeys,
   type WallpaperApiKeys,
+  type WallpaperAspectRatioFilter,
   type WallpaperItem,
   type WallpaperProviderId,
 } from '@/wallpapers';
@@ -34,10 +36,17 @@ export default function WallpaperGalleryModal({
   const titleId = useId();
 
   const wallpaper = useSettingsStore((s) => s.wallpaper);
+  const seedColor = useSettingsStore((s) => s.theme.seedColor);
   const updateWallpaper = useSettingsStore((s) => s.updateWallpaper);
 
   const [section, setSection] = useState<GallerySection>(initialSection);
   const [search, setSearch] = useState('');
+  const [selectedTag, setSelectedTag] = useState<string | null>(null);
+  const [aspectRatio, setAspectRatio] = useState<WallpaperAspectRatioFilter>('all');
+  const [harmonyOnly, setHarmonyOnly] = useState(false);
+  const [bingMode, setBingMode] = useState<BingQueryMode>('recent');
+  const [bingDate, setBingDate] = useState(wallpaper.bingDate ?? '');
+  const [customSourceUrl, setCustomSourceUrl] = useState('');
   const [items, setItems] = useState<WallpaperItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [permissionOrigin, setPermissionOrigin] = useState<string | undefined>();
@@ -63,7 +72,19 @@ export default function WallpaperGalleryModal({
       try {
         const res = await fetchWallpapersByProvider(
           provider,
-          { query: q, bingMarket, bingResolution },
+          {
+            query: q,
+            tags: selectedTag ? [selectedTag] : undefined,
+            aspectRatio,
+            harmonySeedHex: harmonyOnly ? seedColor : undefined,
+            bingMarket,
+            bingResolution,
+            bingMode,
+            bingDate: bingDate || undefined,
+            customSourceUrl: customSourceUrl || undefined,
+            imageProxyBaseUrl: wallpaper.imageProxyBaseUrl || undefined,
+            registryMirrorUrl: wallpaper.registryMirrorUrl || undefined,
+          },
           keys,
         );
         setItems(res.items);
@@ -72,7 +93,17 @@ export default function WallpaperGalleryModal({
         setLoading(false);
       }
     },
-    [],
+    [
+      selectedTag,
+      aspectRatio,
+      harmonyOnly,
+      seedColor,
+      bingMode,
+      bingDate,
+      customSourceUrl,
+      wallpaper.imageProxyBaseUrl,
+      wallpaper.registryMirrorUrl,
+    ],
   );
 
   useEffect(() => {
@@ -99,6 +130,7 @@ export default function WallpaperGalleryModal({
     { id: 'wallhaven', label: 'Wallhaven 4K' },
     { id: 'nasa-wikimedia', label: isZh ? 'NASA / 维基' : 'NASA & Wiki' },
     { id: 'pexels', label: 'Pexels' },
+    { id: 'custom-json', label: isZh ? '自定义 JSON 源' : 'Custom JSON' },
     { id: 'live', label: isZh ? '内置动态引擎' : 'Live Motion' },
     { id: 'preset', label: isZh ? '艺术预设' : 'Art Presets' },
     { id: 'local', label: isZh ? '本地库与动态包' : 'Local & Packs' },
@@ -215,11 +247,23 @@ export default function WallpaperGalleryModal({
             section={section}
             isZh={isZh}
             search={search}
+            selectedTag={selectedTag}
+            aspectRatio={aspectRatio}
+            harmonyOnly={harmonyOnly}
+            bingMode={bingMode}
+            bingDate={bingDate}
+            customSourceUrl={customSourceUrl}
             items={items}
             loading={loading}
             permissionOrigin={permissionOrigin}
             wallpaper={wallpaper}
             onSearchChange={setSearch}
+            onTagChange={setSelectedTag}
+            onAspectRatioChange={setAspectRatio}
+            onHarmonyToggle={() => setHarmonyOnly((prev) => !prev)}
+            onBingModeChange={setBingMode}
+            onBingDateChange={setBingDate}
+            onCustomSourceUrlChange={setCustomSourceUrl}
             onRefresh={() => {
               if (isProviderSection(section)) {
                 void loadProvider(

@@ -1,18 +1,7 @@
-import {
-  ArrowClockwise,
-  Check,
-  Eye,
-  MagnifyingGlass,
-  ShieldCheck,
-} from '@phosphor-icons/react';
+import { Check, Eye, ShieldCheck } from '@phosphor-icons/react';
 import { lazy, Suspense } from 'react';
 import { useI18n } from '@/i18n/use-i18n';
-import type {
-  BingMarket,
-  BingResolution,
-  LiveWallpaperId,
-  WallpaperConfig,
-} from '@/schemas/dotfiles-defaults';
+import type { LiveWallpaperId, WallpaperConfig } from '@/schemas/dotfiles-defaults';
 import type { LocalWallpaperMeta } from '@/storage/wallpaper-db';
 import {
   getLiveWallpaperPreviewCss,
@@ -20,7 +9,13 @@ import {
 } from '@/themes/live-wallpapers';
 import { WALLPAPER_PRESETS } from '@/themes/presets';
 import { Badge, Button, IconButton, Surface } from '@/ui';
-import type { WallpaperItem, WallpaperProviderId } from '@/wallpapers';
+import type {
+  BingQueryMode,
+  WallpaperAspectRatioFilter,
+  WallpaperItem,
+  WallpaperProviderId,
+} from '@/wallpapers';
+import { WallpaperGalleryFilters } from './WallpaperGalleryFilters';
 import { WallpaperGridCard } from './WallpaperGridCard';
 import { WallpaperLocalSection } from './WallpaperLocalSection';
 
@@ -37,8 +32,6 @@ const LIVE_OPTIONS: LiveWallpaperId[] = [
   'mesh-flow',
   'matrix',
 ];
-const BING_MARKETS: BingMarket[] = ['zh-CN', 'en-US', 'ja-JP'];
-const BING_RES: BingResolution[] = ['1920', 'UHD'];
 const SKELETON_IDS = ['sk-1', 'sk-2', 'sk-3', 'sk-4', 'sk-5', 'sk-6'] as const;
 
 export function isProviderSection(sec: GallerySection): sec is WallpaperProviderId {
@@ -47,7 +40,8 @@ export function isProviderSection(sec: GallerySection): sec is WallpaperProvider
     sec === 'unsplash' ||
     sec === 'wallhaven' ||
     sec === 'nasa-wikimedia' ||
-    sec === 'pexels'
+    sec === 'pexels' ||
+    sec === 'custom-json'
   );
 }
 
@@ -55,11 +49,23 @@ interface WallpaperGalleryContentProps {
   section: GallerySection;
   isZh: boolean;
   search: string;
+  selectedTag: string | null;
+  aspectRatio: WallpaperAspectRatioFilter;
+  harmonyOnly: boolean;
+  bingMode: BingQueryMode;
+  bingDate: string;
+  customSourceUrl: string;
   items: WallpaperItem[];
   loading: boolean;
   permissionOrigin?: string;
   wallpaper: WallpaperConfig;
   onSearchChange: (value: string) => void;
+  onTagChange: (tag: string | null) => void;
+  onAspectRatioChange: (ratio: WallpaperAspectRatioFilter) => void;
+  onHarmonyToggle: () => void;
+  onBingModeChange: (mode: BingQueryMode) => void;
+  onBingDateChange: (date: string) => void;
+  onCustomSourceUrlChange: (url: string) => void;
   onRefresh: () => void;
   onGrantOrigin: (origin: string) => void;
   onUpdateWallpaper: (patch: Partial<WallpaperConfig>) => void;
@@ -75,11 +81,23 @@ export function WallpaperGalleryContent({
   section,
   isZh,
   search,
+  selectedTag,
+  aspectRatio,
+  harmonyOnly,
+  bingMode,
+  bingDate,
+  customSourceUrl,
   items,
   loading,
   permissionOrigin,
   wallpaper,
   onSearchChange,
+  onTagChange,
+  onAspectRatioChange,
+  onHarmonyToggle,
+  onBingModeChange,
+  onBingDateChange,
+  onCustomSourceUrlChange,
   onRefresh,
   onGrantOrigin,
   onUpdateWallpaper,
@@ -214,74 +232,26 @@ export function WallpaperGalleryContent({
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-2">
-        {section !== 'bing' ? (
-          <div
-            className="flex min-w-0 flex-1 items-center gap-2 px-3 py-1.5"
-            style={{
-              backgroundColor: 'var(--omt-surface)',
-              borderRadius: 'var(--omt-radius-pill)',
-              border: '1px solid var(--omt-outline-variant)',
-            }}
-          >
-            <MagnifyingGlass
-              size={14}
-              aria-hidden="true"
-              style={{ color: 'var(--omt-on-surface-variant)' }}
-            />
-            <input
-              type="search"
-              value={search}
-              onChange={(e) => onSearchChange(e.target.value)}
-              placeholder={
-                isZh ? '搜索关键词（如 nature, minimal）...' : 'Search wallpapers...'
-              }
-              aria-label={isZh ? '搜索壁纸' : 'Search wallpapers'}
-              className="min-w-0 flex-1 bg-transparent text-xs outline-none"
-              style={{ color: 'var(--omt-on-surface)' }}
-            />
-          </div>
-        ) : (
-          <div className="flex flex-wrap items-center gap-1.5">
-            {BING_MARKETS.map((mkt) => (
-              <Button
-                key={mkt}
-                size="sm"
-                pill
-                variant={
-                  (wallpaper.bingMarket ?? 'zh-CN') === mkt ? 'tonal' : 'secondary'
-                }
-                onClick={() => onUpdateWallpaper({ bingMarket: mkt })}
-              >
-                {mkt}
-              </Button>
-            ))}
-            {BING_RES.map((res) => (
-              <Button
-                key={res}
-                size="sm"
-                pill
-                variant={
-                  (wallpaper.bingResolution ?? '1920') === res ? 'primary' : 'secondary'
-                }
-                onClick={() => onUpdateWallpaper({ bingResolution: res })}
-              >
-                {res === 'UHD' ? '4K UHD' : '1080p'}
-              </Button>
-            ))}
-          </div>
-        )}
-
-        <IconButton
-          size="sm"
-          pill
-          variant="tonal"
-          aria-label={isZh ? '刷新画廊' : 'Refresh gallery'}
-          onClick={onRefresh}
-        >
-          <ArrowClockwise size={14} aria-hidden="true" />
-        </IconButton>
-      </div>
+      <WallpaperGalleryFilters
+        section={section}
+        search={search}
+        selectedTag={selectedTag}
+        aspectRatio={aspectRatio}
+        harmonyOnly={harmonyOnly}
+        bingMode={bingMode}
+        bingDate={bingDate}
+        customSourceUrl={customSourceUrl}
+        wallpaper={wallpaper}
+        onSearchChange={onSearchChange}
+        onTagChange={onTagChange}
+        onAspectRatioChange={onAspectRatioChange}
+        onHarmonyToggle={onHarmonyToggle}
+        onBingModeChange={onBingModeChange}
+        onBingDateChange={onBingDateChange}
+        onCustomSourceUrlChange={onCustomSourceUrlChange}
+        onUpdateWallpaper={onUpdateWallpaper}
+        onRefresh={onRefresh}
+      />
 
       {permissionOrigin ? (
         <Surface

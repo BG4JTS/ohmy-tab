@@ -1,6 +1,7 @@
 import { Check, Image as ImageIcon, Sparkle } from '@phosphor-icons/react';
 import { lazy, Suspense, useState } from 'react';
 import { ForegroundOpacityCard } from '@/components/studio/ForegroundOpacityCard';
+import { WallpaperAdjustmentsCard } from '@/components/wallpaper/WallpaperAdjustmentsCard';
 import { useI18n } from '@/i18n/use-i18n';
 import type {
   LiveWallpaperId,
@@ -313,6 +314,8 @@ export function WallpaperTab({ onOpenWallpaperCenter }: WallpaperTabProps) {
           />
         </div>
       </Surface>
+
+      <WallpaperAdjustmentsCard />
     </div>
   );
 }

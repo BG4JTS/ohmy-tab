@@ -1,4 +1,4 @@
-import { FolderOpen, Info, Package } from '@phosphor-icons/react';
+import { FileArchive, FolderOpen, Info, Package } from '@phosphor-icons/react';
 import { type ChangeEvent, useState } from 'react';
 import PackPropertiesEditor from '@/components/wallpaper/PackPropertiesEditor';
 import type { LocalWallpaperMeta } from '@/storage/wallpaper-db';
@@ -7,6 +7,7 @@ import {
   importLocalDynamicPack,
   normalizeDirectoryFiles,
 } from '@/wallpapers/pack-importer';
+import type { PkgDiagnosticSummary } from '@/wallpapers/pkg/pkg-unpacker';
 
 interface LocalPackImportPanelProps {
   isZh: boolean;
@@ -22,6 +23,7 @@ export default function LocalPackImportPanel({
     ok: boolean;
     text: string;
     packType?: string;
+    pkgDiagnostics?: PkgDiagnosticSummary;
   } | null>(null);
 
   const handleFolderSelect = async (e: ChangeEvent<HTMLInputElement>) => {
@@ -36,6 +38,7 @@ export default function LocalPackImportPanel({
         setFeedback({
           ok: true,
           packType: res.packType,
+          pkgDiagnostics: res.pkgDiagnostics,
           text:
             res.notice ??
             (isZh
@@ -82,46 +85,61 @@ export default function LocalPackImportPanel({
                 </span>
                 <Badge tone="secondary">Video</Badge>
                 <Badge tone="tertiary">Web Sandbox</Badge>
-                <Badge tone="secondary">Preview</Badge>
+                <Badge tone="primary">2D .pkg Scene</Badge>
               </div>
               <p
                 className="text-[11px] leading-relaxed"
                 style={{ color: 'var(--omt-on-surface-variant)' }}
               >
                 {isZh
-                  ? '纯离线本地播放器（非官方兼容）。仅解析明文 project.json、MP4/WebM 视频、本地 HTML/WebGL（独立 null 源 MV3 沙箱）及明文 preview.jpg/gif；绝不解析或逆向 .pkg / .exe 专有文件。'
-                  : 'Offline local player (unofficial compatibility). Parses plaintext project.json, MP4/WebM video, local HTML/WebGL in an isolated MV3 sandbox, and plaintext preview images. Proprietary .pkg / .exe files are never unpacked.'}
+                  ? '纯离线本地播放器。支持 project.json 目录与 2D .pkg 场景包（WebGL2 零依赖渲染）、MP4/WebM 视频及独立 null 源 Web 沙箱；严格拦截 .exe/.dll/.bat/.ps1 等可执行文件。'
+                  : 'Offline local player. Supports project.json folders, 2D .pkg scenes (pure WebGL2), MP4/WebM video, and isolated null-origin Web sandboxes. Executables (.exe/.dll/.bat/.ps1) are strictly blocked.'}
               </p>
             </div>
           </div>
 
-          <label
-            className="omt-btn omt-btn-tonal omt-m3-morph shrink-0 cursor-pointer px-3.5 py-1.5 text-xs font-semibold"
-            style={{ borderRadius: 'var(--omt-radius-pill)' }}
-          >
-            <FolderOpen size={14} weight="bold" aria-hidden="true" />
-            <span>
-              {importing
-                ? isZh
-                  ? '解析中...'
-                  : 'Importing...'
-                : isZh
-                  ? '选择本地壁纸包目录'
-                  : 'Select Pack Folder'}
-            </span>
-            <input
-              type="file"
-              multiple
-              webkitdirectory=""
-              onChange={(e) => void handleFolderSelect(e)}
-              className="sr-only"
-            />
-          </label>
+          <div className="flex flex-wrap items-center gap-2">
+            <label
+              className="omt-btn omt-btn-tonal omt-m3-morph shrink-0 cursor-pointer px-3.5 py-1.5 text-xs font-semibold"
+              style={{ borderRadius: 'var(--omt-radius-pill)' }}
+            >
+              <FolderOpen size={14} weight="bold" aria-hidden="true" />
+              <span>
+                {importing
+                  ? isZh
+                    ? '解析中...'
+                    : 'Importing...'
+                  : isZh
+                    ? '选择壁纸包目录'
+                    : 'Select Pack Folder'}
+              </span>
+              <input
+                type="file"
+                multiple
+                webkitdirectory=""
+                onChange={(e) => void handleFolderSelect(e)}
+                className="sr-only"
+              />
+            </label>
+            <label
+              className="omt-btn omt-btn-secondary omt-m3-morph shrink-0 cursor-pointer px-3 py-1.5 text-xs font-semibold"
+              style={{ borderRadius: 'var(--omt-radius-pill)' }}
+            >
+              <FileArchive size={14} weight="bold" aria-hidden="true" />
+              <span>{isZh ? '导入单个 .pkg' : 'Import .pkg'}</span>
+              <input
+                type="file"
+                accept=".pkg"
+                onChange={(e) => void handleFolderSelect(e)}
+                className="sr-only"
+              />
+            </label>
+          </div>
         </div>
 
         {feedback ? (
           <div
-            className="flex items-center gap-2 rounded-lg px-3 py-2 text-xs"
+            className="flex flex-col gap-1.5 rounded-lg px-3 py-2 text-xs"
             style={{
               backgroundColor: feedback.ok
                 ? 'var(--omt-primary-container)'
@@ -131,10 +149,31 @@ export default function LocalPackImportPanel({
                 : 'var(--omt-on-danger-container)',
             }}
           >
-            <Info size={14} aria-hidden="true" className="shrink-0" />
-            <span className="min-w-0 flex-1">{feedback.text}</span>
-            {feedback.packType ? (
-              <Badge tone="secondary">{feedback.packType.toUpperCase()}</Badge>
+            <div className="flex items-center gap-2">
+              <Info size={14} aria-hidden="true" className="shrink-0" />
+              <span className="min-w-0 flex-1">{feedback.text}</span>
+              {feedback.packType ? (
+                <Badge tone="secondary">{feedback.packType.toUpperCase()}</Badge>
+              ) : null}
+            </div>
+            {feedback.pkgDiagnostics ? (
+              <div className="flex flex-wrap items-center gap-1.5 text-[11px] opacity-90">
+                <Badge tone="secondary">{feedback.pkgDiagnostics.version}</Badge>
+                <Badge tone="secondary">{feedback.pkgDiagnostics.texCount} TEX</Badge>
+                {feedback.pkgDiagnostics.hasParticles ? (
+                  <Badge tone="tertiary">Particles</Badge>
+                ) : null}
+                {feedback.pkgDiagnostics.hasAudio ? (
+                  <Badge tone="tertiary">Audio</Badge>
+                ) : null}
+                {feedback.pkgDiagnostics.has3dModels ? (
+                  <Badge tone="secondary">
+                    {isZh
+                      ? `含 ${feedback.pkgDiagnostics.mdlFiles.length} 个 3D .mdl（已启用 2D 降级）`
+                      : `${feedback.pkgDiagnostics.mdlFiles.length} 3D .mdl (2D fallback)`}
+                  </Badge>
+                ) : null}
+              </div>
             ) : null}
           </div>
         ) : null}

@@ -9,20 +9,29 @@ function prefersReducedMotion(): boolean {
 }
 
 /**
- * Energy-aware background video element that automatically pauses on hidden tabs
- * and respects `prefers-reduced-motion: reduce`.
+ * Energy-aware background video element that automatically pauses on hidden tabs,
+ * respects `prefers-reduced-motion: reduce`, and applies configurable playback rate.
  */
 export function ManagedBackdropVideo({
   src,
   className,
   style,
+  playbackRate = 1,
 }: {
   src: string;
   className: string;
   style?: CSSProperties;
+  playbackRate?: number;
 }) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const reducedMotion = prefersReducedMotion();
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    const clampedRate = Math.max(0.25, Math.min(2, playbackRate));
+    video.playbackRate = clampedRate;
+  }, [playbackRate]);
 
   useEffect(() => {
     const video = videoRef.current;

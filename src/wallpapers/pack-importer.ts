@@ -4,7 +4,9 @@ import {
   saveLibraryWallpaper,
   saveLocalPackBundle,
 } from '@/storage/wallpaper-db';
+import { scanPackAudioSupport } from './pack-audio-bridge';
 import { evaluatePackCondition, rgbFloatToHex } from './pack-sandbox-runtime';
+import type { PkgDiagnosticSummary } from './pkg/pkg-unpacker';
 
 export { evaluatePackCondition };
 
@@ -22,13 +24,14 @@ export interface PackImportResult {
   ok: boolean;
   meta?: LocalWallpaperMeta;
   packType?: DynamicPackKind;
+  pkgDiagnostics?: PkgDiagnosticSummary;
   notice?: string;
   error?: string;
 }
 
 const MAX_PACK_FILES = 250;
-const MAX_PACK_TOTAL_BYTES = 150 * 1024 * 1024; // 150 MB guard against accidental root selection
-const FORBIDDEN_BINARY_EXTS = /\.(pkg|exe|dll|bat|cmd|msi|sh|ps1)$/i;
+const MAX_PACK_TOTAL_BYTES = 300 * 1024 * 1024; // 300 MB cap for OPFS-backed packs
+const FORBIDDEN_BINARY_EXTS = /\.(exe|dll|bat|cmd|msi|sh|ps1)$/i;
 const IMAGE_PREVIEW_EXTS = /\.(gif|jpe?g|png|webp)$/i;
 
 interface RawPropertyOption {
@@ -332,14 +335,19 @@ export function normalizePackProperties(
           },
         });
       }
-    } else if (typeof prop.value === 'string') {
+    } else if (
+      rawType === 'textinput' ||
+      rawType === 'file' ||
+      rawType === 'directory' ||
+      typeof prop.value === 'string'
+    ) {
       entries.push({
         idx: idx++,
         spec: {
           key,
           type: 'text',
           label,
-          value: prop.value.slice(0, 128),
+          value: typeof prop.value === 'string' ? prop.value.slice(0, 256) : '',
           ...baseMeta,
         },
       });
@@ -395,10 +403,57 @@ export async function importLocalDynamicPack(
     if (totalBytes > MAX_PACK_TOTAL_BYTES) {
       return {
         ok: false,
-        error: 'Folder exceeds 150 MB safety limit.',
+        error: 'Folder exceeds 300 MB safety limit.',
       };
     }
     safeFiles.set(safePath.toLowerCase(), { ...entry, relativePath: safePath });
+  }
+
+  // Standalone single .pkg file import (without project.json)
+  const standalonePkg =
+    !safeFiles.has('project.json') && safeFiles.size === 1
+      ? Array.from(safeFiles.values()).find((f) =>
+          f.relativePath.toLowerCase().endsWith('.pkg'),
+        )
+      : undefined;
+
+  if (standalonePkg) {
+    try {
+      const { streamUnpackPkgToOpfs } = await import('./pkg/pkg-unpacker');
+      const packId = `pkg-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+      const buf = await standalonePkg.file.arrayBuffer();
+      const unpacked = await streamUnpackPkgToOpfs(packId, buf);
+      const diag = unpacked.index.diagnostics;
+      const title = standalonePkg.name.replace(/\.pkg$/i, '') || 'Scene PKG';
+      const mdlNotice = diag.has3dModels
+        ? ` (${diag.mdlFiles.length} 3D .mdl asset(s) detected; 2D layer fallback active)`
+        : '';
+      const notice = `Unpacked ${diag.version} (${diag.entryCount} entries, ${diag.texCount} textures${diag.hasParticles ? ', particles' : ''}${diag.hasAudio ? ', audio' : ''})${mdlNotice}.`;
+      const meta = await saveLibraryWallpaper({
+        title,
+        blob: standalonePkg.file,
+        mediaKind: 'pack-scene',
+        packType: 'scene',
+        entryFile: standalonePkg.relativePath,
+        notice,
+      });
+      if (!meta) {
+        return { ok: false, packType: 'scene', error: 'Failed to store .pkg scene.' };
+      }
+      return {
+        ok: true,
+        meta,
+        packType: 'scene',
+        pkgDiagnostics: diag,
+        notice,
+      };
+    } catch (err) {
+      return {
+        ok: false,
+        packType: 'scene',
+        error: err instanceof Error ? err.message : 'Invalid .pkg archive.',
+      };
+    }
   }
 
   const projectEntry = safeFiles.get('project.json');
@@ -530,6 +585,11 @@ export async function importLocalDynamicPack(
       bundleSize += item.size;
     }
 
+    const supportsAudio = await scanPackAudioSupport(
+      Boolean(project.general?.supportsaudioprocessing),
+      Array.from(safeFiles.values()),
+    );
+
     const packId = `pack-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
     const meta = await saveLocalPackBundle(
       packId,
@@ -542,7 +602,7 @@ export async function importLocalDynamicPack(
         packType: 'web',
         entryFile: entryPath,
         packProperties: properties,
-        supportsAudioProcessing: Boolean(project.general?.supportsaudioprocessing),
+        supportsAudioProcessing: supportsAudio,
         notice:
           'Runs inside isolated MV3 null-origin sandbox with zero extension permissions.',
       },
@@ -561,12 +621,67 @@ export async function importLocalDynamicPack(
     };
   }
 
-  // Branch 3 & 4: Scene / Application -> NEVER parse .pkg / .exe; plaintext preview image only
+  // Branch 3: Scene pack with .pkg archive -> lazy-unpack via pkg-unpacker
+  const pkgEntry =
+    packType === 'scene'
+      ? ((project.file
+          ? safeFiles.get((sanitizePackRelativePath(project.file) ?? '').toLowerCase())
+          : undefined) ??
+        Array.from(safeFiles.values()).find((f) =>
+          f.relativePath.toLowerCase().endsWith('.pkg'),
+        ))
+      : undefined;
+
+  if (packType === 'scene' && pkgEntry) {
+    try {
+      const { streamUnpackPkgToOpfs } = await import('./pkg/pkg-unpacker');
+      const packId = `pkg-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+      const buf = await pkgEntry.file.arrayBuffer();
+      const unpacked = await streamUnpackPkgToOpfs(packId, buf);
+      const diag = unpacked.index.diagnostics;
+      const mdlNotice = diag.has3dModels
+        ? ` (${diag.mdlFiles.length} 3D .mdl asset(s) detected; 2D fallback active)`
+        : '';
+      const notice = `Unpacked ${diag.version} scene (${diag.entryCount} entries, ${diag.texCount} textures${diag.hasParticles ? ', particles' : ''}${diag.hasAudio ? ', audio' : ''})${mdlNotice}.`;
+      const meta = await saveLibraryWallpaper({
+        title,
+        blob: previewFile?.file ?? pkgEntry.file,
+        thumbBlob: previewFile?.file,
+        mediaKind: 'pack-scene',
+        dominantColor,
+        packType: 'scene',
+        entryFile: pkgEntry.relativePath,
+        notice,
+      });
+      if (!meta) {
+        return {
+          ok: false,
+          packType: 'scene',
+          error: 'Failed to store .pkg scene pack.',
+        };
+      }
+      return {
+        ok: true,
+        meta,
+        packType: 'scene',
+        pkgDiagnostics: diag,
+        notice,
+      };
+    } catch (err) {
+      return {
+        ok: false,
+        packType: 'scene',
+        error: err instanceof Error ? err.message : 'Failed to unpack scene .pkg file.',
+      };
+    }
+  }
+
+  // Branch 4: Application / executable packs -> strictly NEVER execute .exe/.dll; preview only
   if (!previewFile || !IMAGE_PREVIEW_EXTS.test(previewFile.relativePath)) {
     return {
       ok: false,
       packType,
-      error: `Proprietary "${packType}" (.pkg / native executable) packs are not unpacked. No plaintext preview.jpg/preview.gif was found.`,
+      error: `Native executable "${packType}" (.exe/.dll) packs are blocked for security. No plaintext preview.jpg/preview.gif was found.`,
     };
   }
 
@@ -574,7 +689,7 @@ export async function importLocalDynamicPack(
     type: guessMimeType(previewFile.relativePath, previewFile.type),
   });
   const notice =
-    'Proprietary .pkg / executable scenes are intentionally not parsed. Imported plaintext preview image only.';
+    'Native executables (.exe/.dll) are strictly blocked. Imported plaintext preview image only.';
   const meta = await saveLibraryWallpaper({
     title,
     blob: previewBlob,

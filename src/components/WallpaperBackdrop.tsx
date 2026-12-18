@@ -1,6 +1,10 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
+import {
+  buildBackdropFilterStyle,
+  getBackdropFitStyles,
+  resolveOnlineBackdropUrl,
+} from '@/components/wallpaper/backdrop-utils';
 import { ManagedBackdropVideo } from '@/components/wallpaper/ManagedBackdropVideo';
-import { isSafeHttpUrl } from '@/schemas/dotfiles-defaults';
 import { useSettingsStore } from '@/stores/use-settings-store';
 import { useWallpaperPreviewStore } from '@/stores/use-wallpaper-preview-store';
 import { resolveColorMode } from '@/themes/apply-theme';
@@ -16,39 +20,34 @@ const LazyPackSandboxBackdrop = lazy(() => import('./wallpaper/PackSandboxBackdr
 
 export function WallpaperBackdrop() {
   const paradigm = useSettingsStore((s) => s.theme.paradigm);
-  const persistedSource = useSettingsStore((s) => s.wallpaper.source);
-  const persistedPresetId = useSettingsStore((s) => s.wallpaper.presetId);
-  const persistedBingIndex = useSettingsStore((s) => s.wallpaper.bingIndex);
-  const bingMarket = useSettingsStore((s) => s.wallpaper.bingMarket ?? 'zh-CN');
-  const onlineCategory = useSettingsStore((s) => s.wallpaper.onlineCategory);
-  const customUrl = useSettingsStore((s) => s.wallpaper.customUrl);
-  const persistedLiveId = useSettingsStore((s) => s.wallpaper.liveId);
-  const activeLocalId = useSettingsStore((s) => s.wallpaper.activeLocalId);
-  const packId = useSettingsStore((s) => s.wallpaper.packId);
-  const packProperties = useSettingsStore((s) => s.wallpaper.packProperties);
-  const rotation = useSettingsStore((s) => s.wallpaper.rotation ?? 'off');
-  const persistedBlur = useSettingsStore((s) => s.wallpaper.blur);
-  const persistedDim = useSettingsStore((s) => s.wallpaper.dim);
-  const persistedSurfaceOpacity = useSettingsStore(
-    (s) => s.wallpaper.surfaceOpacity ?? 1,
-  );
+  const wallpaper = useSettingsStore((s) => s.wallpaper);
   const colorMode = useSettingsStore((s) => s.theme.mode);
   const updateWallpaper = useSettingsStore((s) => s.updateWallpaper);
   const preview = useWallpaperPreviewStore((s) => s.preview);
 
-  const source = preview ? preview.source : persistedSource;
-  const presetId = preview?.presetId ?? persistedPresetId;
-  const bingIndex = preview?.bingIndex ?? persistedBingIndex;
-  const liveId = preview?.liveId ?? persistedLiveId;
-  const effectiveLocalId = preview?.localId ?? activeLocalId;
-  const blur = preview ? preview.blur : persistedBlur;
-  const dim = preview ? preview.dim : persistedDim;
+  const source = preview ? preview.source : wallpaper.source;
+  const presetId = preview?.presetId ?? wallpaper.presetId;
+  const bingIndex = preview?.bingIndex ?? wallpaper.bingIndex;
+  const bingMarket = wallpaper.bingMarket ?? 'zh-CN';
+  const liveId = preview?.liveId ?? wallpaper.liveId;
+  const effectiveLocalId = preview?.localId ?? wallpaper.activeLocalId;
+  const blur = preview ? preview.blur : wallpaper.blur;
+  const dim = preview ? preview.dim : wallpaper.dim;
   const surfaceOpacity =
     preview?.surfaceOpacity !== undefined
       ? preview.surfaceOpacity
-      : persistedSurfaceOpacity;
+      : (wallpaper.surfaceOpacity ?? 1);
+  const brightness = wallpaper.brightness ?? 1;
+  const contrast = wallpaper.contrast ?? 1;
+  const saturate = wallpaper.saturate ?? 1;
+  const vignette = wallpaper.vignette ?? 0;
+  const fitMode = wallpaper.fitMode ?? 'cover';
+  const focalPoint = wallpaper.focalPoint ?? { x: 50, y: 50 };
+  const videoPlaybackRate = wallpaper.videoPlaybackRate ?? 1;
+  const darkModeOverride = wallpaper.darkModeOverride ?? 'auto';
+  const imageProxyBaseUrl = wallpaper.imageProxyBaseUrl ?? '';
+  const rotation = wallpaper.rotation ?? 'off';
 
-  // Sync foreground UI controls translucency (--omt-surface-alpha) on <html>
   useEffect(() => {
     if (typeof document === 'undefined') return;
     const clamped = Math.max(0, Math.min(1, surfaceOpacity));
@@ -61,7 +60,6 @@ export function WallpaperBackdrop() {
     }
   }, [surfaceOpacity]);
 
-  // Auto-rotation check on New Tab mount
   useEffect(() => {
     if (rotation === 'off') return;
     let cancelled = false;
@@ -69,9 +67,7 @@ export function WallpaperBackdrop() {
       if (cancelled) return;
       const wp = useSettingsStore.getState().wallpaper;
       const patch = mod.computeNextRotationPatch(wp);
-      if (patch) {
-        updateWallpaper(patch);
-      }
+      if (patch) updateWallpaper(patch);
     });
     return () => {
       cancelled = true;
@@ -89,7 +85,6 @@ export function WallpaperBackdrop() {
       setLocalMedia(null);
       return;
     }
-
     let cancelled = false;
     let createdUrl: string | null = null;
 
@@ -108,17 +103,13 @@ export function WallpaperBackdrop() {
         typeof URL.createObjectURL === 'function'
       ) {
         createdUrl = URL.createObjectURL(blob);
-        setLocalMedia({
-          url: createdUrl,
-          isVideo: blob.type.startsWith('video/'),
-        });
+        setLocalMedia({ url: createdUrl, isVideo: blob.type.startsWith('video/') });
       } else {
         setLocalMedia(null);
       }
     };
 
     void refresh();
-
     const onWallpaperUpdated = () => {
       if (createdUrl) {
         URL.revokeObjectURL(createdUrl);
@@ -127,13 +118,10 @@ export function WallpaperBackdrop() {
       void refresh();
     };
     window.addEventListener('omt:wallpaper-updated', onWallpaperUpdated);
-
     return () => {
       cancelled = true;
       window.removeEventListener('omt:wallpaper-updated', onWallpaperUpdated);
-      if (createdUrl) {
-        URL.revokeObjectURL(createdUrl);
-      }
+      if (createdUrl) URL.revokeObjectURL(createdUrl);
     };
   }, [source, effectiveLocalId]);
 
@@ -143,42 +131,47 @@ export function WallpaperBackdrop() {
       return;
     }
     let cancelled = false;
-    void import('@/utils/wallpaper-services').then(async (mod) => {
-      if (cancelled) return;
-      if (source === 'bing') {
-        const data = await mod.fetchBingWallpaper(bingIndex, bingMarket);
-        if (cancelled) return;
-        if (data?.url) {
-          setBingUrl(data.url);
-        } else if (isSafeHttpUrl(customUrl.trim())) {
-          setBingUrl(customUrl.trim());
-        } else {
-          setBingUrl(mod.ONLINE_WALLPAPER_URLS.nature);
-        }
-      } else if (onlineCategory !== 'custom') {
-        setBingUrl(mod.ONLINE_WALLPAPER_URLS[onlineCategory]);
-      } else {
-        setBingUrl(isSafeHttpUrl(customUrl.trim()) ? customUrl.trim() : null);
+    let blobUrlToRevoke: string | null = null;
+
+    void resolveOnlineBackdropUrl({
+      source,
+      bingIndex,
+      bingMarket,
+      onlineCategory: wallpaper.onlineCategory,
+      customUrl: wallpaper.customUrl,
+      imageProxyBaseUrl,
+    }).then((res) => {
+      if (cancelled) {
+        if (res.blobUrlToRevoke) URL.revokeObjectURL(res.blobUrlToRevoke);
+        return;
       }
+      blobUrlToRevoke = res.blobUrlToRevoke;
+      setBingUrl(res.url);
     });
+
     return () => {
       cancelled = true;
+      if (blobUrlToRevoke) URL.revokeObjectURL(blobUrlToRevoke);
     };
-  }, [source, bingIndex, bingMarket, onlineCategory, customUrl]);
+  }, [
+    source,
+    bingIndex,
+    bingMarket,
+    wallpaper.onlineCategory,
+    wallpaper.customUrl,
+    imageProxyBaseUrl,
+  ]);
 
-  if (source === 'none') {
-    return null;
-  }
+  if (source === 'none') return null;
 
-  const resolvedMode = resolveColorMode(colorMode);
+  const resolvedMode =
+    darkModeOverride === 'force-dark'
+      ? 'dark'
+      : darkModeOverride === 'force-light'
+        ? 'light'
+        : resolveColorMode(colorMode);
   const isLight = resolvedMode === 'light';
 
-  // Paradigm Visual Cohesion (V023-P3-01):
-  // - Material You M3: HCT tonal surfaces are the primary visual hero; default preset
-  //   gradients yield to the pure HCT tonal canvas, while user-selected image/video/live/pack
-  //   wallpapers and Live Previews render clearly behind the opaque M3 cards.
-  // - Terminal Mono: suppress default preset gradient in favor of the subtle mono grid,
-  //   while user-selected live/image/video/pack wallpapers render normally.
   if (!preview && paradigm === 'material-you-m3' && source === 'preset') {
     return null;
   }
@@ -202,8 +195,15 @@ export function WallpaperBackdrop() {
 
   const preset =
     WALLPAPER_PRESETS.find((item) => item.id === presetId) ?? WALLPAPER_PRESETS[0];
-  const filterStyle = blur > 0 ? { filter: `blur(${blur}px)` } : undefined;
-  const m3RecedeClass = '';
+  const filterStyle = buildBackdropFilterStyle({
+    blur,
+    brightness,
+    contrast,
+    saturate,
+  });
+  const { bgStyle, videoObjectFit } = getBackdropFitStyles(fitMode, focalPoint);
+  const objectPosition = `${focalPoint.x}% ${focalPoint.y}%`;
+  const scaleClass = fitMode === 'cover' && blur > 0 ? 'scale-105' : '';
 
   const renderLayer = () => {
     if (preview?.url && preview.mediaKind === 'video') {
@@ -211,8 +211,9 @@ export function WallpaperBackdrop() {
         <ManagedBackdropVideo
           key={preview.url}
           src={preview.url}
-          className={`absolute inset-0 h-full w-full scale-105 object-cover ${m3RecedeClass}`.trim()}
-          style={filterStyle}
+          playbackRate={videoPlaybackRate}
+          className={`omt-backdrop-media absolute inset-0 h-full w-full ${scaleClass}`.trim()}
+          style={{ objectFit: videoObjectFit, objectPosition, ...filterStyle }}
         />
       );
     }
@@ -220,23 +221,23 @@ export function WallpaperBackdrop() {
     if (preview?.url && preview.mediaKind !== 'pack') {
       return (
         <div
-          className={`absolute inset-0 scale-105 bg-cover bg-center transition-opacity duration-300 ${m3RecedeClass}`.trim()}
+          className={`omt-backdrop-media absolute inset-0 transition-opacity duration-300 ${scaleClass}`.trim()}
           style={{
             backgroundImage: `url("${preview.url}")`,
+            ...bgStyle,
             ...filterStyle,
           }}
         />
       );
     }
 
-    if (source === 'pack' && packId) {
+    if (source === 'pack' && wallpaper.packId) {
       return (
         <Suspense fallback={null}>
           <LazyPackSandboxBackdrop
-            key={packId}
-            packId={packId}
-            properties={packProperties ?? {}}
-            className={m3RecedeClass}
+            key={wallpaper.packId}
+            packId={wallpaper.packId}
+            properties={wallpaper.packProperties ?? {}}
             style={filterStyle}
           />
         </Suspense>
@@ -248,8 +249,9 @@ export function WallpaperBackdrop() {
         <ManagedBackdropVideo
           key={localMedia.url}
           src={localMedia.url}
-          className={`absolute inset-0 h-full w-full scale-105 object-cover ${m3RecedeClass}`.trim()}
-          style={filterStyle}
+          playbackRate={videoPlaybackRate}
+          className={`omt-backdrop-media absolute inset-0 h-full w-full ${scaleClass}`.trim()}
+          style={{ objectFit: videoObjectFit, objectPosition, ...filterStyle }}
         />
       );
     }
@@ -265,7 +267,7 @@ export function WallpaperBackdrop() {
         const bgKey = liveId === 'rain' ? 'starfield' : liveId;
         return (
           <div
-            className={`absolute inset-0 ${m3RecedeClass}`.trim()}
+            className="omt-backdrop-media absolute inset-0"
             style={{
               backgroundImage: isLight
                 ? LIVE_WALLPAPER_BACKGROUNDS[bgKey].light
@@ -279,28 +281,14 @@ export function WallpaperBackdrop() {
           </div>
         );
       }
-
-      if (liveId === 'waves') {
-        return (
-          <div
-            className={`omt-live-waves absolute inset-0 scale-105 ${m3RecedeClass}`.trim()}
-            style={{
-              backgroundImage: isLight
-                ? LIVE_WALLPAPER_BACKGROUNDS.waves.light
-                : LIVE_WALLPAPER_BACKGROUNDS.waves.dark,
-              ...filterStyle,
-            }}
-          />
-        );
-      }
-
+      const isWaves = liveId === 'waves';
       return (
         <div
-          className={`omt-live-aurora absolute -inset-12 ${m3RecedeClass}`.trim()}
+          className={`${isWaves ? 'omt-live-waves inset-0 scale-105' : 'omt-live-aurora -inset-12'} omt-backdrop-media absolute`}
           style={{
             backgroundImage: isLight
-              ? LIVE_WALLPAPER_BACKGROUNDS.aurora.light
-              : LIVE_WALLPAPER_BACKGROUNDS.aurora.dark,
+              ? LIVE_WALLPAPER_BACKGROUNDS[isWaves ? 'waves' : 'aurora'].light
+              : LIVE_WALLPAPER_BACKGROUNDS[isWaves ? 'waves' : 'aurora'].dark,
             ...filterStyle,
           }}
         />
@@ -312,8 +300,9 @@ export function WallpaperBackdrop() {
         <ManagedBackdropVideo
           key={bingUrl}
           src={bingUrl}
-          className={`absolute inset-0 h-full w-full scale-105 object-cover ${m3RecedeClass}`.trim()}
-          style={filterStyle}
+          playbackRate={videoPlaybackRate}
+          className={`omt-backdrop-media absolute inset-0 h-full w-full ${scaleClass}`.trim()}
+          style={{ objectFit: videoObjectFit, objectPosition, ...filterStyle }}
         />
       );
     }
@@ -321,21 +310,21 @@ export function WallpaperBackdrop() {
     let backgroundImage = isLight
       ? (preset?.lightCss ?? 'none')
       : (preset?.darkCss ?? 'none');
-
-    if (source === 'local' && localMedia) {
-      backgroundImage = `url("${localMedia.url}")`;
-    } else if ((source === 'bing' || source === 'online') && bingUrl) {
+    if (source === 'local' && localMedia) backgroundImage = `url("${localMedia.url}")`;
+    else if ((source === 'bing' || source === 'online') && bingUrl) {
       backgroundImage = `url("${bingUrl}")`;
     }
-
     const isGridPreset = source === 'preset' && preset?.id === 'topo-grid';
 
     return (
       <div
-        className={`absolute inset-0 scale-105 bg-cover bg-center transition-opacity duration-300 ${m3RecedeClass}`.trim()}
+        className={`omt-backdrop-media absolute inset-0 transition-opacity duration-300 ${scaleClass}`.trim()}
         style={{
           backgroundImage,
-          backgroundSize: isGridPreset ? '36px 36px, 36px 36px, 100% 100%' : 'cover',
+          ...bgStyle,
+          ...(isGridPreset
+            ? { backgroundSize: '36px 36px, 36px 36px, 100% 100%' }
+            : {}),
           ...filterStyle,
         }}
       />
@@ -350,12 +339,20 @@ export function WallpaperBackdrop() {
       className="omt-z-backdrop pointer-events-none fixed inset-0 overflow-hidden"
     >
       {renderLayer()}
+      {vignette > 0 ? (
+        <div
+          data-wallpaper-vignette="true"
+          className="omt-backdrop-vignette absolute inset-0 transition-opacity duration-300"
+          style={{
+            background: `radial-gradient(ellipse at center, transparent 42%, color-mix(in srgb, var(--omt-scrim) ${Math.round(vignette * 78)}%, transparent) 100%)`,
+          }}
+        />
+      ) : null}
       {dim > 0 ? (
         <div
-          className="absolute inset-0 transition-opacity duration-300"
-          style={{
-            backgroundColor: getWallpaperDimColor(isLight, dim),
-          }}
+          data-wallpaper-dim="true"
+          className="omt-backdrop-dim absolute inset-0 transition-opacity duration-300"
+          style={{ backgroundColor: getWallpaperDimColor(isLight, dim) }}
         />
       ) : null}
     </div>

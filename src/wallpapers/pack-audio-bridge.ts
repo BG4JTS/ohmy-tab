@@ -1,11 +1,72 @@
 export type PackAudioMode = 'off' | 'bgm' | 'display' | 'mic';
+
 export interface PackAudioBridgeState {
   mode: PackAudioMode;
   active: boolean;
   error: string | null;
 }
 
+export interface PackAudioProcessingOptions {
+  gain?: number; // 0..3
+  smoothing?: number; // 0..0.98
+  bassBoost?: number; // 0..2
+}
+
 const ZERO_SPECTRUM = new Array<number>(128).fill(0);
+const AUDIO_PREF_PREFIX = 'omt:pack:audio-mode:';
+
+export function loadPreferredPackAudioMode(packId: string): PackAudioMode {
+  if (typeof localStorage === 'undefined' || !packId) return 'off';
+  try {
+    const val = localStorage.getItem(`${AUDIO_PREF_PREFIX}${packId}`);
+    if (val === 'bgm' || val === 'mic' || val === 'display' || val === 'off') {
+      return val;
+    }
+  } catch {
+    // Ignore restricted storage
+  }
+  return 'off';
+}
+
+export function savePreferredPackAudioMode(packId: string, mode: PackAudioMode): void {
+  if (typeof localStorage === 'undefined' || !packId) return;
+  try {
+    localStorage.setItem(`${AUDIO_PREF_PREFIX}${packId}`, mode);
+  } catch {
+    // Ignore quota errors
+  }
+}
+
+/**
+ * Scans pack files and metadata at import time to detect audio-reactive capabilities
+ * (`supportsaudioprocessing`, `wallpaperRegisterAudioListener`, or `.pkg` audio nodes).
+ */
+export async function scanPackAudioSupport(
+  projectFlag: boolean,
+  files: ReadonlyArray<{ relativePath: string; file: Blob; size: number }>,
+): Promise<boolean> {
+  if (projectFlag) return true;
+  for (const entry of files) {
+    if (entry.size > 512 * 1024) continue;
+    const lower = entry.relativePath.toLowerCase();
+    if (lower.endsWith('.html') || lower.endsWith('.js') || lower.endsWith('.mjs')) {
+      try {
+        const text = await entry.file.text();
+        if (text.includes('wallpaperRegisterAudioListener')) return true;
+      } catch {
+        // Ignore read error
+      }
+    } else if (lower === 'scene.json') {
+      try {
+        const text = await entry.file.text();
+        if (text.includes('"audioprocessing"') || text.includes('"sound"')) return true;
+      } catch {
+        // Ignore
+      }
+    }
+  }
+  return false;
+}
 
 class PackAudioBridge {
   private state: PackAudioBridgeState = { mode: 'off', active: false, error: null };
@@ -20,9 +81,26 @@ class PackAudioBridge {
   private rafId: number | null = null;
   private out: number[] = new Array<number>(128).fill(0);
   private ambientMod: typeof import('@/utils/ambient-audio') | null = null;
+  private gain = 1;
+  private smoothing = 0.78;
+  private bassBoost = 0.35;
 
   getState() {
     return this.state;
+  }
+
+  configure(opts: PackAudioProcessingOptions) {
+    if (typeof opts.gain === 'number' && Number.isFinite(opts.gain)) {
+      this.gain = Math.max(0, Math.min(3, opts.gain));
+    }
+    if (typeof opts.smoothing === 'number' && Number.isFinite(opts.smoothing)) {
+      this.smoothing = Math.max(0, Math.min(0.98, opts.smoothing));
+      if (this.aL) this.aL.smoothingTimeConstant = this.smoothing;
+      if (this.aR) this.aR.smoothingTimeConstant = this.smoothing;
+    }
+    if (typeof opts.bassBoost === 'number' && Number.isFinite(opts.bassBoost)) {
+      this.bassBoost = Math.max(0, Math.min(2, opts.bassBoost));
+    }
   }
 
   subscribeState(fn: (s: PackAudioBridgeState) => void) {
@@ -55,6 +133,15 @@ class PackAudioBridge {
       try {
         fn(frame);
       } catch {}
+    }
+  }
+
+  private applyGainAndBass(raw: number[]) {
+    for (let i = 0; i < 128; i += 1) {
+      const band = i % 64;
+      const bassFactor = band < 10 ? 1 + this.bassBoost * (1 - band / 10) : 1;
+      const val = (raw[i] ?? 0) * this.gain * bassFactor;
+      this.out[i] = Math.max(0, Math.min(1.5, val));
     }
   }
 
@@ -142,7 +229,7 @@ class PackAudioBridge {
       const aL = ctx.createAnalyser();
       const aR = ctx.createAnalyser();
       aL.fftSize = aR.fftSize = 256;
-      aL.smoothingTimeConstant = aR.smoothingTimeConstant = 0.78;
+      aL.smoothingTimeConstant = aR.smoothingTimeConstant = this.smoothing;
       ctx.createMediaStreamSource(stream).connect(splitter);
       splitter.connect(aL, 0);
       splitter.connect(aR, 1);
@@ -190,22 +277,29 @@ class PackAudioBridge {
     ) {
       return;
     }
+    const scratch = new Array<number>(128).fill(0);
     const tick = () => {
       this.rafId = null;
       if (!this.state.active || this.spectrumListeners.size === 0) return;
       if (typeof document !== 'undefined' && !document.hidden) {
         if (this.state.mode === 'bgm') {
-          const ok = this.ambientMod?.ambientAudio.readSpectrum128(this.out) ?? false;
-          this.emit(ok ? this.out : ZERO_SPECTRUM);
+          const ok = this.ambientMod?.ambientAudio.readSpectrum128(scratch) ?? false;
+          if (ok) {
+            this.applyGainAndBass(scratch);
+            this.emit(this.out);
+          } else {
+            this.emit(ZERO_SPECTRUM);
+          }
         } else if (this.aL && this.aR && this.bL && this.bR) {
           this.aL.getByteFrequencyData(this.bL);
           this.aR.getByteFrequencyData(this.bR);
           for (let i = 0; i < 64; i += 1) {
             const l0 = this.bL[i * 2] ?? 0;
             const r0 = this.bR[i * 2] ?? 0;
-            this.out[i] = (l0 + (this.bL[i * 2 + 1] ?? l0)) / 510;
-            this.out[i + 64] = (r0 + (this.bR[i * 2 + 1] ?? r0)) / 510;
+            scratch[i] = (l0 + (this.bL[i * 2 + 1] ?? l0)) / 510;
+            scratch[i + 64] = (r0 + (this.bR[i * 2 + 1] ?? r0)) / 510;
           }
+          this.applyGainAndBass(scratch);
           this.emit(this.out);
         }
       }

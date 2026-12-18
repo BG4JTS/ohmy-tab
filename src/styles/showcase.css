@@ -1,18 +1,68 @@
-/* ============================================================================
- * Wallpaper Showcase Mode Scaffolding (Track B: Wallpaper Engine 3.0)
- *
- * All rules are scoped to active `data-showcase-mode` / `.omt-showcase-*`
- * selectors so default New Tab rendering incurs zero visual change.
- * Track B owns full transitions, visual modes, and HUD styling in Wave 1.
- * ============================================================================ */
+/* Immersive Wallpaper Showcase Mode — M3 Emphasized Decelerate (420ms) & <150ms exit */
 
-:root[data-showcase-mode] [data-omt-part="canvas"],
-:root[data-showcase-mode] [data-omt-part="dock"] {
-  transition:
-    opacity 420ms cubic-bezier(0.05, 0.7, 0.1, 1),
-    transform 420ms cubic-bezier(0.05, 0.7, 0.1, 1);
+:root {
+  --omt-showcase-enter-duration: 420ms;
+  --omt-showcase-exit-duration: 120ms;
+  --omt-showcase-ease: cubic-bezier(0.05, 0.7, 0.1, 1);
 }
 
-.omt-showcase-hud {
-  z-index: var(--omt-z-showcase-hud);
+/* Smooth backdrop blur/dim restoration on exit */
+.omt-backdrop-media,
+.omt-backdrop-dim,
+.omt-backdrop-vignette {
+  transition:
+    filter var(--omt-showcase-exit-duration) ease-out,
+    opacity var(--omt-showcase-exit-duration) ease-out;
+}
+
+/* Active Showcase Mode: temporarily clear backdrop blur & dim so wallpaper shines */
+html[data-omt-showcase="true"] .omt-backdrop-media {
+  filter: none;
+  transition: filter var(--omt-showcase-enter-duration) var(--omt-showcase-ease);
+}
+
+html[data-omt-showcase="true"] .omt-backdrop-dim {
+  opacity: 0;
+  transition: opacity var(--omt-showcase-enter-duration) var(--omt-showcase-ease);
+}
+
+/* Foreground desktop chrome recedes cleanly */
+html[data-omt-showcase="true"] [data-omt-part="omnibar"],
+html[data-omt-showcase="true"] [data-omt-part="desktop-grid"],
+html[data-omt-showcase="true"] [data-omt-part="dock"],
+html[data-omt-showcase="true"] [data-omt-part="footer"] {
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.985);
+  transition:
+    opacity var(--omt-showcase-enter-duration) var(--omt-showcase-ease),
+    transform var(--omt-showcase-enter-duration) var(--omt-showcase-ease);
+}
+
+/* Mist-fade visual mode: gentle atmospheric veil */
+html[data-omt-showcase="true"][data-omt-showcase-visual="mist-fade"]
+  [data-omt-part="desktop-grid"] {
+  opacity: 0.14;
+  filter: blur(8px);
+}
+
+/* Pure-canvas visual mode: hide overlay controls until hovered */
+.omt-showcase-overlay[data-omt-showcase-visual="pure-canvas"] .omt-showcase-controls,
+.omt-showcase-overlay[data-omt-showcase-visual="pure-canvas"] .omt-showcase-caption {
+  opacity: 0.18;
+  transition: opacity 200ms ease-out;
+}
+
+.omt-showcase-overlay[data-omt-showcase-visual="pure-canvas"]
+  .omt-showcase-controls:hover,
+.omt-showcase-overlay[data-omt-showcase-visual="pure-canvas"]
+  .omt-showcase-caption:hover {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --omt-showcase-enter-duration: 0ms;
+    --omt-showcase-exit-duration: 0ms;
+  }
 }

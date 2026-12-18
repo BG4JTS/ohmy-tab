@@ -69,24 +69,22 @@ describe('Phase 3: Local Dynamic Wallpaper Pack Importer & MV3 Sandbox', () => {
     expect(checkVideoCodecSupport('video/webm', 'loop.webm').supported).toBe(true);
   });
 
-  it('never parses .pkg or .exe for scene/application packs and extracts plaintext preview only', async () => {
-    const pkgBytes = new Uint8Array([0x50, 0x4b, 0x47, 0x31, 0x00, 0x01]);
-    const pkgFile = makeInputFile('scene.pkg', pkgBytes, 'application/octet-stream');
-    const pkgReadSpy = vi.spyOn(pkgFile.file, 'arrayBuffer');
+  it('rejects corrupt .pkg archives and strictly blocks .exe binaries while keeping preview fallback', async () => {
+    const badPkgBytes = new Uint8Array([0x50, 0x4b, 0x47, 0x31, 0x00, 0x01]);
+    const pkgFile = makeInputFile('scene.pkg', badPkgBytes, 'application/octet-stream');
 
-    // Scene pack WITHOUT preview image -> cleanly fails without touching .pkg
-    const noPreview = await importLocalDynamicPack([
+    // Corrupt .pkg -> fails cleanly with error
+    const badScene = await importLocalDynamicPack([
       makeInputFile(
         'project.json',
-        JSON.stringify({ title: 'Closed Scene', type: 'scene', file: 'scene.pkg' }),
+        JSON.stringify({ title: 'Corrupt Scene', type: 'scene', file: 'scene.pkg' }),
         'application/json',
       ),
       pkgFile,
     ]);
-    expect(noPreview.ok).toBe(false);
-    expect(noPreview.packType).toBe('scene');
-    expect(noPreview.error).toMatch(/\.pkg/i);
-    expect(pkgReadSpy).not.toHaveBeenCalled();
+    expect(badScene.ok).toBe(false);
+    expect(badScene.packType).toBe('scene');
+    expect(badScene.error).toMatch(/PKG/i);
 
     // Application pack WITH .exe and plaintext preview.jpg -> never reads .exe
     const exeFile = makeInputFile('app.exe', new Uint8Array([0x4d, 0x5a]));
@@ -106,7 +104,6 @@ describe('Phase 3: Local Dynamic Wallpaper Pack Importer & MV3 Sandbox', () => {
       makeInputFile('preview.jpg', new Uint8Array([0xff, 0xd8, 0xff]), 'image/jpeg'),
     ]);
     expect(exeSpy).not.toHaveBeenCalled();
-    // In jsdom without IndexedDB, saveLibraryWallpaper returns null; verify packType routing & zero .exe reads
     expect(appWithPreview.packType).toBe('application');
   });
 

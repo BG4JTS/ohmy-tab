@@ -1,4 +1,5 @@
 import type { WidgetInstanceConfig } from '@/schemas/dotfiles-defaults';
+import type { OmtContextSnapshot } from '@/services/context-bridge';
 import type { StoredPackFile } from '@/storage/wallpaper-db';
 
 export const PACK_SANDBOX_PATH = '/pack-sandbox.html';
@@ -25,7 +26,6 @@ export function postPackLoad(
   files: StoredPackFile[],
   properties: WidgetInstanceConfig,
 ): void {
-  // Clone buffers before transfer so cached copies remain reusable
   const transferables: Transferable[] = [];
   const payloadFiles = files.map((f) => {
     const cloned = f.data.slice(0);
@@ -60,11 +60,129 @@ export function postPackPause(target: Window, paused: boolean): void {
   target.postMessage({ type: 'omt:pack:pause', paused }, '*');
 }
 
+export type PackPointerKind =
+  | 'move'
+  | 'down'
+  | 'up'
+  | 'click'
+  | 'dblclick'
+  | 'wheel'
+  | 'enter'
+  | 'leave';
+
 export interface PackPointerPayload {
-  kind: 'move' | 'down' | 'up';
+  kind: PackPointerKind;
   x: number;
   y: number;
+  nx?: number;
+  ny?: number;
+  movementX?: number;
+  movementY?: number;
+  deltaX?: number;
+  deltaY?: number;
   buttons: number;
+  button?: number;
+  altKey?: boolean;
+  ctrlKey?: boolean;
+  shiftKey?: boolean;
+  metaKey?: boolean;
+  showcase?: boolean;
+}
+
+export interface PointerRectLike {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+/**
+ * Computes rect-relative and normalized [0..1] pointer coordinates.
+ */
+export function computeNormalizedPointer(
+  clientX: number,
+  clientY: number,
+  rect: PointerRectLike,
+): { x: number; y: number; nx: number; ny: number } {
+  const x = clientX - rect.left;
+  const y = clientY - rect.top;
+  const w = rect.width > 0 ? rect.width : 1;
+  const h = rect.height > 0 ? rect.height : 1;
+  const nx = Math.max(0, Math.min(1, x / w));
+  const ny = Math.max(0, Math.min(1, y / h));
+  return { x, y, nx, ny };
+}
+
+export interface LerpPointerTracker {
+  setTarget: (nx: number, ny: number) => void;
+  resetToCenter: () => void;
+  step: (damping?: number) => { nx: number; ny: number; settled: boolean };
+  getCurrent: () => { nx: number; ny: number };
+}
+
+/**
+ * Smooth Lerp damping + Return-to-Center tracker for parallax/interactive wallpapers.
+ */
+export function createLerpPointerTracker(
+  initialNx = 0.5,
+  initialNy = 0.5,
+): LerpPointerTracker {
+  let curX = initialNx;
+  let curY = initialNy;
+  let targetX = initialNx;
+  let targetY = initialNy;
+
+  return {
+    setTarget(nx: number, ny: number) {
+      targetX = Math.max(0, Math.min(1, nx));
+      targetY = Math.max(0, Math.min(1, ny));
+    },
+    resetToCenter() {
+      targetX = 0.5;
+      targetY = 0.5;
+    },
+    step(damping = 0.18) {
+      const k = Math.max(0.01, Math.min(1, damping));
+      curX += (targetX - curX) * k;
+      curY += (targetY - curY) * k;
+      const settled =
+        Math.abs(targetX - curX) < 0.0005 && Math.abs(targetY - curY) < 0.0005;
+      if (settled) {
+        curX = targetX;
+        curY = targetY;
+      }
+      return { nx: curX, ny: curY, settled };
+    },
+    getCurrent() {
+      return { nx: curX, ny: curY };
+    },
+  };
+}
+
+const INTERACTIVE_TAG_RE = /^(INPUT|TEXTAREA|SELECT|BUTTON|A|LABEL)$/i;
+
+/**
+ * Foreground hit guard: blocks click/wheel/down forwarding when user interacts
+ * with foreground controls or modals, EXCEPT in Showcase full-screen passthrough.
+ */
+export function shouldForwardPointerEvent(
+  kind: PackPointerKind,
+  target: EventTarget | null,
+  isShowcaseMode: boolean,
+): boolean {
+  if (isShowcaseMode) return true;
+  if (kind === 'move' || kind === 'enter' || kind === 'leave') return true;
+  if (!target || typeof (target as Element).closest !== 'function') return true;
+  const el = target as Element;
+  if (INTERACTIVE_TAG_RE.test(el.tagName)) return false;
+  if (
+    el.closest(
+      '[role="dialog"], [data-omt-chrome="true"], [data-omt-widget="true"], button, a, input, textarea, select, [contenteditable="true"]',
+    )
+  ) {
+    return false;
+  }
+  return true;
 }
 
 export function postPackAudioSpectrum(target: Window, spectrum: number[]): void {
@@ -80,6 +198,31 @@ export function postPackGeneralProperties(
   properties: { fps?: number },
 ): void {
   target.postMessage({ type: 'omt:pack:general', properties }, '*');
+}
+
+export function postPackContext(
+  target: Window,
+  context: Partial<OmtContextSnapshot>,
+): void {
+  target.postMessage({ type: 'omt:pack:context', context }, '*');
+}
+
+export function postPackDirectoryFiles(
+  target: Window,
+  action: 'added' | 'removed',
+  propertyName: string,
+  files: string[],
+): void {
+  target.postMessage({ type: 'omt:pack:directory', action, propertyName, files }, '*');
+}
+
+export interface PackMediaEventPayload {
+  kind: 'status' | 'properties' | 'thumbnail' | 'playback' | 'timeline';
+  data: Record<string, unknown>;
+}
+
+export function postPackMediaEvent(target: Window, event: PackMediaEventPayload): void {
+  target.postMessage({ type: 'omt:pack:media', ...event }, '*');
 }
 
 export function rgbFloatToHex(raw: string): string {
