@@ -2,17 +2,25 @@ import {
   Copy,
   Image as ImageIcon,
   Layout,
+  PaintBrush,
   Sliders,
   Sparkle,
+  Terminal,
   X,
 } from '@phosphor-icons/react';
-import { useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { AppearanceTab } from '@/components/studio/AppearanceTab';
 import { DotfilesTab } from '@/components/studio/DotfilesTab';
 import { LayoutTab } from '@/components/studio/LayoutTab';
 import { WallpaperTab } from '@/components/studio/WallpaperTab';
 import { useI18n } from '@/i18n/use-i18n';
+import { useSettingsStore } from '@/stores/use-settings-store';
 import { Drawer, IconButton } from '@/ui';
+
+const LazyCustomizeTab = lazy(() => import('@/components/studio/CustomizeTab'));
+const LazyDeveloperOptionsTab = lazy(
+  () => import('@/components/studio/DeveloperOptionsTab'),
+);
 
 interface ThemeStudioDrawerProps {
   onClose: () => void;
@@ -20,7 +28,13 @@ interface ThemeStudioDrawerProps {
   onOpenWallpaperCenter?: () => void;
 }
 
-type StudioTab = 'appearance' | 'wallpaper' | 'layout' | 'dotfiles';
+type StudioTab =
+  | 'appearance'
+  | 'customize'
+  | 'wallpaper'
+  | 'layout'
+  | 'dotfiles'
+  | 'developer';
 
 export default function ThemeStudioDrawer({
   onClose,
@@ -28,14 +42,29 @@ export default function ThemeStudioDrawer({
   onOpenWallpaperCenter,
 }: ThemeStudioDrawerProps) {
   const { t } = useI18n('studio');
+  const developerEnabled = useSettingsStore((s) => s.developer.enabled);
   const [tab, setTab] = useState<StudioTab>('appearance');
+
+  useEffect(() => {
+    if (!developerEnabled && tab === 'developer') {
+      setTab('dotfiles');
+    }
+  }, [developerEnabled, tab]);
 
   const tabs: Array<{ id: StudioTab; label: string; icon: typeof Sparkle }> = [
     { id: 'appearance', label: t('studio.tab.appearance'), icon: Sparkle },
+    { id: 'customize', label: t('studio.tab.customize'), icon: PaintBrush },
     { id: 'wallpaper', label: t('studio.tab.wallpaper'), icon: ImageIcon },
     { id: 'layout', label: t('studio.tab.layout'), icon: Layout },
     { id: 'dotfiles', label: t('studio.tab.dotfiles'), icon: Copy },
+    ...(developerEnabled
+      ? [{ id: 'developer' as const, label: t('studio.tab.developer'), icon: Terminal }]
+      : []),
   ];
+
+  const handleOpenSandboxDrawer = () => {
+    window.dispatchEvent(new CustomEvent('omt:open-dev-sandbox'));
+  };
 
   return (
     <Drawer
@@ -61,7 +90,12 @@ export default function ThemeStudioDrawer({
         </IconButton>
       </header>
 
-      <nav aria-label="Studio sections" className="grid shrink-0 grid-cols-4 gap-1.5">
+      <nav
+        aria-label="Studio sections"
+        className={`grid shrink-0 gap-1.5 ${
+          developerEnabled ? 'grid-cols-3' : 'grid-cols-5'
+        }`}
+      >
         {tabs.map((item) => {
           const Icon = item.icon;
           const active = tab === item.id;
@@ -71,12 +105,12 @@ export default function ThemeStudioDrawer({
               type="button"
               onClick={() => setTab(item.id)}
               aria-pressed={active}
-              className={`omt-btn omt-m3-morph flex-col gap-1 px-2 py-2 text-xs font-semibold ${
+              className={`omt-btn omt-m3-morph flex-col gap-1 px-1.5 py-2 text-[11px] font-semibold ${
                 active ? 'omt-btn-tonal' : 'omt-btn-secondary'
               }`}
             >
               <Icon size={16} weight={active ? 'fill' : 'regular'} aria-hidden="true" />
-              <span className="truncate">{item.label}</span>
+              <span className="max-w-full truncate">{item.label}</span>
             </button>
           );
         })}
@@ -84,11 +118,21 @@ export default function ThemeStudioDrawer({
 
       <div className="omt-scroll min-h-0 flex-1 overflow-y-auto pr-0.5">
         {tab === 'appearance' ? <AppearanceTab /> : null}
+        {tab === 'customize' ? (
+          <Suspense fallback={null}>
+            <LazyCustomizeTab />
+          </Suspense>
+        ) : null}
         {tab === 'wallpaper' ? (
           <WallpaperTab onOpenWallpaperCenter={onOpenWallpaperCenter} />
         ) : null}
         {tab === 'layout' ? <LayoutTab onOpenStore={onOpenStore} /> : null}
         {tab === 'dotfiles' ? <DotfilesTab /> : null}
+        {tab === 'developer' && developerEnabled ? (
+          <Suspense fallback={null}>
+            <LazyDeveloperOptionsTab onOpenSandboxDrawer={handleOpenSandboxDrawer} />
+          </Suspense>
+        ) : null}
       </div>
     </Drawer>
   );

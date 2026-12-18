@@ -2,9 +2,11 @@ export const EN_STUDIO = {
   // Theme Studio Drawer
   'studio.close': 'Close Theme Studio',
   'studio.tab.appearance': 'Appearance',
+  'studio.tab.customize': 'Customize',
   'studio.tab.wallpaper': 'Wallpaper',
   'studio.tab.layout': 'Layout',
   'studio.tab.dotfiles': 'Dotfiles',
+  'studio.tab.developer': 'Developer',
   'studio.paradigm': 'Design Paradigm',
   'studio.paradigm.zenDesc': 'Restrained mineral neutrals, 1px borders, 16px radius',
   'studio.paradigm.m3Desc':
@@ -64,5 +66,21 @@ export const EN_STUDIO = {
     'Local-only diagnostics HUD, CSS token inspector, storage monitor & grid overlay (Alt+Shift+D or > debug).',
   'studio.debug.toggle': 'Enable Debug Mode',
   'studio.debug.openInspector': 'Open Inspector',
+  'studio.stylePack.title': 'Pro CSS Studio & Style Pack',
+  'studio.stylePack.openProCss': 'Open Pro CSS Studio',
+  'studio.stylePack.copyCode': 'Copy Style Pack',
+  'studio.stylePack.copied': 'Style Pack code copied to clipboard.',
+  'studio.stylePack.applied': 'Style Pack applied successfully.',
+  'studio.devUnlock.version': 'OhMyTab v{version}',
+  'studio.devUnlock.remaining': '{count} taps away from Developer Options',
+  'studio.devUnlock.enabledBadge': 'Developer Options Enabled',
+  'studio.devUnlock.openSandbox': 'Open Sandbox Inspector',
+  'studio.devUnlock.dialogTitle': 'Enable Developer Options?',
+  'studio.devUnlock.dialogDesc':
+    'Developer Options unlock sandboxed JS widget iframes and local packs. Only run code from sources you trust. Native declarative widgets work without enabling this.',
+  'studio.devUnlock.confirm': 'Enable Developer Options',
+  'studio.devUnlock.cancel': 'Cancel',
+  'studio.context.editBlueprint': 'Edit / Fork Blueprint (YAML)',
+  'studio.context.styleCard': 'Style This Card',
   'studio.resetDefaults': 'Reset All Defaults',
 } as const;

@@ -1,6 +1,14 @@
-import { ArrowUpRight, Layout, Storefront, Trash } from '@phosphor-icons/react';
+import {
+  ArrowUpRight,
+  Code,
+  Layout,
+  PaintBrush,
+  Storefront,
+  Trash,
+} from '@phosphor-icons/react';
 import { useI18n } from '@/i18n/use-i18n';
 import type { DesktopItem, WidgetTileSize } from '@/schemas/dotfiles';
+import { useStyleEditorStore } from '@/stores/use-style-editor-store';
 import { ContextMenu, ContextMenuDivider, ContextMenuItem } from '@/ui';
 
 const WIDGET_SIZES: readonly WidgetTileSize[] = ['2x1', '2x2', '4x2', '4x3'];
@@ -28,10 +36,46 @@ export function TileContextMenu({
   onToggleEditMode,
   onOpenGallery,
 }: TileContextMenuProps) {
-  const { t } = useI18n('desktop');
+  const { t } = useI18n(['desktop', 'studio'] as const);
+
+  const handleStyleThisCard = () => {
+    const store = useStyleEditorStore.getState();
+    if (item.kind === 'app') {
+      store.selectPickedTarget({
+        part: 'app-tile',
+        itemId: item.id,
+        breadcrumb: ['desktop-grid', 'app-tile'],
+      });
+    } else if (item.kind === 'declarative') {
+      store.selectPickedTarget({
+        part: 'widget-card',
+        itemId: item.id,
+        widgetId: item.widgetId,
+        breadcrumb: ['desktop-grid', 'widget-slot', 'widget-card'],
+      });
+    } else {
+      store.selectPickedTarget({
+        part: 'widget-card',
+        itemId: item.id,
+        widgetId: item.manifest.id,
+        breadcrumb: ['desktop-grid', 'widget-slot', 'widget-card'],
+      });
+    }
+    store.setInspectorScope('item');
+    onClose();
+  };
+
+  const handleEditBlueprint = () => {
+    window.dispatchEvent(
+      new CustomEvent('omt:open-blueprint-editor', {
+        detail: { itemId: item.id },
+      }),
+    );
+    onClose();
+  };
 
   return (
-    <ContextMenu open x={x} y={y} onClose={onClose} ariaLabel={label} className="w-52">
+    <ContextMenu open x={x} y={y} onClose={onClose} ariaLabel={label} className="w-56">
       <div
         className="truncate px-2.5 py-1 text-[11px] font-semibold"
         style={{ color: 'var(--omt-on-surface-variant)' }}
@@ -83,6 +127,22 @@ export function TileContextMenu({
           </div>
         </div>
       )}
+
+      {item.kind === 'declarative' ? (
+        <ContextMenuItem
+          icon={<Code size={14} aria-hidden="true" />}
+          onClick={handleEditBlueprint}
+        >
+          {t('studio.context.editBlueprint')}
+        </ContextMenuItem>
+      ) : null}
+
+      <ContextMenuItem
+        icon={<PaintBrush size={14} aria-hidden="true" />}
+        onClick={handleStyleThisCard}
+      >
+        {t('studio.context.styleCard')}
+      </ContextMenuItem>
 
       {onOpenGallery ? (
         <ContextMenuItem

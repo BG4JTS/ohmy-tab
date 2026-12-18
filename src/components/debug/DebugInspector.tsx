@@ -5,6 +5,7 @@ import {
   Database,
   GridFour,
   Palette,
+  ShieldWarning,
   Sliders,
   TerminalWindow,
   X,
@@ -16,6 +17,7 @@ import { flushSettingsStorage, useSettingsStore } from '@/stores/use-settings-st
 import { Badge, IconButton, PortalOverlay } from '@/ui';
 import { DebugLogsTab } from './DebugLogsTab';
 import { DebugOverviewTab } from './DebugOverviewTab';
+import { DebugSandboxTab } from './DebugSandboxTab';
 import { DebugStorageTab } from './DebugStorageTab';
 import { DebugTokensTab } from './DebugTokensTab';
 import {
@@ -24,7 +26,7 @@ import {
   collectThemeTokensSnapshot,
 } from './debug-diagnostics';
 
-type DebugTab = 'overview' | 'tokens' | 'storage' | 'logs';
+type DebugTab = 'overview' | 'tokens' | 'storage' | 'logs' | 'sandbox';
 
 interface DebugWindowHandle {
   getState: () => ReturnType<typeof useSettingsStore.getState>;
@@ -158,6 +160,7 @@ export default function DebugInspector() {
     { id: 'tokens', label: t('debug.tab.tokens'), icon: Palette },
     { id: 'storage', label: t('debug.tab.storage'), icon: Database },
     { id: 'logs', label: t('debug.tab.logs'), icon: TerminalWindow },
+    { id: 'sandbox', label: t('debug.tab.sandbox'), icon: ShieldWarning },
   ];
 
   return (
@@ -211,7 +214,7 @@ export default function DebugInspector() {
 
           <nav
             aria-label={t('debug.title')}
-            className="grid shrink-0 grid-cols-4 gap-1"
+            className="grid shrink-0 grid-cols-5 gap-1"
           >
             {tabs.map((item) => {
               const Icon = item.icon;
@@ -244,6 +247,7 @@ export default function DebugInspector() {
             {tab === 'tokens' ? <DebugTokensTab /> : null}
             {tab === 'storage' ? <DebugStorageTab /> : null}
             {tab === 'logs' ? <DebugLogsTab /> : null}
+            {tab === 'sandbox' ? <DebugSandboxTab /> : null}
           </div>
         </section>
       ) : null}
