@@ -28,6 +28,7 @@ export function Dialog({
           aria-modal="true"
           aria-labelledby={ariaLabelledBy}
           aria-label={ariaLabel}
+          data-omt-part="overlay-surface"
           className={`omt-dialog-panel omt-overlay-surface pointer-events-auto relative flex max-h-[90dvh] w-full flex-col overflow-hidden ${maxWidthClassName} ${className}`.trim()}
           style={{ borderRadius: 'var(--omt-radius-card)' }}
         >

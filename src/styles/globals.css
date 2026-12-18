@@ -1,4 +1,7 @@
 @import "tailwindcss";
+@import "./tokens-slots.css";
+@import "./showcase.css";
+@import "./declarative-blocks.css";
 
 :root {
   /* Fallback baseline tokens (Zen Bento Dark) prior to L1 boot script */
@@ -51,8 +54,10 @@
   --omt-z-canvas: 10;
   --omt-z-dock: 20;
   --omt-z-omnibar: 30;
+  --omt-z-showcase-hud: 35;
   --omt-z-popover: 40;
   --omt-z-modal: 50;
+  --omt-z-inspector: 60;
 
   font-family: var(--omt-font-family);
   color-scheme: dark;
@@ -110,12 +115,20 @@ body {
   z-index: var(--omt-z-omnibar);
 }
 
+.omt-z-showcase-hud {
+  z-index: var(--omt-z-showcase-hud);
+}
+
 .omt-z-popover {
   z-index: var(--omt-z-popover);
 }
 
 .omt-z-modal {
   z-index: var(--omt-z-modal);
+}
+
+.omt-z-inspector {
+  z-index: var(--omt-z-inspector);
 }
 
 /* Unified Paradigm-Driven Surface & Card */

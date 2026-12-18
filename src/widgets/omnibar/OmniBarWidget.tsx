@@ -244,9 +244,13 @@ export function OmniBarWidget({
       matchedLinks.length > 0);
 
   return (
-    <div className="omt-z-omnibar relative mx-auto flex w-full max-w-2xl flex-col gap-2">
+    <div
+      data-omt-part="omnibar-wrap"
+      className="omt-z-omnibar relative mx-auto flex w-full max-w-2xl flex-col gap-2"
+    >
       <form
         ref={formRef}
+        data-omt-part="omnibar"
         onSubmit={handleSubmit}
         aria-label={t('omnibar.formLabel')}
         className="omt-omnibar flex items-center gap-2.5 px-3 py-2.5 shadow-lg"
@@ -254,6 +258,7 @@ export function OmniBarWidget({
         <div className="relative shrink-0">
           <Button
             ref={engineTriggerRef}
+            data-omt-part="omnibar-engine"
             variant="tonal"
             size="sm"
             pill
@@ -309,6 +314,7 @@ export function OmniBarWidget({
         <input
           ref={inputRef}
           id={inputId}
+          data-omt-part="omnibar-input"
           type="text"
           value={query}
           onChange={(e) => handleInputChange(e.target.value)}
@@ -325,6 +331,7 @@ export function OmniBarWidget({
 
         <IconButton
           type="submit"
+          data-omt-part="omnibar-submit"
           aria-label={t('omnibar.execute')}
           variant={trimmed ? 'tonal' : 'ghost'}
           size="md"

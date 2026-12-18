@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import type { OmtPartId } from '@/themes/omt-parts';
 import {
   type ClampedPosition,
   computeClampedPosition,
@@ -24,6 +25,7 @@ export interface PopoverProps {
   matchAnchorWidth?: boolean;
   ariaLabel?: string;
   role?: 'dialog' | 'listbox' | 'menu';
+  dataPart?: OmtPartId;
   className?: string;
   style?: CSSProperties;
   children: ReactNode;
@@ -39,6 +41,7 @@ export function Popover({
   matchAnchorWidth = false,
   ariaLabel,
   role = 'dialog',
+  dataPart = 'overlay-surface',
   className = '',
   style,
   children,
@@ -93,6 +96,7 @@ export function Popover({
   const panelProps = {
     ref: panelRef,
     'aria-label': ariaLabel,
+    'data-omt-part': dataPart,
     'data-placement': pos.placement,
     className:
       `omt-popover-panel omt-overlay-surface omt-z-popover omt-scroll fixed overflow-y-auto ${className}`.trim(),

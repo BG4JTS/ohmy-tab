@@ -69,6 +69,8 @@ export function AppIconTile({
   return (
     <a
       href={item.url}
+      data-omt-part="app-tile"
+      data-omt-item-id={item.id}
       onClick={(e) => {
         if (editMode) e.preventDefault();
       }}
@@ -76,6 +78,7 @@ export function AppIconTile({
       className="omt-app-tile group"
     >
       <span
+        data-omt-part="app-icon"
         aria-hidden="true"
         className="omt-squircle text-xl font-semibold tracking-tight"
         style={getAppSquircleStyle(paradigm, item.accentColor)}
@@ -93,6 +96,7 @@ export function AppIconTile({
         )}
       </span>
       <span
+        data-omt-part="app-label"
         className="omt-clock-shadow max-w-full truncate px-1 text-xs font-medium"
         style={{ color: 'var(--omt-on-bg)' }}
       >

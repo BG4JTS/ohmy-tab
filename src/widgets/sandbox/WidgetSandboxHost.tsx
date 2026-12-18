@@ -211,6 +211,9 @@ export function WidgetSandboxHost({
       <>
         <section
           aria-label={title}
+          data-omt-part="widget-card"
+          data-omt-item-id={instanceId}
+          data-omt-widget={manifest.id}
           data-surface-style="frameless"
           className="relative flex h-full w-full flex-col overflow-hidden bg-transparent"
         >
@@ -226,6 +229,9 @@ export function WidgetSandboxHost({
       <>
         <section
           aria-label={title}
+          data-omt-part="widget-card"
+          data-omt-item-id={instanceId}
+          data-omt-widget={manifest.id}
           data-surface-style="minimal"
           className="omt-card relative flex h-full w-full flex-col overflow-hidden"
         >
@@ -240,6 +246,8 @@ export function WidgetSandboxHost({
     <>
       <WidgetShell
         ariaLabelledBy={headingId}
+        itemId={instanceId}
+        widgetId={manifest.id}
         scrollableBody={false}
         bodyClassName="gap-1.5"
         header={

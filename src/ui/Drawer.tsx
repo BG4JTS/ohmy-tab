@@ -35,6 +35,7 @@ export function Drawer({
         aria-modal="true"
         aria-labelledby={ariaLabelledBy}
         aria-label={ariaLabel}
+        data-omt-part="overlay-surface"
         data-side={side}
         className={`omt-drawer-panel fixed inset-y-0 ${edgeClass} flex h-full flex-col overflow-hidden ${widthClassName} ${className}`.trim()}
         style={{

@@ -74,4 +74,6 @@ export interface L1ThemeSnapshot {
   customCss: string;
 }
 
+export { isOmtPartId, OMT_PARTS, type OmtPartId } from './omt-parts';
+
 export const L1_SNAPSHOT_STORAGE_KEY = 'omt:l1:theme-snapshot';

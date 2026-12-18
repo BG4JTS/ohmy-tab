@@ -101,6 +101,7 @@ export function OmniBarSuggestionsPopover({
       align="start"
       offset={6}
       matchAnchorWidth
+      dataPart="omnibar-dropdown"
       role="listbox"
       ariaLabel={
         isCommandMode

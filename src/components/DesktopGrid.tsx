@@ -116,6 +116,7 @@ export function DesktopGrid({
     return (
       <div
         className="omt-card mx-auto flex max-w-md flex-col items-center gap-3 p-8 text-center"
+        data-omt-part="desktop-grid"
         data-desktop-grid="true"
         data-editing="false"
       >
@@ -137,6 +138,7 @@ export function DesktopGrid({
   return (
     <>
       <div
+        data-omt-part="desktop-grid"
         data-desktop-grid="true"
         data-editing={editMode ? 'true' : 'false'}
         className="omt-desktop-grid"
@@ -165,6 +167,15 @@ export function DesktopGrid({
             <article
               key={item.id}
               ref={(node) => registerTile(item.id, node)}
+              data-omt-part="widget-slot"
+              data-omt-item-id={item.id}
+              data-omt-widget={
+                item.kind === 'widget'
+                  ? item.widgetId
+                  : item.kind === 'online-widget'
+                    ? item.manifest.id
+                    : undefined
+              }
               data-tile-id={item.id}
               data-tile-size={item.size}
               tabIndex={editMode ? 0 : undefined}

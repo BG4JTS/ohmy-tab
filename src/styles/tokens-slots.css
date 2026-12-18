@@ -1,0 +1,57 @@
+/* ============================================================================
+ * Component Slot Tokens Scaffolding (Track C: Global CSS Customization)
+ *
+ * Every slot token defaults to its corresponding paradigm base token so that
+ * zero visual change occurs when no user tokenOverrides are active.
+ * Track C owns expanding and wiring these slot tokens across component rules.
+ * ============================================================================ */
+
+:root {
+  /* OmniBar slot tokens */
+  --omt-omnibar-radius: var(--omt-radius-pill);
+  --omt-omnibar-max-width: 42rem;
+  --omt-omnibar-height: auto;
+  --omt-omnibar-padding-x: 12px;
+  --omt-omnibar-bg: color-mix(
+    in srgb,
+    var(--omt-surface-high) var(--omt-surface-alpha),
+    transparent
+  );
+  --omt-omnibar-blur: var(--omt-surface-blur);
+  --omt-omnibar-border-width: 1px;
+  --omt-omnibar-border-color: var(--omt-outline-variant);
+  --omt-omnibar-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.16);
+  --omt-omnibar-font-size: 15px;
+
+  /* Hero Clock slot tokens */
+  --omt-clock-size: clamp(3.75rem, 6vw, 4.5rem);
+  --omt-clock-weight: 300;
+  --omt-clock-letter-spacing: -0.025em;
+  --omt-clock-color: var(--omt-on-bg);
+  --omt-clock-meta-size: 14px;
+  --omt-clock-shadow: 0 2px 18px rgba(0, 0, 0, 0.24);
+
+  /* Card & Widget slot tokens */
+  --omt-card-radius: var(--omt-radius-card);
+  --omt-card-blur: var(--omt-surface-blur);
+  --omt-card-border-color: var(--omt-outline-variant);
+  --omt-card-shadow: var(--omt-shadow-card);
+  --omt-card-padding: 1rem;
+
+  /* Canvas, Desktop Grid & App Icon slot tokens */
+  --omt-canvas-max-width: 64rem;
+  --omt-canvas-gap: 2rem;
+  --omt-grid-gap: 1rem;
+  --omt-grid-row-height: 120px;
+  --omt-app-icon-size: 3.5rem;
+  --omt-app-icon-radius: var(--omt-radius-app-icon);
+
+  /* Floating Dock slot tokens */
+  --omt-dock-radius: var(--omt-radius-dock);
+  --omt-dock-blur: calc(var(--omt-surface-blur) + 4px);
+  --omt-dock-offset-bottom: 20px;
+  --omt-dock-scale: 1;
+
+  /* Typography override slot */
+  --omt-font-custom: ;
+}
