@@ -32,6 +32,7 @@ const WIDGET_SIZE_CYCLE: WidgetTileSize[] = ['2x1', '2x2', '4x2', '4x3'];
 
 interface DesktopGridProps {
   editMode: boolean;
+  showWidgetBoundsDebug?: boolean;
   onOpenGallery: () => void;
   onToggleEditMode?: () => void;
 }
@@ -45,6 +46,7 @@ interface ContextMenuState {
 
 export function DesktopGrid({
   editMode,
+  showWidgetBoundsDebug,
   onOpenGallery,
   onToggleEditMode,
 }: DesktopGridProps) {
@@ -52,9 +54,13 @@ export function DesktopGrid({
   const paradigm = useSettingsStore((s) => s.theme.paradigm);
   const desktopItems = useSettingsStore((s) => s.layout.desktopItems);
   const useFavicons = useSettingsStore((s) => s.layout.useFavicons);
+  const storeBoundsDebug = useSettingsStore(
+    (s) => s.developer.enabled && s.developer.showWidgetBoundsDebug,
+  );
   const reorderDesktopItems = useSettingsStore((s) => s.reorderDesktopItems);
   const removeDesktopItem = useSettingsStore((s) => s.removeDesktopItem);
   const resizeDesktopItem = useSettingsStore((s) => s.resizeDesktopItem);
+  const boundsDebugActive = showWidgetBoundsDebug ?? storeBoundsDebug;
 
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
 
@@ -148,7 +154,8 @@ export function DesktopGrid({
         data-omt-part="desktop-grid"
         data-desktop-grid="true"
         data-editing={editMode ? 'true' : 'false'}
-        className="omt-desktop-grid"
+        data-debug-widget-bounds={boundsDebugActive ? 'true' : 'false'}
+        className={`omt-desktop-grid${boundsDebugActive ? ' omt-debug-widget-bounds' : ''}`}
       >
         {desktopItems.map((item, index) => {
           const isDragging = dragState.draggedId === item.id;
@@ -175,6 +182,13 @@ export function DesktopGrid({
               data-omt-part="widget-slot"
               data-omt-item-id={item.id}
               data-omt-widget={
+                item.kind === 'declarative'
+                  ? item.widgetId
+                  : item.kind === 'sandbox-js'
+                    ? item.manifest.id
+                    : undefined
+              }
+              data-omt-widget-id={
                 item.kind === 'declarative'
                   ? item.widgetId
                   : item.kind === 'sandbox-js'

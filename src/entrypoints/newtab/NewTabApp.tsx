@@ -1,12 +1,14 @@
 import { X } from '@phosphor-icons/react';
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, type ReactNode, Suspense } from 'react';
 import { FloatingDock } from '@/components/FloatingDock';
 import { WallpaperBackdrop } from '@/components/WallpaperBackdrop';
+import { useNewTabShell } from '@/hooks/use-newtab-shortcuts';
+import { useShowcaseMode } from '@/hooks/use-showcase-mode';
 import { useI18n } from '@/i18n/use-i18n';
 import { useDebugStore } from '@/stores/use-debug-store';
 import { useSettingsStore } from '@/stores/use-settings-store';
+import { useStyleEditorStore } from '@/stores/use-style-editor-store';
 import { useWallpaperPreviewStore } from '@/stores/use-wallpaper-preview-store';
-import { applyAndPersistTheme } from '@/themes/apply-theme';
 import { ErrorBoundary } from '@/ui/ErrorBoundary';
 import { IconButton } from '@/ui/IconButton';
 import { ClockWidget } from '@/widgets/clock/ClockWidget';
@@ -23,89 +25,59 @@ const LazyWallpaperPreviewBar = lazy(
   () => import('@/components/wallpaper/WallpaperPreviewBar'),
 );
 const LazyDebugInspector = lazy(() => import('@/components/debug/DebugInspector'));
+const LazyDeclarativeEditorModal = lazy(
+  () => import('@/components/store/DeclarativeEditorModal'),
+);
+const LazyDeveloperSandboxDrawer = lazy(
+  () => import('@/components/developer/DeveloperSandboxDrawer'),
+);
+const LazyShowcaseOverlay = lazy(() =>
+  import('@/components/ShowcaseOverlay').then((m) => ({ default: m.ShowcaseOverlay })),
+);
+const LazyElementPickerOverlay = lazy(() =>
+  import('@/components/style-editor/ElementPickerOverlay').then((m) => ({
+    default: m.ElementPickerOverlay,
+  })),
+);
+const LazyVisualStyleInspector = lazy(() =>
+  import('@/components/style-editor/VisualStyleInspector').then((m) => ({
+    default: m.VisualStyleInspector,
+  })),
+);
+const LazyProCssStudio = lazy(() => import('@/components/style-editor/ProCssStudio'));
+const LazySafeStyleBanner = lazy(() =>
+  import('@/components/style-editor/SafeStyleBanner').then((m) => ({
+    default: m.SafeStyleBanner,
+  })),
+);
+
+function LazySlot({
+  children,
+  onError,
+}: {
+  children: ReactNode;
+  onError?: () => void;
+}) {
+  const content = <Suspense fallback={null}>{children}</Suspense>;
+  return onError ? <ErrorBoundary onError={onError}>{content}</ErrorBoundary> : content;
+}
 
 export function NewTabApp() {
   const { t } = useI18n();
   const paradigm = useSettingsStore((s) => s.theme.paradigm);
-  const mode = useSettingsStore((s) => s.theme.mode);
   const zenMode = useSettingsStore((s) => s.layout.zenMode);
   const showHeroClock = useSettingsStore((s) => s.clock.showHeroClock ?? true);
-  const setParadigm = useSettingsStore((s) => s.setParadigm);
-  const toggleZenMode = useSettingsStore((s) => s.toggleZenMode);
   const updateClock = useSettingsStore((s) => s.updateClock);
+  const addDeclarativeWidget = useSettingsStore((s) => s.addDeclarativeWidget);
   const debugEnabled = useDebugStore((s) => s.enabled);
-  const toggleDebugMode = useDebugStore((s) => s.toggleEnabled);
-
-  const [studioOpen, setStudioOpen] = useState(false);
-  const [shortcutsOpen, setShortcutsOpen] = useState(false);
-  const [galleryOpen, setGalleryOpen] = useState(false);
-  const [wallpaperOpen, setWallpaperOpen] = useState(false);
-  const [editDesktop, setEditDesktop] = useState(false);
+  const safeModeActive = useStyleEditorStore((s) => s.safeModeActive);
   const hasWallpaperPreview = useWallpaperPreviewStore((s) => s.preview !== null);
 
-  useEffect(() => {
-    const currentTheme = useSettingsStore.getState().theme;
-    applyAndPersistTheme(currentTheme);
-
-    if (mode !== 'system' || typeof window.matchMedia !== 'function') {
-      return;
-    }
-    const media = window.matchMedia('(prefers-color-scheme: dark)');
-    const onSystemChange = () => {
-      applyAndPersistTheme(useSettingsStore.getState().theme);
-    };
-    media.addEventListener('change', onSystemChange);
-    return () => media.removeEventListener('change', onSystemChange);
-  }, [mode]);
-
-  useEffect(() => {
-    const onGlobalKey = (event: KeyboardEvent) => {
-      const target = event.target as HTMLElement | null;
-      const isEditable =
-        target?.tagName === 'INPUT' ||
-        target?.tagName === 'TEXTAREA' ||
-        target?.tagName === 'SELECT' ||
-        target?.isContentEditable;
-
-      if (event.key === 'Escape') {
-        setStudioOpen(false);
-        setShortcutsOpen(false);
-        setGalleryOpen(false);
-        setWallpaperOpen(false);
-        setEditDesktop(false);
-        useWallpaperPreviewStore.getState().clearPreview();
-        return;
-      }
-
-      if (event.altKey && event.key.toLowerCase() === 'z') {
-        event.preventDefault();
-        toggleZenMode();
-      } else if (event.altKey && event.key.toLowerCase() === 'a') {
-        event.preventDefault();
-        setStudioOpen(false);
-        setGalleryOpen((prev) => !prev);
-      } else if (event.altKey && event.key.toLowerCase() === 'l') {
-        event.preventDefault();
-        setEditDesktop((prev) => !prev);
-      } else if (event.altKey && event.key.toLowerCase() === 'm') {
-        event.preventDefault();
-        const cur = useSettingsStore.getState().theme.paradigm;
-        setParadigm(cur === 'material-you-m3' ? 'zen-bento' : 'material-you-m3');
-      } else if (event.altKey && event.shiftKey && event.key.toLowerCase() === 'd') {
-        event.preventDefault();
-        toggleDebugMode();
-      } else if (event.altKey && event.key === ',') {
-        event.preventDefault();
-        setStudioOpen((prev) => !prev);
-      } else if (!isEditable && event.key === '?') {
-        event.preventDefault();
-        setShortcutsOpen((prev) => !prev);
-      }
-    };
-
-    window.addEventListener('keydown', onGlobalKey);
-    return () => window.removeEventListener('keydown', onGlobalKey);
-  }, [setParadigm, toggleZenMode, toggleDebugMode]);
+  const shell = useNewTabShell();
+  const showcase = useShowcaseMode({
+    isEditMode: shell.editDesktop,
+    hasOpenModal: shell.hasOpenModal,
+  });
 
   return (
     <>
@@ -116,6 +88,7 @@ export function NewTabApp() {
       <div
         data-omt-part="canvas"
         data-zen-mode={zenMode ? 'true' : 'false'}
+        data-omt-showcase={showcase.active ? 'true' : 'false'}
         className="omt-z-canvas relative mx-auto flex min-h-[100dvh] w-full max-w-5xl flex-col items-center justify-between gap-10 px-6 pt-12 pb-24 md:px-10 md:pt-16"
       >
         <main
@@ -126,7 +99,7 @@ export function NewTabApp() {
         >
           <div className="omt-zen-transition flex w-full flex-col items-center gap-8">
             {showHeroClock ? (
-              editDesktop ? (
+              shell.editDesktop ? (
                 <div
                   className="relative px-8 py-3"
                   style={{
@@ -152,10 +125,10 @@ export function NewTabApp() {
             ) : null}
 
             <OmniBarWidget
-              onOpenStudio={() => setStudioOpen(true)}
-              onOpenShortcuts={() => setShortcutsOpen(true)}
-              onOpenStore={() => setGalleryOpen(true)}
-              onToggleDebug={toggleDebugMode}
+              onOpenStudio={() => shell.setStudioOpen(true)}
+              onOpenShortcuts={() => shell.setShortcutsOpen(true)}
+              onOpenStore={() => shell.setGalleryOpen(true)}
+              onToggleDebug={shell.toggleDebugMode}
             />
           </div>
 
@@ -165,9 +138,10 @@ export function NewTabApp() {
                 fallback={<div className="omt-desktop-grid min-h-60" aria-hidden />}
               >
                 <LazyDesktopGrid
-                  editMode={editDesktop}
-                  onOpenGallery={() => setGalleryOpen(true)}
-                  onToggleEditMode={() => setEditDesktop((prev) => !prev)}
+                  editMode={shell.editDesktop}
+                  showWidgetBoundsDebug={shell.widgetBoundsDebug}
+                  onOpenGallery={() => shell.setGalleryOpen(true)}
+                  onToggleEditMode={shell.toggleEditDesktop}
                 />
               </Suspense>
             </div>
@@ -183,72 +157,120 @@ export function NewTabApp() {
         </footer>
       </div>
 
-      {/* Paradigm-Driven Floating Utility Dock (hidden while Live Wallpaper Preview bar is active) */}
       {!hasWallpaperPreview ? (
         <FloatingDock
-          editDesktop={editDesktop}
-          onOpenGallery={() => setGalleryOpen(true)}
-          onSetEditDesktop={setEditDesktop}
-          onOpenWallpaper={() => setWallpaperOpen(true)}
-          onOpenShortcuts={() => setShortcutsOpen(true)}
-          onOpenStudio={() => setStudioOpen(true)}
+          editDesktop={shell.editDesktop}
+          showcaseActive={showcase.active}
+          stylePickerActive={shell.pickerActive}
+          onOpenGallery={() => shell.setGalleryOpen(true)}
+          onSetEditDesktop={shell.setEditDesktop}
+          onToggleShowcase={showcase.toggleShowcaseLock}
+          onToggleStylePicker={shell.toggleStylePicker}
+          onOpenWallpaper={() => shell.setWallpaperOpen(true)}
+          onOpenShortcuts={() => shell.setShortcutsOpen(true)}
+          onOpenStudio={() => shell.setStudioOpen(true)}
         />
       ) : null}
 
-      {galleryOpen ? (
-        <ErrorBoundary onError={() => setGalleryOpen(false)}>
-          <Suspense fallback={null}>
-            <LazyWidgetGalleryModal onClose={() => setGalleryOpen(false)} />
-          </Suspense>
-        </ErrorBoundary>
+      {showcase.active ? (
+        <LazySlot>
+          <LazyShowcaseOverlay
+            active={showcase.active}
+            locked={showcase.locked}
+            visualMode={showcase.visualMode}
+            showWallpaperCaption={showcase.config.showWallpaperCaption}
+            onChangeVisualMode={showcase.setVisualMode}
+            onExit={showcase.exitShowcase}
+          />
+        </LazySlot>
       ) : null}
-
-      {studioOpen ? (
-        <ErrorBoundary onError={() => setStudioOpen(false)}>
-          <Suspense fallback={null}>
-            <LazyThemeStudioDrawer
-              onClose={() => setStudioOpen(false)}
-              onOpenStore={() => {
-                setStudioOpen(false);
-                setGalleryOpen(true);
-              }}
-              onOpenWallpaperCenter={() => {
-                setStudioOpen(false);
-                setWallpaperOpen(true);
-              }}
-            />
-          </Suspense>
-        </ErrorBoundary>
+      {shell.galleryOpen ? (
+        <LazySlot onError={() => shell.setGalleryOpen(false)}>
+          <LazyWidgetGalleryModal onClose={() => shell.setGalleryOpen(false)} />
+        </LazySlot>
       ) : null}
-
-      {wallpaperOpen ? (
-        <ErrorBoundary onError={() => setWallpaperOpen(false)}>
-          <Suspense fallback={null}>
-            <LazyWallpaperGalleryModal onClose={() => setWallpaperOpen(false)} />
-          </Suspense>
-        </ErrorBoundary>
+      {shell.studioOpen ? (
+        <LazySlot onError={() => shell.setStudioOpen(false)}>
+          <LazyThemeStudioDrawer
+            onClose={() => shell.setStudioOpen(false)}
+            onOpenStore={() => {
+              shell.setStudioOpen(false);
+              shell.setGalleryOpen(true);
+            }}
+            onOpenWallpaperCenter={() => {
+              shell.setStudioOpen(false);
+              shell.setWallpaperOpen(true);
+            }}
+          />
+        </LazySlot>
       ) : null}
-
+      {shell.wallpaperOpen ? (
+        <LazySlot onError={() => shell.setWallpaperOpen(false)}>
+          <LazyWallpaperGalleryModal onClose={() => shell.setWallpaperOpen(false)} />
+        </LazySlot>
+      ) : null}
       {hasWallpaperPreview ? (
-        <ErrorBoundary
-          onError={() => useWallpaperPreviewStore.getState().clearPreview()}
-        >
-          <Suspense fallback={null}>
-            <LazyWallpaperPreviewBar onReopenGallery={() => setWallpaperOpen(true)} />
-          </Suspense>
-        </ErrorBoundary>
+        <LazySlot onError={() => useWallpaperPreviewStore.getState().clearPreview()}>
+          <LazyWallpaperPreviewBar
+            onReopenGallery={() => shell.setWallpaperOpen(true)}
+          />
+        </LazySlot>
       ) : null}
-
-      {shortcutsOpen ? (
-        <Suspense fallback={null}>
-          <LazyShortcutsModal onClose={() => setShortcutsOpen(false)} />
-        </Suspense>
+      {shell.shortcutsOpen ? (
+        <LazySlot>
+          <LazyShortcutsModal onClose={() => shell.setShortcutsOpen(false)} />
+        </LazySlot>
       ) : null}
-
+      {shell.blueprintEditor ? (
+        <LazySlot onError={() => shell.setBlueprintEditor(null)}>
+          <LazyDeclarativeEditorModal
+            open
+            initialSpec={shell.blueprintEditor.initialSpec}
+            onClose={() => shell.setBlueprintEditor(null)}
+            onSavedAndInstall={(spec, size) => {
+              if (!shell.blueprintEditor?.itemId) {
+                const title = typeof spec.name === 'string' ? spec.name : spec.name.en;
+                addDeclarativeWidget(spec.id, size, undefined, {
+                  source: 'custom',
+                  title,
+                });
+              }
+            }}
+          />
+        </LazySlot>
+      ) : null}
+      {shell.devSandboxOpen ? (
+        <LazySlot onError={() => shell.setDevSandboxOpen(false)}>
+          <LazyDeveloperSandboxDrawer
+            open
+            onClose={() => shell.setDevSandboxOpen(false)}
+          />
+        </LazySlot>
+      ) : null}
+      {shell.pickerActive ? (
+        <LazySlot>
+          <LazyElementPickerOverlay />
+        </LazySlot>
+      ) : null}
+      {shell.inspectorOpen ? (
+        <LazySlot>
+          <LazyVisualStyleInspector />
+        </LazySlot>
+      ) : null}
+      {shell.proCssOpen ? (
+        <LazySlot>
+          <LazyProCssStudio />
+        </LazySlot>
+      ) : null}
+      {safeModeActive ? (
+        <LazySlot>
+          <LazySafeStyleBanner />
+        </LazySlot>
+      ) : null}
       {debugEnabled ? (
-        <Suspense fallback={null}>
+        <LazySlot>
           <LazyDebugInspector />
-        </Suspense>
+        </LazySlot>
       ) : null}
     </>
   );

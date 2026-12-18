@@ -9,6 +9,8 @@ export const EN_CORE = {
   'app.editLayout': 'Edit Desktop',
   'app.zenFocus': 'Focus',
   'app.exitZenFocus': 'Exit Focus',
+  'app.showcase': 'Wallpaper Showcase',
+  'app.stylePicker': 'Click-to-Style',
   'app.shortcuts': 'Shortcuts',
   'app.paradigm.zen-bento': 'Zen Bento Default',
   'app.paradigm.material-you-m3': 'Google Material Design 3 (HCT Dynamic Tonal)',
