@@ -1,7 +1,11 @@
 import type { LocalePreference } from '@/i18n/registry';
-import type { SandboxedWidgetManifest } from '@/marketplace/registry-schema';
+import type {
+  SandboxedWidgetManifest,
+  WidgetSurfaceStyle,
+} from '@/marketplace/registry-schema';
+import type { OmtPartId } from '@/themes/omt-parts';
 import { DEFAULT_THEME_CONFIG } from '@/themes/presets';
-import type { ThemeConfig } from '@/themes/types';
+import type { ThemeConfig, ThemeCssVar } from '@/themes/types';
 
 export type SearchEngineId = string;
 
@@ -63,6 +67,39 @@ export interface ClockSettings {
   showHeroClock?: boolean;
 }
 
+/* ── Theme & Style Customization Types ───────────────────────────────────── */
+
+export const MAX_CUSTOM_CSS_LENGTH = 32_768;
+
+export type ThemeTokenOverrides = Partial<Record<ThemeCssVar, string>>;
+
+export interface ElementStyleRule {
+  id: string;
+  part: OmtPartId;
+  selector?: string;
+  label?: string;
+  enabled?: boolean;
+  styles: Record<string, string>;
+}
+
+export interface DotfilesThemeConfig extends ThemeConfig {
+  tokenOverrides?: ThemeTokenOverrides;
+  elementStyles?: ElementStyleRule[];
+}
+
+export interface StylePackDocument {
+  format: 'omt-style1';
+  version: 1;
+  id?: string;
+  name: string;
+  author?: string;
+  description?: string;
+  createdAt?: number;
+  theme: DotfilesThemeConfig;
+}
+
+/* ── Wallpaper & Showcase Types ──────────────────────────────────────────── */
+
 export type WallpaperSource =
   | 'none'
   | 'preset'
@@ -89,6 +126,40 @@ export type LiveWallpaperId =
 export type WallpaperRotation = 'off' | 'tab' | 'hourly' | 'daily';
 export type BingMarket = 'zh-CN' | 'en-US' | 'ja-JP';
 export type BingResolution = '1920' | 'UHD';
+export type WallpaperFitMode = 'cover' | 'contain' | 'fill' | 'center';
+export type WallpaperDarkModeOverride = 'auto' | 'force-dark' | 'force-light';
+
+export interface WallpaperFocalPoint {
+  x: number;
+  y: number;
+}
+
+export interface WallpaperShowcaseConfig {
+  enabled: boolean;
+  autoIdleSeconds: number;
+  hideClock: boolean;
+  hideOmniBar: boolean;
+  hideDesktopGrid: boolean;
+  hideDock: boolean;
+  hideFooter: boolean;
+  showWallpaperCaption: boolean;
+  exitOnPointerMove: boolean;
+  exitOnKeyPress: boolean;
+}
+
+export const DEFAULT_WALLPAPER_SHOWCASE: WallpaperShowcaseConfig = {
+  enabled: false,
+  autoIdleSeconds: 0,
+  hideClock: false,
+  hideOmniBar: true,
+  hideDesktopGrid: true,
+  hideDock: true,
+  hideFooter: true,
+  showWallpaperCaption: true,
+  exitOnPointerMove: false,
+  exitOnKeyPress: true,
+};
+
 export type PrimitiveConfigValue = string | number | boolean;
 export type WidgetInstanceConfig = Record<string, PrimitiveConfigValue>;
 
@@ -96,6 +167,7 @@ export interface WallpaperConfig {
   source: WallpaperSource;
   presetId: string;
   bingIndex: number;
+  bingDate?: string;
   bingMarket?: BingMarket;
   bingResolution?: BingResolution;
   onlineCategory: OnlineWallpaperCategory;
@@ -106,16 +178,68 @@ export interface WallpaperConfig {
   packProperties?: WidgetInstanceConfig;
   packPointerBridge?: boolean;
   packAudioSource?: 'off' | 'bgm';
+  weAudioSensitivity?: number;
+  weAudioSmoothing?: number;
+  weFpsLimit?: number;
+  wePauseOnHidden?: boolean;
+  wePauseOnModal?: boolean;
+  weContextMenuEnabled?: boolean;
   rotation?: WallpaperRotation;
   lastRotatedAt?: number;
   onlineTitle?: string;
   onlineAuthor?: string;
   onlineDominantColor?: string;
+  fitMode?: WallpaperFitMode;
+  focalPoint?: WallpaperFocalPoint;
   blur: number;
   dim: number;
+  brightness?: number;
+  contrast?: number;
+  saturate?: number;
+  vignette?: number;
+  videoPlaybackRate?: number;
+  darkModeOverride?: WallpaperDarkModeOverride;
+  imageProxyBaseUrl?: string;
+  registryMirrorUrl?: string;
   surfaceOpacity?: number;
   autoExtractM3: boolean;
+  showcase?: WallpaperShowcaseConfig;
 }
+
+export const DEFAULT_WALLPAPER_CONFIG: WallpaperConfig = {
+  source: 'preset',
+  presetId: 'aurora-mist',
+  bingIndex: 0,
+  bingMarket: 'zh-CN',
+  bingResolution: '1920',
+  onlineCategory: 'nature',
+  customUrl: '',
+  liveId: 'aurora',
+  packPointerBridge: true,
+  packAudioSource: 'off',
+  weAudioSensitivity: 1,
+  weAudioSmoothing: 0.75,
+  weFpsLimit: 60,
+  wePauseOnHidden: true,
+  wePauseOnModal: false,
+  weContextMenuEnabled: true,
+  rotation: 'off',
+  fitMode: 'cover',
+  focalPoint: { x: 50, y: 50 },
+  blur: 0,
+  dim: 0.12,
+  brightness: 1,
+  contrast: 1,
+  saturate: 1,
+  vignette: 0,
+  videoPlaybackRate: 1,
+  darkModeOverride: 'auto',
+  imageProxyBaseUrl: '',
+  registryMirrorUrl: '',
+  surfaceOpacity: 1,
+  autoExtractM3: true,
+  showcase: { ...DEFAULT_WALLPAPER_SHOWCASE },
+};
 
 export type BgmSource = 'ambient' | 'local' | 'url';
 export type AmbientSoundId = 'rain' | 'brown' | 'ocean' | 'wind';
@@ -127,6 +251,64 @@ export interface BgmConfig {
   localFileName: string;
   volume: number;
 }
+
+export const DEFAULT_BGM_CONFIG: BgmConfig = {
+  source: 'ambient',
+  ambientId: 'rain',
+  streamUrl: '',
+  localFileName: '',
+  volume: 0.45,
+};
+
+/* ── Developer Options & Ecosystem Endpoints ─────────────────────────────── */
+
+export type DeveloperSecurityLevel =
+  | 'disabled'
+  | 'strict-local'
+  | 'allowlisted'
+  | 'experimental';
+
+export interface DeveloperOptions {
+  enabled: boolean;
+  securityLevel: DeveloperSecurityLevel;
+  allowStorageRpc: boolean;
+  allowNetworkProxy: boolean;
+  suspendOnBackground: boolean;
+  enableRpcInspector: boolean;
+  showWidgetBoundsDebug: boolean;
+  showSandboxSecurityBadge: boolean;
+}
+
+export const DEFAULT_DEVELOPER_OPTIONS: DeveloperOptions = {
+  enabled: false,
+  securityLevel: 'disabled',
+  allowStorageRpc: false,
+  allowNetworkProxy: false,
+  suspendOnBackground: true,
+  enableRpcInspector: false,
+  showWidgetBoundsDebug: false,
+  showSandboxSecurityBadge: true,
+};
+
+export interface EcosystemEndpoints {
+  rsshubBaseUrl: string;
+  dailyHotBaseUrl: string;
+  newsNowBaseUrl: string;
+  iconCdnBaseUrl: string;
+  lanAllowlist: string[];
+  federatedCatalogUrls: string[];
+}
+
+export const DEFAULT_ECOSYSTEM_ENDPOINTS: EcosystemEndpoints = {
+  rsshubBaseUrl: '',
+  dailyHotBaseUrl: '',
+  newsNowBaseUrl: '',
+  iconCdnBaseUrl: '',
+  lanAllowlist: [],
+  federatedCatalogUrls: [],
+};
+
+/* ── Built-in Widget Data & Desktop Items ────────────────────────────────── */
 
 export interface ScratchNote {
   id: string;
@@ -177,6 +359,7 @@ export type WidgetId =
 
 export type WidgetTileSize = '2x1' | '2x2' | '4x2' | '4x3';
 export type DesktopTileSize = '1x1' | WidgetTileSize;
+export type DeclarativeWidgetSource = 'builtin' | 'registry' | 'custom';
 
 export interface DesktopAppItem {
   id: string;
@@ -187,6 +370,31 @@ export interface DesktopAppItem {
   accentColor?: string;
 }
 
+export interface DesktopDeclarativeWidgetItem {
+  id: string;
+  kind: 'declarative';
+  widgetId: string;
+  size: WidgetTileSize;
+  source?: DeclarativeWidgetSource;
+  title?: string;
+  manifestUrl?: string;
+  surfaceStyle?: WidgetSurfaceStyle;
+  instanceConfig?: WidgetInstanceConfig;
+}
+
+export interface DesktopSandboxJsWidgetItem {
+  id: string;
+  kind: 'sandbox-js';
+  size: WidgetTileSize;
+  manifest: SandboxedWidgetManifest;
+  instanceConfig?: WidgetInstanceConfig;
+  trusted?: boolean;
+}
+
+/**
+ * Legacy built-in TSX widget item. Retained temporarily for Wave 0B/CP0
+ * compatibility until Track A completes declarative widget migration in Wave 2.
+ */
 export interface DesktopWidgetItem {
   id: string;
   kind: 'widget';
@@ -195,6 +403,10 @@ export interface DesktopWidgetItem {
   instanceConfig?: WidgetInstanceConfig;
 }
 
+/**
+ * Legacy online iframe widget item. Retained temporarily for Wave 0B/CP0
+ * compatibility until Track A migrates online widgets to declarative/sandbox-js.
+ */
 export interface DesktopOnlineWidgetItem {
   id: string;
   kind: 'online-widget';
@@ -203,7 +415,12 @@ export interface DesktopOnlineWidgetItem {
   instanceConfig?: WidgetInstanceConfig;
 }
 
-export type DesktopItem = DesktopAppItem | DesktopWidgetItem | DesktopOnlineWidgetItem;
+export type DesktopItem =
+  | DesktopAppItem
+  | DesktopDeclarativeWidgetItem
+  | DesktopSandboxJsWidgetItem
+  | DesktopWidgetItem
+  | DesktopOnlineWidgetItem;
 
 export interface LayoutConfig {
   zenMode: boolean;
@@ -215,9 +432,11 @@ export interface OhMyTabDotfiles {
   version: 2;
   locale: LocalePreference;
   registryBaseUrl?: string;
-  theme: ThemeConfig;
+  theme: DotfilesThemeConfig;
   wallpaper: WallpaperConfig;
   bgm: BgmConfig;
+  developer?: DeveloperOptions;
+  ecosystem?: EcosystemEndpoints;
   defaultEngine: SearchEngineId;
   searchEngines: SearchEnginePreset[];
   clock: ClockSettings;
@@ -236,6 +455,15 @@ export interface OhMyTabDotfiles {
 export type ParseDotfilesResult =
   | { ok: true; data: OhMyTabDotfiles }
   | { ok: false; error: string };
+
+/* ── Safety Validators & Share-Code Sanitization ─────────────────────────── */
+
+export const FORBIDDEN_CONFIG_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
+const PRIVATE_KV_KEY_PATTERN =
+  /^(?:_private|_local|localKv|privateData|secret|token|apiKey|api_key|password|auth)/i;
+
+const LAN_ALLOWLIST_ENTRY_REGEX = /^[a-zA-Z0-9._:/-]{1,253}$/;
 
 export function isSafeHttpUrl(candidate: string): boolean {
   try {
@@ -261,6 +489,71 @@ export function isSafeSearchTemplate(candidate: string): boolean {
   }
   return isSafeHttpUrl(candidate.replaceAll('{query}', 'test'));
 }
+
+export function isSafeLanAllowlistEntry(candidate: string): boolean {
+  const trimmed = candidate.trim();
+  if (!trimmed || trimmed.length > 253) return false;
+  if (trimmed.includes('://') || trimmed.includes('..') || trimmed.includes('*')) {
+    return false;
+  }
+  return LAN_ALLOWLIST_ENTRY_REGEX.test(trimmed);
+}
+
+function stripPrivateInstanceConfig(
+  config: WidgetInstanceConfig | undefined,
+): WidgetInstanceConfig | undefined {
+  if (!config) return undefined;
+  const cleaned: WidgetInstanceConfig = {};
+  for (const [key, value] of Object.entries(config)) {
+    if (FORBIDDEN_CONFIG_KEYS.has(key) || PRIVATE_KV_KEY_PATTERN.test(key)) {
+      continue;
+    }
+    cleaned[key] = value;
+  }
+  return Object.keys(cleaned).length > 0 ? cleaned : undefined;
+}
+
+function sanitizeDesktopItemForShare(item: DesktopItem): DesktopItem {
+  if (item.kind === 'app') {
+    return { ...item };
+  }
+  const cleanedConfig = stripPrivateInstanceConfig(item.instanceConfig);
+  const { instanceConfig: _dropped, ...rest } = item;
+  return cleanedConfig
+    ? ({ ...rest, instanceConfig: cleanedConfig } as DesktopItem)
+    : (rest as DesktopItem);
+}
+
+/**
+ * Strips sensitive or machine-local fields before exporting a shareable `omt2:`
+ * payload: resets `developer` options to disabled defaults, clears
+ * `ecosystem.lanAllowlist`, clears `wallpaper.imageProxyBaseUrl`, and removes
+ * any private local KV keys from widget instance configs.
+ */
+export function sanitizeDotfilesForShare(dotfiles: OhMyTabDotfiles): OhMyTabDotfiles {
+  const sanitizedWallpaper: WallpaperConfig = {
+    ...dotfiles.wallpaper,
+    imageProxyBaseUrl: '',
+  };
+  const sanitizedEcosystem: EcosystemEndpoints = {
+    ...DEFAULT_ECOSYSTEM_ENDPOINTS,
+    ...(dotfiles.ecosystem ?? {}),
+    lanAllowlist: [],
+  };
+
+  return {
+    ...dotfiles,
+    developer: { ...DEFAULT_DEVELOPER_OPTIONS },
+    ecosystem: sanitizedEcosystem,
+    wallpaper: sanitizedWallpaper,
+    layout: {
+      ...dotfiles.layout,
+      desktopItems: dotfiles.layout.desktopItems.map(sanitizeDesktopItemForShare),
+    },
+  };
+}
+
+/* ── Default Data Presets ────────────────────────────────────────────────── */
 
 export const DEFAULT_QUICK_LINK_GROUPS: QuickLinkGroup[] = [
   { id: 'dev', name: 'Dev' },
@@ -378,28 +671,22 @@ export const DEFAULT_WORLD_CLOCKS: WorldClockItem[] = [
 export const DEFAULT_DOTFILES: OhMyTabDotfiles = {
   version: 2,
   locale: 'auto',
-  theme: DEFAULT_THEME_CONFIG,
-  wallpaper: {
-    source: 'preset',
-    presetId: 'aurora-mist',
-    bingIndex: 0,
-    bingMarket: 'zh-CN',
-    bingResolution: '1920',
-    onlineCategory: 'nature',
-    customUrl: '',
-    liveId: 'aurora',
-    rotation: 'off',
-    blur: 0,
-    dim: 0.12,
-    surfaceOpacity: 1,
-    autoExtractM3: true,
+  theme: {
+    ...DEFAULT_THEME_CONFIG,
+    tokenOverrides: {},
+    elementStyles: [],
   },
-  bgm: {
-    source: 'ambient',
-    ambientId: 'rain',
-    streamUrl: '',
-    localFileName: '',
-    volume: 0.45,
+  wallpaper: {
+    ...DEFAULT_WALLPAPER_CONFIG,
+    focalPoint: { x: 50, y: 50 },
+    showcase: { ...DEFAULT_WALLPAPER_SHOWCASE },
+  },
+  bgm: { ...DEFAULT_BGM_CONFIG },
+  developer: { ...DEFAULT_DEVELOPER_OPTIONS },
+  ecosystem: {
+    ...DEFAULT_ECOSYSTEM_ENDPOINTS,
+    lanAllowlist: [],
+    federatedCatalogUrls: [],
   },
   defaultEngine: 'google',
   searchEngines: DEFAULT_SEARCH_ENGINES,
