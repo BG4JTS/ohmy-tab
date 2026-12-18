@@ -1,0 +1,24 @@
+/* ============================================================================
+ * Declarative Widget Blocks & Bounds Debug Scaffolding (Track A: Widgets)
+ *
+ * Scoped to `.omt-decl-*` primitives and `:root[data-debug-widget-bounds="true"]`
+ * so default New Tab rendering incurs zero visual change.
+ * Track A owns expanding block layout rules and developer bounds overlays.
+ * ============================================================================ */
+
+.omt-decl-stack {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+}
+
+.omt-decl-grid {
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+}
+
+:root[data-debug-widget-bounds="true"] [data-omt-part="widget-slot"] {
+  outline: 1px dashed var(--omt-primary);
+  outline-offset: -1px;
+}

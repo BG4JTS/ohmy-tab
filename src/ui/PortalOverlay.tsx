@@ -1,7 +1,7 @@
 import { type ReactNode, type RefObject, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 
-export type OverlayLayer = 'popover' | 'modal';
+export type OverlayLayer = 'popover' | 'modal' | 'inspector';
 
 export interface AnchorRect {
   top: number;
@@ -126,6 +126,7 @@ export interface PortalOverlayProps {
 const LAYER_CLASS: Record<OverlayLayer, string> = {
   popover: 'omt-z-popover',
   modal: 'omt-z-modal',
+  inspector: 'omt-z-inspector',
 };
 
 export function PortalOverlay({

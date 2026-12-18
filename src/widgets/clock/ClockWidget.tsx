@@ -64,10 +64,12 @@ export function ClockWidget() {
 
   return (
     <section
+      data-omt-part="hero-clock"
       aria-label={t('clock.ariaLabel')}
       className="flex flex-col items-center gap-2 text-center select-none"
     >
       <time
+        data-omt-part="hero-clock-time"
         dateTime={now.toISOString()}
         className="tabular-nums omt-clock-shadow text-6xl font-light tracking-tight md:text-7xl"
         style={{ color: 'var(--omt-on-bg)', lineHeight: 1.02 }}
@@ -75,6 +77,7 @@ export function ClockWidget() {
         {timeText}
       </time>
       <p
+        data-omt-part="hero-clock-meta"
         className="omt-clock-shadow flex items-center gap-2 text-sm font-medium tracking-wide"
         style={{ color: 'var(--omt-on-surface-variant)' }}
       >
