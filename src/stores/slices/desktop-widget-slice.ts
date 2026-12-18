@@ -25,6 +25,7 @@ import {
   type WidgetTileSize,
   type WorldClockItem,
 } from '@/schemas/dotfiles-defaults';
+import { mapLegacyWidgetIdToCore } from '@/widgets/declarative/core-blueprints';
 
 export interface DeclarativeWidgetOptions {
   source?: DeclarativeWidgetSource;
@@ -434,19 +435,21 @@ export function createDesktopWidgetSlice(
 
     toggleWidget: (id) =>
       set((s) => {
+        const coreId = mapLegacyWidgetIdToCore(id);
         const exists = s.layout.desktopItems.some(
-          (item) => item.kind === 'widget' && item.widgetId === id,
+          (item) => item.kind === 'declarative' && item.widgetId === coreId,
         );
         const desktopItems: DesktopItem[] = exists
           ? s.layout.desktopItems.filter(
-              (item) => !(item.kind === 'widget' && item.widgetId === id),
+              (item) => !(item.kind === 'declarative' && item.widgetId === coreId),
             )
           : [
               ...s.layout.desktopItems,
               {
-                id: makeSliceId('w'),
-                kind: 'widget',
-                widgetId: id,
+                id: makeSliceId('dw'),
+                kind: 'declarative',
+                widgetId: coreId,
+                source: 'builtin',
                 size: id === 'quick-links' || id === 'bookmarks' ? '4x2' : '2x2',
               },
             ];
@@ -513,9 +516,10 @@ export function createDesktopWidgetSlice(
           ? sanitizeInstanceConfig(undefined, instanceConfig)
           : undefined;
         const nextItem: DesktopItem = {
-          id: makeSliceId('w'),
-          kind: 'widget',
-          widgetId,
+          id: makeSliceId('dw'),
+          kind: 'declarative',
+          widgetId: mapLegacyWidgetIdToCore(widgetId),
+          source: 'builtin',
           size: size ?? defaultSizeForWidget(widgetId),
           ...(sanitized && Object.keys(sanitized).length > 0
             ? { instanceConfig: sanitized }
@@ -584,10 +588,11 @@ export function createDesktopWidgetSlice(
           ? sanitizeInstanceConfig(undefined, instanceConfig)
           : undefined;
         const nextItem: DesktopItem = {
-          id: makeSliceId('ow'),
-          kind: 'online-widget',
+          id: makeSliceId('sbx'),
+          kind: 'sandbox-js',
           size: size ?? manifest.defaultSize,
           manifest,
+          trusted: false,
           ...(sanitized && Object.keys(sanitized).length > 0
             ? { instanceConfig: sanitized }
             : {}),
@@ -623,22 +628,29 @@ export function createDesktopWidgetSlice(
           desktopItems: s.layout.desktopItems.filter((item) => item.id !== id),
         },
       }));
-      if (target?.kind === 'online-widget' || target?.kind === 'sandbox-js') {
+      if (target?.kind === 'sandbox-js') {
         void import('@/widgets/sandbox/capabilities/widget-storage')
           .then((m) => m.clearWidgetInstanceStorage(id))
+          .catch(() => {});
+      } else if (target?.kind === 'declarative') {
+        void import('@/widgets/declarative/data-pipeline')
+          .then((m) => m.clearDeclarativeKv(id))
           .catch(() => {});
       }
     },
 
     removeDesktopWidgetsByType: (widgetId) =>
-      set((s) => ({
-        layout: {
-          ...s.layout,
-          desktopItems: s.layout.desktopItems.filter(
-            (item) => !(item.kind === 'widget' && item.widgetId === widgetId),
-          ),
-        },
-      })),
+      set((s) => {
+        const coreId = mapLegacyWidgetIdToCore(widgetId);
+        return {
+          layout: {
+            ...s.layout,
+            desktopItems: s.layout.desktopItems.filter(
+              (item) => !(item.kind === 'declarative' && item.widgetId === coreId),
+            ),
+          },
+        };
+      }),
 
     resizeDesktopItem: (id, size) =>
       set((s) => ({

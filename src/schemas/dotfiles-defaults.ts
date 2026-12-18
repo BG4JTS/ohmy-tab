@@ -391,36 +391,10 @@ export interface DesktopSandboxJsWidgetItem {
   trusted?: boolean;
 }
 
-/**
- * Legacy built-in TSX widget item. Retained temporarily for Wave 0B/CP0
- * compatibility until Track A completes declarative widget migration in Wave 2.
- */
-export interface DesktopWidgetItem {
-  id: string;
-  kind: 'widget';
-  widgetId: WidgetId;
-  size: WidgetTileSize;
-  instanceConfig?: WidgetInstanceConfig;
-}
-
-/**
- * Legacy online iframe widget item. Retained temporarily for Wave 0B/CP0
- * compatibility until Track A migrates online widgets to declarative/sandbox-js.
- */
-export interface DesktopOnlineWidgetItem {
-  id: string;
-  kind: 'online-widget';
-  size: WidgetTileSize;
-  manifest: SandboxedWidgetManifest;
-  instanceConfig?: WidgetInstanceConfig;
-}
-
 export type DesktopItem =
   | DesktopAppItem
   | DesktopDeclarativeWidgetItem
-  | DesktopSandboxJsWidgetItem
-  | DesktopWidgetItem
-  | DesktopOnlineWidgetItem;
+  | DesktopSandboxJsWidgetItem;
 
 export interface LayoutConfig {
   zenMode: boolean;
@@ -649,8 +623,20 @@ export const DEFAULT_DESKTOP_ITEMS: DesktopItem[] = [
     size: '1x1',
     accentColor: '#b91c1c',
   },
-  { id: 'w-todo', kind: 'widget', widgetId: 'todo', size: '4x2' },
-  { id: 'w-scratchpad', kind: 'widget', widgetId: 'scratchpad', size: '4x2' },
+  {
+    id: 'dw-todo',
+    kind: 'declarative',
+    widgetId: 'core-todo',
+    size: '4x2',
+    source: 'builtin',
+  },
+  {
+    id: 'dw-scratchpad',
+    kind: 'declarative',
+    widgetId: 'core-scratchpad',
+    size: '4x2',
+    source: 'builtin',
+  },
 ];
 
 export const DEFAULT_NOTES: ScratchNote[] = [

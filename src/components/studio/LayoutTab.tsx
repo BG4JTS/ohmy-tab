@@ -8,7 +8,8 @@ import {
 import { useI18n } from '@/i18n/use-i18n';
 import { useSettingsStore } from '@/stores/use-settings-store';
 import { Badge, Button, IconButton, Input, SegmentedControl, Surface } from '@/ui';
-import { WIDGET_REGISTRY } from '@/widgets/registry';
+import { resolveDeclarativeSpecById } from '@/widgets/declarative/core-blueprints';
+import { resolveLocaleText } from '@/widgets/declarative/schema';
 
 export interface LayoutTabProps {
   onOpenStore?: () => void;
@@ -34,7 +35,7 @@ export function LayoutTab({ onOpenStore }: LayoutTabProps) {
   const [engUrl, setEngUrl] = useState('');
   const [engError, setEngError] = useState<string | null>(null);
 
-  const activeWidgetTiles = desktopItems.filter((item) => item.kind === 'widget');
+  const activeWidgetTiles = desktopItems.filter((item) => item.kind !== 'app');
   const activeAppCount = desktopItems.length - activeWidgetTiles.length;
 
   const handleAddEngine = (event: FormEvent<HTMLFormElement>) => {
@@ -237,8 +238,17 @@ export function LayoutTab({ onOpenStore }: LayoutTabProps) {
         {activeWidgetTiles.length > 0 ? (
           <ul className="flex flex-col gap-1.5">
             {activeWidgetTiles.map((tile) => {
-              const meta = WIDGET_REGISTRY[tile.widgetId];
-              if (!meta) return null;
+              const tileTitle =
+                tile.kind === 'sandbox-js'
+                  ? resolvedLocale === 'zh-CN'
+                    ? tile.manifest.name.zh
+                    : tile.manifest.name.en
+                  : tile.title ||
+                    resolveLocaleText(
+                      resolveDeclarativeSpecById(tile.widgetId)?.name,
+                      resolvedLocale,
+                      tile.widgetId,
+                    );
               return (
                 <li key={tile.id}>
                   <Surface
@@ -247,16 +257,14 @@ export function LayoutTab({ onOpenStore }: LayoutTabProps) {
                     className="flex items-center justify-between gap-2 px-3 py-1.5"
                   >
                     <div className="flex min-w-0 items-center gap-2">
-                      <span className="truncate text-xs font-medium">
-                        {t(meta.titleKey)}
-                      </span>
+                      <span className="truncate text-xs font-medium">{tileTitle}</span>
                       <Badge tone="secondary" className="tabular-nums">
                         {tile.size}
                       </Badge>
                     </div>
                     <IconButton
                       aria-label={t('desktop.removeItem', {
-                        name: t(meta.titleKey),
+                        name: tileTitle,
                       })}
                       size="sm"
                       onClick={() => removeDesktopItem(tile.id)}

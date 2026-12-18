@@ -25,20 +25,14 @@ afterEach(() => {
 });
 
 describe('Registry v2 Schema, Validation CI & Market UI (V040-P4-01 / P4-03)', () => {
-  it('validates OFFLINE_FALLBACK_CATALOG against v2 schema with both adaptive and custom styles', () => {
+  it('validates OFFLINE_FALLBACK_CATALOG against v3 schema with declarative and sandbox widgets', () => {
     const parsed = v.safeParse(OnlineRegistryCatalogSchema, OFFLINE_FALLBACK_CATALOG);
     expect(parsed.success).toBe(true);
-    expect(OFFLINE_FALLBACK_CATALOG.schemaVersion).toBe(2);
-    expect(OFFLINE_FALLBACK_CATALOG.widgets.length).toBeGreaterThanOrEqual(11);
-
-    const modes = new Set(OFFLINE_FALLBACK_CATALOG.widgets.map((w) => w.themeMode));
-    expect(modes.has('adaptive')).toBe(true);
-    expect(modes.has('custom')).toBe(true);
-
-    const categories = new Set(OFFLINE_FALLBACK_CATALOG.widgets.map((w) => w.category));
-    expect(categories).toEqual(
-      new Set(['time', 'developer', 'reading', 'productivity', 'creative', 'finance']),
-    );
+    expect(OFFLINE_FALLBACK_CATALOG.schemaVersion).toBe(3);
+    expect(
+      (OFFLINE_FALLBACK_CATALOG.declarativeWidgets ?? []).length,
+    ).toBeGreaterThanOrEqual(7);
+    expect((OFFLINE_FALLBACK_CATALOG.widgets ?? []).length).toBeGreaterThanOrEqual(2);
   });
 
   it('ensures every archived developer-sandbox widget HTML declares dark-light color-scheme to prevent white iframe flash in dark mode', () => {
@@ -127,7 +121,7 @@ describe('Registry v2 Schema, Validation CI & Market UI (V040-P4-01 / P4-03)', (
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
     const offline = await fetchRegistryCatalog({ forceRefresh: true });
     expect(offline.source).toBe('offline-fallback');
-    expect(offline.catalog.schemaVersion).toBe(2);
+    expect(offline.catalog.schemaVersion).toBe(3);
 
     vi.stubGlobal(
       'fetch',
@@ -168,12 +162,7 @@ describe('Registry v2 Schema, Validation CI & Market UI (V040-P4-01 / P4-03)', (
     expect(screen.queryByText('GitHub Repo Pulse')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'All' }));
 
-    // Filter to Custom Style only
-    fireEvent.click(screen.getByRole('button', { name: 'Custom Style' }));
-    expect(screen.queryByText('GitHub Repo Pulse')).not.toBeInTheDocument();
-    expect(screen.getByText('Pixel Pomodoro')).toBeInTheDocument();
-
-    // Selecting a custom tile size before clicking Add passes that size through consent
+    // Selecting a custom tile size on Pixel Pomodoro sandbox card before clicking Add passes that size through consent
     const card = screen.getByText('Pixel Pomodoro').closest('article');
     expect(card).not.toBeNull();
     if (card) {
@@ -182,13 +171,12 @@ describe('Registry v2 Schema, Validation CI & Market UI (V040-P4-01 / P4-03)', (
       );
       expect(btn4x2).toBeDefined();
       if (btn4x2) fireEvent.click(btn4x2);
+      const addBtn = Array.from(card.querySelectorAll('button')).find(
+        (b) => b.textContent?.trim() === 'Add',
+      );
+      expect(addBtn).toBeDefined();
+      if (addBtn) fireEvent.click(addBtn);
     }
-
-    // Clicking Add on a remote widget opens the portal consent modal first
-    const addButtons = screen.getAllByRole('button', { name: 'Add' });
-    const firstAdd = addButtons[0];
-    expect(firstAdd).toBeDefined();
-    if (firstAdd) fireEvent.click(firstAdd);
     expect(onInstallOnline).not.toHaveBeenCalled();
 
     const dialog = await screen.findByRole('dialog');

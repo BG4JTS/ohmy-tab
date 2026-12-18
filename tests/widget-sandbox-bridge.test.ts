@@ -234,7 +234,12 @@ describe('theme-bridge (omt:theme extraction & broadcast)', () => {
 });
 
 describe('WidgetSandboxHost component & protocol handshake', () => {
+  beforeEach(() => {
+    useSettingsStore.getState().setDeveloperSecurityLevel('allowlisted');
+  });
+
   afterEach(() => {
+    useSettingsStore.getState().resetDefaults();
     vi.restoreAllMocks();
   });
 

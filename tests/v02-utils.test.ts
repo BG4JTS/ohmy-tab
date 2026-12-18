@@ -25,11 +25,11 @@ describe('v0.2 Utilities: Safe Math & i18n Parity', () => {
       const zhKeys = Object.keys(ALL_TEST_MESSAGES['zh-CN'][ns]).sort();
       expect(zhKeys).toEqual(enKeys);
     }
-    expect(translateForTest('zh-CN', 'todo.progress', { done: 2, total: 5 })).toBe(
-      '已完成 2/5',
+    expect(translateForTest('zh-CN', 'desktop.removeItem', { name: 'Clock' })).toBe(
+      '移除 Clock',
     );
-    expect(translateForTest('en-US', 'todo.progress', { done: 2, total: 5 })).toBe(
-      '2/5 done',
+    expect(translateForTest('en-US', 'desktop.removeItem', { name: 'Clock' })).toBe(
+      'Remove Clock',
     );
   });
 });

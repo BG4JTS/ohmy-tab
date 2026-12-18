@@ -3,11 +3,13 @@ import {
   ArrowUpRight,
   Cube,
   Globe,
+  ShieldWarning,
   SlidersHorizontal,
   WarningCircle,
 } from '@phosphor-icons/react';
 import { useId, useState } from 'react';
 import { WidgetShell } from '@/components/WidgetShell';
+import { evaluateSandboxPolicy } from '@/developer/schema';
 import { useI18n } from '@/i18n/use-i18n';
 import type { SandboxedWidgetManifest } from '@/marketplace/registry-schema';
 import type { WidgetInstanceConfig, WidgetTileSize } from '@/schemas/dotfiles-defaults';
@@ -36,10 +38,12 @@ export function WidgetSandboxHost({
   const uid = useId();
   const headingId = `${uid}-heading`;
 
+  const developer = useSettingsStore((s) => s.developer);
   const updateDesktopWidgetConfig = useSettingsStore(
     (s) => s.updateDesktopWidgetConfig,
   );
   const [configOpen, setConfigOpen] = useState(false);
+  const policy = evaluateSandboxPolicy(developer, manifest.source.kind);
 
   const {
     iframeRef,
@@ -74,6 +78,34 @@ export function WidgetSandboxHost({
   };
 
   const renderStage = () => {
+    if (!policy.allowed) {
+      return (
+        <div
+          data-sandbox-dormant="true"
+          className="flex flex-1 flex-col items-center justify-center gap-2 p-4 text-center"
+        >
+          <ShieldWarning
+            size={22}
+            weight="duotone"
+            aria-hidden="true"
+            style={{ color: 'var(--omt-danger)' }}
+          />
+          <p
+            className="text-xs font-semibold"
+            style={{ color: 'var(--omt-on-surface)' }}
+          >
+            {isZh ? '沙箱已休眠（配置已保留）' : 'Sandbox Dormant (Config Preserved)'}
+          </p>
+          <p
+            className="max-w-xs text-[11px] leading-relaxed"
+            style={{ color: 'var(--omt-on-surface-variant)' }}
+          >
+            {policy.reason}
+          </p>
+        </div>
+      );
+    }
+
     if (!iframeSrc) {
       return (
         <div className="flex flex-1 flex-col items-center justify-center gap-2 p-4 text-center">
@@ -276,6 +308,14 @@ export function WidgetSandboxHost({
               >
                 {title}
               </h2>
+              {developer.showSandboxSecurityBadge ? (
+                <Badge
+                  tone={policy.allowed ? 'primary' : 'danger'}
+                  className="shrink-0"
+                >
+                  {policy.tier}
+                </Badge>
+              ) : null}
               {remoteHostname && (size === '4x2' || size === '4x3') ? (
                 <Badge tone="secondary" className="shrink-0">
                   {remoteHostname}

@@ -1,3 +1,8 @@
+import {
+  type DeveloperOptions,
+  evaluateSandboxPolicy,
+  recordSandboxEvent,
+} from '@/developer/schema';
 import type { WidgetPermissions } from '@/marketplace/registry-schema';
 import {
   proxyWidgetFetch,
@@ -83,6 +88,8 @@ export interface SandboxRpcContext {
   permissions: WidgetPermissions;
   storage?: WidgetStorageService;
   fetchImpl?: typeof fetch;
+  developerOptions?: DeveloperOptions;
+  sourceKind?: 'local-pack' | 'remote';
 }
 
 export async function handleSandboxRpcRequest(
@@ -90,6 +97,50 @@ export async function handleSandboxRpcRequest(
   ctx: SandboxRpcContext,
 ): Promise<OmtRpcResponseMessage> {
   const storage = ctx.storage ?? defaultWidgetStorage;
+
+  if (ctx.developerOptions) {
+    const policy = evaluateSandboxPolicy(
+      ctx.developerOptions,
+      ctx.sourceKind ?? 'local-pack',
+    );
+    if (!policy.allowed) {
+      const reason = policy.reason ?? 'Sandbox execution blocked by Developer Options.';
+      recordSandboxEvent({
+        instanceId: ctx.instanceId,
+        method: request.method,
+        kind: 'violation',
+        detail: reason,
+      });
+      return {
+        type: 'omt:rpc:res',
+        id: request.id,
+        ok: false,
+        error: reason,
+      };
+    }
+
+    if (request.method.startsWith('storage.') && !policy.effectiveStorageRpc) {
+      const detail = 'Storage RPC is disabled in Developer Options.';
+      recordSandboxEvent({
+        instanceId: ctx.instanceId,
+        method: request.method,
+        kind: 'violation',
+        detail,
+      });
+      return { type: 'omt:rpc:res', id: request.id, ok: false, error: detail };
+    }
+
+    if (request.method === 'fetch' && !policy.effectiveNetworkProxy) {
+      const detail = 'Network proxy RPC is disabled in Developer Options.';
+      recordSandboxEvent({
+        instanceId: ctx.instanceId,
+        method: request.method,
+        kind: 'violation',
+        detail,
+      });
+      return { type: 'omt:rpc:res', id: request.id, ok: false, error: detail };
+    }
+  }
 
   try {
     if (request.method === 'storage.get') {

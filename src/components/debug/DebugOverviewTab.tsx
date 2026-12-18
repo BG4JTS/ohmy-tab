@@ -41,8 +41,8 @@ export function DebugOverviewTab({ fps, viewport }: DebugOverviewTabProps) {
       : mode;
 
   const appCount = desktopItems.filter((item) => item.kind === 'app').length;
-  const widgetCount = desktopItems.filter((item) => item.kind === 'widget').length;
-  const sandboxItems = desktopItems.filter((item) => item.kind === 'online-widget');
+  const widgetCount = desktopItems.filter((item) => item.kind === 'declarative').length;
+  const sandboxItems = desktopItems.filter((item) => item.kind === 'sandbox-js');
   const remoteSandboxCount = sandboxItems.filter(
     (item) => item.manifest.source.kind === 'remote',
   ).length;

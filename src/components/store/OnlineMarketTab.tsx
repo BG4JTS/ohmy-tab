@@ -1,19 +1,24 @@
 import { ArrowClockwise, Code, MagnifyingGlass, Package } from '@phosphor-icons/react';
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { OnlineMarketCard } from '@/components/store/OnlineMarketCard';
+import { WidgetStoreTab } from '@/components/store/WidgetStoreTab';
 import { useI18n } from '@/i18n/use-i18n';
 import {
+  fetchFederatedCatalogs,
   fetchRegistryCatalog,
   type RegistryFetchResult,
 } from '@/marketplace/registry-client';
 import type {
   SandboxedWidgetManifest,
   WidgetCategory,
-  WidgetThemeMode,
 } from '@/marketplace/registry-schema';
 import type { WidgetTileSize } from '@/schemas/dotfiles-defaults';
 import { useSettingsStore } from '@/stores/use-settings-store';
 import { Badge, Button, IconButton } from '@/ui';
+import {
+  type DeclarativeWidgetSpec,
+  resolveLocaleText,
+} from '@/widgets/declarative/schema';
 
 const LazyCustomOnlineInstaller = lazy(() =>
   import('@/components/store/CustomOnlineInstaller').then((m) => ({
@@ -28,7 +33,9 @@ const LazyWidgetConsentModal = lazy(() =>
 
 interface OnlineMarketTabProps {
   search: string;
+  onInstallDeclarative?: (spec: DeclarativeWidgetSpec, size?: WidgetTileSize) => void;
   onInstallOnline: (manifest: SandboxedWidgetManifest, size?: WidgetTileSize) => void;
+  onEditSpec?: (spec: DeclarativeWidgetSpec) => void;
   justAddedId: string | null;
 }
 
@@ -46,24 +53,24 @@ const CATEGORY_OPTIONS: Array<{
   { id: 'creative', en: 'Creative', zh: '创意' },
 ];
 
-function requiresPermissionConsent(manifest: SandboxedWidgetManifest): boolean {
-  return manifest.source.kind === 'remote' || manifest.permissions.domains.length > 0;
-}
-
 export function OnlineMarketTab({
   search,
+  onInstallDeclarative,
   onInstallOnline,
+  onEditSpec,
   justAddedId,
 }: OnlineMarketTabProps) {
   const { resolvedLocale } = useI18n('store');
   const isZh = resolvedLocale === 'zh-CN';
 
   const registryBaseUrl = useSettingsStore((s) => s.registryBaseUrl);
+  const federatedUrls = useSettingsStore((s) => s.ecosystem.federatedCatalogUrls);
+  const developerEnabled = useSettingsStore((s) => s.developer.enabled);
   const desktopItems = useSettingsStore((s) => s.layout.desktopItems);
 
   const [result, setResult] = useState<RegistryFetchResult | null>(null);
+  const [federatedSpecs, setFederatedSpecs] = useState<DeclarativeWidgetSpec[]>([]);
   const [loading, setLoading] = useState(false);
-  const [styleFilter, setStyleFilter] = useState<'all' | WidgetThemeMode>('all');
   const [categoryFilter, setCategoryFilter] = useState<'all' | WidgetCategory>('all');
   const [selectedSizes, setSelectedSizes] = useState<Record<string, WidgetTileSize>>(
     {},
@@ -78,51 +85,65 @@ export function OnlineMarketTab({
     async (force = false) => {
       setLoading(true);
       try {
-        const res = await fetchRegistryCatalog({
-          registryBaseUrl,
-          forceRefresh: force,
-        });
+        const [res, fed] = await Promise.all([
+          fetchRegistryCatalog({ registryBaseUrl, forceRefresh: force }),
+          federatedUrls.length > 0
+            ? fetchFederatedCatalogs(federatedUrls)
+            : Promise.resolve([]),
+        ]);
         setResult(res);
+        setFederatedSpecs(fed);
       } finally {
         setLoading(false);
       }
     },
-    [registryBaseUrl],
+    [registryBaseUrl, federatedUrls],
   );
 
   useEffect(() => {
     void loadCatalog(false);
   }, [loadCatalog]);
 
-  const installedCounts = new Map<string, number>();
+  const declCounts = new Map<string, number>();
+  const sandboxCounts = new Map<string, number>();
   for (const item of desktopItems) {
-    if (item.kind === 'online-widget') {
-      const mid = item.manifest.id;
-      installedCounts.set(mid, (installedCounts.get(mid) ?? 0) + 1);
+    if (item.kind === 'declarative') {
+      declCounts.set(item.widgetId, (declCounts.get(item.widgetId) ?? 0) + 1);
+    } else if (item.kind === 'sandbox-js') {
+      sandboxCounts.set(
+        item.manifest.id,
+        (sandboxCounts.get(item.manifest.id) ?? 0) + 1,
+      );
     }
   }
 
   const needle = search.trim().toLowerCase();
-  const widgets = (result?.catalog.widgets ?? []).filter((w) => {
-    if (styleFilter !== 'all' && w.themeMode !== styleFilter) return false;
+  const allDeclarative = [...(result?.declarativeWidgets ?? []), ...federatedSpecs];
+  const filteredDeclarative = allDeclarative.filter((spec) => {
+    if (categoryFilter !== 'all' && spec.category !== categoryFilter) return false;
+    if (!needle) return true;
+    const title = resolveLocaleText(spec.name, resolvedLocale, spec.id).toLowerCase();
+    const desc = resolveLocaleText(spec.description, resolvedLocale, '').toLowerCase();
+    return title.includes(needle) || desc.includes(needle) || spec.id.includes(needle);
+  });
+
+  const sandboxWidgets = (result?.catalog.widgets ?? []).filter((w) => {
     if (categoryFilter !== 'all' && w.category !== categoryFilter) return false;
     if (!needle) return true;
     return (
       w.name.en.toLowerCase().includes(needle) ||
       w.name.zh.toLowerCase().includes(needle) ||
       w.description.en.toLowerCase().includes(needle) ||
-      w.description.zh.toLowerCase().includes(needle) ||
-      w.category.toLowerCase().includes(needle) ||
-      w.author.toLowerCase().includes(needle)
+      w.description.zh.toLowerCase().includes(needle)
     );
   });
 
-  const handleInstallClick = (
+  const handleSandboxInstall = (
     manifest: SandboxedWidgetManifest,
     chosenSize?: WidgetTileSize,
   ) => {
     const size = chosenSize ?? manifest.defaultSize;
-    if (requiresPermissionConsent(manifest)) {
+    if (manifest.source.kind === 'remote' || manifest.permissions.domains.length > 0) {
       setPendingConsent({ manifest, size });
       return;
     }
@@ -130,29 +151,22 @@ export function OnlineMarketTab({
   };
 
   return (
-    <div className="flex flex-col gap-3.5">
+    <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-1.5">
-          {(['all', 'adaptive', 'custom'] as const).map((mode) => (
-            <Button
-              key={mode}
-              size="sm"
-              pill
-              variant={styleFilter === mode ? 'tonal' : 'secondary'}
-              onClick={() => setStyleFilter(mode)}
+          {CATEGORY_OPTIONS.map((cat) => (
+            <button
+              key={cat.id}
+              type="button"
+              aria-pressed={categoryFilter === cat.id}
+              onClick={() => setCategoryFilter(cat.id)}
+              className={`omt-btn px-2.5 py-1 text-[11px] font-medium ${
+                categoryFilter === cat.id ? 'omt-btn-tonal' : 'omt-btn-ghost'
+              }`}
+              style={{ borderRadius: 'var(--omt-radius-pill)' }}
             >
-              {mode === 'all'
-                ? isZh
-                  ? '全部风格'
-                  : 'All Styles'
-                : mode === 'adaptive'
-                  ? isZh
-                    ? '主题融合'
-                    : 'Adaptive'
-                  : isZh
-                    ? '独立风格'
-                    : 'Custom Style'}
-            </Button>
+              {isZh ? cat.zh : cat.en}
+            </button>
           ))}
         </div>
 
@@ -160,7 +174,7 @@ export function OnlineMarketTab({
           {result ? (
             <Badge tone="secondary">
               {result.source === 'remote'
-                ? 'CDN v2'
+                ? 'Registry v3'
                 : result.source === 'cache'
                   ? isZh
                     ? '本地缓存'
@@ -180,7 +194,7 @@ export function OnlineMarketTab({
             }
           >
             <Package size={13} aria-hidden="true" />
-            <span>{isZh ? '+ 导入本地包' : '+ Local Pack'}</span>
+            <span>{isZh ? '+ 本地 JS 包' : '+ Local Pack'}</span>
           </Button>
 
           <Button
@@ -190,7 +204,7 @@ export function OnlineMarketTab({
             onClick={() => setCustomMode((cur) => (cur === 'json' ? 'none' : 'json'))}
           >
             <Code size={13} aria-hidden="true" />
-            <span>{isZh ? '+ Manifest' : '+ Manifest'}</span>
+            <span>+ Manifest</span>
           </Button>
 
           <IconButton
@@ -206,35 +220,56 @@ export function OnlineMarketTab({
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-1.5">
-        {CATEGORY_OPTIONS.map((cat) => (
-          <button
-            key={cat.id}
-            type="button"
-            aria-pressed={categoryFilter === cat.id}
-            onClick={() => setCategoryFilter(cat.id)}
-            className={`omt-btn px-2.5 py-1 text-[11px] font-medium ${
-              categoryFilter === cat.id ? 'omt-btn-tonal' : 'omt-btn-ghost'
-            }`}
-            style={{ borderRadius: 'var(--omt-radius-pill)' }}
-          >
-            {isZh ? cat.zh : cat.en}
-          </button>
-        ))}
-      </div>
-
       {customMode !== 'none' ? (
         <Suspense fallback={null}>
           <LazyCustomOnlineInstaller
             mode={customMode}
             isZh={isZh}
-            onInstall={(manifest) => handleInstallClick(manifest)}
+            onInstall={(manifest) => handleSandboxInstall(manifest)}
             onDone={() => setCustomMode('none')}
           />
         </Suspense>
       ) : null}
 
-      {widgets.length === 0 ? (
+      {filteredDeclarative.length > 0 ? (
+        <WidgetStoreTab
+          specs={filteredDeclarative}
+          customIds={new Set()}
+          widgetCounts={declCounts}
+          selectedSizes={selectedSizes}
+          justAddedId={justAddedId}
+          onSelectSize={(id, sz) => setSelectedSizes((prev) => ({ ...prev, [id]: sz }))}
+          onInstallSpec={(spec, sz) => onInstallDeclarative?.(spec, sz)}
+          onEditSpec={(spec) => onEditSpec?.(spec)}
+        />
+      ) : null}
+
+      {sandboxWidgets.length > 0 ? (
+        <div className="flex flex-col gap-2 pt-2">
+          <h3 className="text-xs font-semibold uppercase tracking-wider opacity-70">
+            {isZh ? '开发者 JS 沙箱示例' : 'Developer JS Sandbox Examples'}
+          </h3>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {sandboxWidgets.map((widget) => (
+              <OnlineMarketCard
+                key={widget.id}
+                widget={widget}
+                isZh={isZh}
+                installedCount={sandboxCounts.get(widget.id) ?? 0}
+                justAdded={justAddedId === widget.id}
+                chosenSize={selectedSizes[widget.id] ?? widget.defaultSize}
+                developerEnabled={developerEnabled}
+                onSelectSize={(widgetId, sz) =>
+                  setSelectedSizes((prev) => ({ ...prev, [widgetId]: sz }))
+                }
+                onInstall={handleSandboxInstall}
+              />
+            ))}
+          </div>
+        </div>
+      ) : null}
+
+      {filteredDeclarative.length === 0 && sandboxWidgets.length === 0 ? (
         <div
           className="flex flex-col items-center justify-center gap-2 py-12 text-center text-xs"
           style={{ color: 'var(--omt-on-surface-variant)' }}
@@ -242,28 +277,11 @@ export function OnlineMarketTab({
           <MagnifyingGlass size={24} className="opacity-45" aria-hidden="true" />
           <p>
             {isZh
-              ? '没有找到匹配的线上小组件，试试切换分类或关键词。'
+              ? '没有找到匹配的线上小组件。'
               : 'No matching marketplace widgets found.'}
           </p>
         </div>
-      ) : (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          {widgets.map((widget) => (
-            <OnlineMarketCard
-              key={widget.id}
-              widget={widget}
-              isZh={isZh}
-              installedCount={installedCounts.get(widget.id) ?? 0}
-              justAdded={justAddedId === widget.id}
-              chosenSize={selectedSizes[widget.id] ?? widget.defaultSize}
-              onSelectSize={(widgetId, sz) =>
-                setSelectedSizes((prev) => ({ ...prev, [widgetId]: sz }))
-              }
-              onInstall={handleInstallClick}
-            />
-          ))}
-        </div>
-      )}
+      ) : null}
 
       {pendingConsent ? (
         <Suspense fallback={null}>

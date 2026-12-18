@@ -42,6 +42,7 @@ import {
   type WallpaperSlice,
 } from '@/stores/slices/wallpaper-slice';
 import { applyAndPersistTheme } from '@/themes/apply-theme';
+import { mapLegacyWidgetIdToCore } from '@/widgets/declarative/core-blueprints';
 
 export const L2_STORAGE_KEY = 'omt:l2:settings';
 
@@ -175,9 +176,10 @@ export const useSettingsStore = create<SettingsState>()(
                 ...preservedApps,
                 ...enabledWidgets.map(
                   (widgetId): DesktopItem => ({
-                    id: makeSliceId('w'),
-                    kind: 'widget',
-                    widgetId,
+                    id: makeSliceId('dw'),
+                    kind: 'declarative',
+                    widgetId: mapLegacyWidgetIdToCore(widgetId),
+                    source: 'builtin',
                     size: defaultSizeForWidget(widgetId),
                   }),
                 ),

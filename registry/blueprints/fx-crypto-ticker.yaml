@@ -1,0 +1,61 @@
+schemaVersion: 1
+id: fx-crypto-ticker
+version: 1.0.0
+name:
+  en: FX & Crypto Ticker
+  zh: 汇率与加密行情
+description:
+  en: Live fiat exchange rates powered by Frankfurter open API.
+  zh: 基于开源 Frankfurter API 的实时外汇汇率卡片。
+author: OhMyTab Official
+category: finance
+icon: ph:CurrencyDollar
+defaultSize: 2x2
+supportedSizes: [2x1, 2x2, 4x2]
+surfaceStyle: card
+permissions:
+  storage: false
+  domains: [api.frankfurter.app]
+configSchema:
+  - key: base
+    type: select
+    label:
+      en: Base Currency
+      zh: 基准货币
+    default: USD
+    options:
+      - value: USD
+        label: { en: USD, zh: 美元 }
+      - value: EUR
+        label: { en: EUR, zh: 欧元 }
+      - value: CNY
+        label: { en: CNY, zh: 人民币 }
+sources:
+  fx:
+    type: http-json
+    url: "https://api.frankfurter.app/latest?from={{config.base}}&to=EUR,CNY,JPY,GBP"
+    refreshSeconds: 1800
+    fallback:
+      base: USD
+      rates:
+        CNY: 7.24
+        EUR: 0.92
+        JPY: 152.1
+layout:
+  type: stack
+  direction: vertical
+  gap: sm
+  children:
+    - type: header
+      title: 'FX · {{config.base | default:"USD"}}'
+      icon: ph:CurrencyDollar
+    - type: grid
+      columns: 2
+      gap: sm
+      children:
+        - type: metric
+          label: CNY
+          value: "{{data.fx.rates.CNY | fixed:2}}"
+        - type: metric
+          label: EUR
+          value: "{{data.fx.rates.EUR | fixed:3}}"

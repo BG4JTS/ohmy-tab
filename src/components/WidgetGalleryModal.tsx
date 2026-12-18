@@ -1,13 +1,9 @@
-import {
-  Globe,
-  Layout,
-  MagnifyingGlass,
-  Sparkle,
-  Storefront,
-  X,
-} from '@phosphor-icons/react';
 import { lazy, Suspense, useId, useMemo, useState } from 'react';
 import { StoreCategoryRail } from '@/components/store/StoreCategoryRail';
+import {
+  type GalleryTab,
+  WidgetGalleryHeader,
+} from '@/components/store/WidgetGalleryHeader';
 import { WidgetStoreTab } from '@/components/store/WidgetStoreTab';
 import {
   type AppStoreCategory,
@@ -15,33 +11,47 @@ import {
   type CuratedAppItem,
   pickLocaleText,
   STORE_COPY,
-  WIDGET_STORE_ITEMS,
-  type WidgetStoreCategory,
-  type WidgetStoreItem,
 } from '@/components/widget-store-catalog';
 import { useI18n } from '@/i18n/use-i18n';
-import type { WidgetId, WidgetTileSize } from '@/schemas/dotfiles';
+import type { WidgetCategory } from '@/marketplace/registry-schema';
+import type { WidgetTileSize } from '@/schemas/dotfiles';
 import { useSettingsStore } from '@/stores/use-settings-store';
-import { Badge, Button, Dialog, IconButton, SegmentedControl } from '@/ui';
-import { WIDGET_REGISTRY } from '@/widgets/registry';
+import { Button, Dialog } from '@/ui';
+import {
+  CORE_BLUEPRINTS,
+  deleteCustomDeclarativeSpec,
+  loadCustomDeclarativeSpecs,
+} from '@/widgets/declarative/core-blueprints';
+import {
+  type DeclarativeWidgetSpec,
+  resolveLocaleText,
+} from '@/widgets/declarative/schema';
 
 const LazyOnlineMarketTab = lazy(() =>
   import('@/components/store/OnlineMarketTab').then((m) => ({
     default: m.OnlineMarketTab,
   })),
 );
+const LazyEcosystemImportTab = lazy(() =>
+  import('@/components/store/EcosystemImportTab').then((m) => ({
+    default: m.EcosystemImportTab,
+  })),
+);
 const LazyAppStoreTab = lazy(() =>
-  import('@/components/store/AppStoreTab').then((m) => ({
-    default: m.AppStoreTab,
+  import('@/components/store/AppStoreTab').then((m) => ({ default: m.AppStoreTab })),
+);
+const LazyDeclarativeEditorModal = lazy(() =>
+  import('@/components/store/DeclarativeEditorModal').then((m) => ({
+    default: m.DeclarativeEditorModal,
   })),
 );
 
 interface WidgetGalleryModalProps {
   onClose: () => void;
-  initialTab?: 'widgets' | 'online' | 'app';
+  initialTab?: GalleryTab;
 }
 
-function normalizeUrlForCompare(raw: string): string {
+function normalizeUrl(raw: string): string {
   try {
     const parsed = new URL(raw);
     return `${parsed.origin}${parsed.pathname.replace(/\/+$/, '')}`.toLowerCase();
@@ -55,31 +65,42 @@ export default function WidgetGalleryModal({
   initialTab = 'widgets',
 }: WidgetGalleryModalProps) {
   const { t, resolvedLocale } = useI18n(['store', 'widgets']);
+  const isZh = resolvedLocale === 'zh-CN';
   const titleId = useId();
   const copy = STORE_COPY[resolvedLocale];
 
   const desktopItems = useSettingsStore((s) => s.layout.desktopItems);
   const addDesktopApp = useSettingsStore((s) => s.addDesktopApp);
-  const addDesktopWidget = useSettingsStore((s) => s.addDesktopWidget);
-  const addOnlineDesktopWidget = useSettingsStore((s) => s.addOnlineDesktopWidget);
+  const addDeclarativeWidget = useSettingsStore((s) => s.addDeclarativeWidget);
+  const addSandboxJsWidget = useSettingsStore((s) => s.addSandboxJsWidget);
   const removeDesktopItem = useSettingsStore((s) => s.removeDesktopItem);
-  const removeDesktopWidgetsByType = useSettingsStore(
-    (s) => s.removeDesktopWidgetsByType,
+
+  const [tab, setTab] = useState<GalleryTab>(initialTab);
+  const [search, setSearch] = useState('');
+  const [widgetCategory, setWidgetCategory] = useState<'all' | WidgetCategory>('all');
+  const [appCategory, setAppCategory] = useState<AppStoreCategory>('all');
+  const [selectedSizes, setSelectedSizes] = useState<Record<string, WidgetTileSize>>(
+    {},
+  );
+  const [justAddedId, setJustAddedId] = useState<string | null>(null);
+  const [customRev, setCustomRev] = useState(0);
+  const [editor, setEditor] = useState<{ open: boolean; spec?: DeclarativeWidgetSpec }>(
+    {
+      open: false,
+    },
   );
 
-  const [tab, setTab] = useState<'widgets' | 'online' | 'app'>(initialTab);
-  const [search, setSearch] = useState('');
-  const [widgetCategory, setWidgetCategory] = useState<WidgetStoreCategory>('all');
-  const [appCategory, setAppCategory] = useState<AppStoreCategory>('all');
-  const [selectedSizes, setSelectedSizes] = useState<
-    Partial<Record<WidgetId, WidgetTileSize>>
-  >({});
-  const [justAddedId, setJustAddedId] = useState<string | null>(null);
+  const customSpecs = useMemo(() => {
+    void customRev;
+    return loadCustomDeclarativeSpecs();
+  }, [customRev]);
+  const customIds = useMemo(() => new Set(customSpecs.map((s) => s.id)), [customSpecs]);
+  const allSpecs = useMemo(() => [...customSpecs, ...CORE_BLUEPRINTS], [customSpecs]);
 
   const widgetCounts = useMemo(() => {
-    const counts = new Map<WidgetId, number>();
+    const counts = new Map<string, number>();
     for (const item of desktopItems) {
-      if (item.kind === 'widget') {
+      if (item.kind === 'declarative') {
         counts.set(item.widgetId, (counts.get(item.widgetId) ?? 0) + 1);
       }
     }
@@ -89,36 +110,38 @@ export default function WidgetGalleryModal({
   const installedAppByUrl = useMemo(() => {
     const map = new Map<string, string>();
     for (const item of desktopItems) {
-      if (item.kind === 'app') {
-        map.set(normalizeUrlForCompare(item.url), item.id);
-      }
+      if (item.kind === 'app') map.set(normalizeUrl(item.url), item.id);
     }
     return map;
   }, [desktopItems]);
 
-  const installedAppUrlSet = useMemo(
+  const installedUrls = useMemo(
     () => new Set(installedAppByUrl.keys()),
     [installedAppByUrl],
   );
-
   const needle = search.trim().toLowerCase();
 
-  const filteredWidgets = useMemo(() => {
-    return WIDGET_STORE_ITEMS.filter((item) => {
-      if (widgetCategory !== 'all' && item.category !== widgetCategory) return false;
-      if (!needle) return true;
-      const entry = WIDGET_REGISTRY[item.id];
-      const title = entry ? t(entry.titleKey).toLowerCase() : item.id;
-      const desc = pickLocaleText(resolvedLocale, item.description).toLowerCase();
-      const tag = pickLocaleText(resolvedLocale, item.tagline).toLowerCase();
-      return (
-        title.includes(needle) ||
-        desc.includes(needle) ||
-        tag.includes(needle) ||
-        item.keywords.toLowerCase().includes(needle)
-      );
-    });
-  }, [widgetCategory, needle, resolvedLocale, t]);
+  const filteredSpecs = useMemo(
+    () =>
+      allSpecs.filter((spec) => {
+        if (widgetCategory !== 'all' && spec.category !== widgetCategory) return false;
+        if (!needle) return true;
+        const title = resolveLocaleText(
+          spec.name,
+          resolvedLocale,
+          spec.id,
+        ).toLowerCase();
+        const desc = resolveLocaleText(
+          spec.description,
+          resolvedLocale,
+          '',
+        ).toLowerCase();
+        return (
+          title.includes(needle) || desc.includes(needle) || spec.id.includes(needle)
+        );
+      }),
+    [allSpecs, widgetCategory, needle, resolvedLocale],
+  );
 
   const filteredApps = useMemo(() => {
     if (appCategory === 'custom') return [];
@@ -137,259 +160,211 @@ export default function WidgetGalleryModal({
 
   const flashAdded = (id: string) => {
     setJustAddedId(id);
-    window.setTimeout(() => {
-      setJustAddedId((cur) => (cur === id ? null : cur));
-    }, 1200);
+    window.setTimeout(() => setJustAddedId((c) => (c === id ? null : c)), 1200);
   };
 
-  const handleInstallWidget = (item: WidgetStoreItem) => {
-    const size = selectedSizes[item.id] ?? item.defaultSize;
-    addDesktopWidget(item.id, size);
-    flashAdded(item.id);
+  const installDeclarative = (
+    spec: DeclarativeWidgetSpec,
+    size?: WidgetTileSize,
+    src: 'builtin' | 'registry' | 'custom' = 'builtin',
+  ) => {
+    addDeclarativeWidget(spec.id, size ?? spec.defaultSize, undefined, {
+      source: customIds.has(spec.id) ? 'custom' : src,
+      title: resolveLocaleText(spec.name, resolvedLocale, spec.id),
+      surfaceStyle: spec.surfaceStyle,
+    });
+    flashAdded(spec.id);
   };
 
-  const handleToggleCuratedApp = (app: CuratedAppItem) => {
-    const existingId = installedAppByUrl.get(normalizeUrlForCompare(app.url));
-    if (existingId) {
-      removeDesktopItem(existingId);
-      return;
-    }
-    const res = addDesktopApp(app.title, app.url, app.accentColor);
-    if (res.ok) {
-      flashAdded(app.id);
-    }
+  const toggleApp = (app: CuratedAppItem) => {
+    const existing = installedAppByUrl.get(normalizeUrl(app.url));
+    if (existing) return removeDesktopItem(existing);
+    if (addDesktopApp(app.title, app.url, app.accentColor).ok) flashAdded(app.id);
   };
 
-  const countW = (cat: WidgetStoreCategory) =>
-    WIDGET_STORE_ITEMS.filter((w) => w.category === cat).length;
-  const widgetCategories: Array<{
-    id: WidgetStoreCategory;
+  const widgetCats: Array<{
+    id: 'all' | WidgetCategory;
     label: string;
     count: number;
   }> = [
-    { id: 'all', label: copy.catAll, count: WIDGET_STORE_ITEMS.length },
-    { id: 'productivity', label: copy.catProductivity, count: countW('productivity') },
-    { id: 'time', label: copy.catTime, count: countW('time') },
-    { id: 'navigation', label: copy.catNavigation, count: countW('navigation') },
-  ];
-
-  const countA = (cat: AppStoreCategory) =>
-    CURATED_APPS.filter((a) => a.category === cat).length;
-  const appCategories: Array<{ id: AppStoreCategory; label: string; count?: number }> =
-    [
-      { id: 'all', label: copy.appCatAll, count: CURATED_APPS.length },
-      { id: 'developer', label: copy.appCatDeveloper, count: countA('developer') },
-      { id: 'ai', label: copy.appCatAi, count: countA('ai') },
-      { id: 'media', label: copy.appCatMedia, count: countA('media') },
-      { id: 'custom', label: copy.appCatCustom },
-    ];
-
-  const tabOptions = [
+    { id: 'all', label: copy.catAll, count: allSpecs.length },
     {
-      value: 'widgets' as const,
-      label: (
-        <span className="inline-flex items-center gap-1.5">
-          <Layout size={14} weight="duotone" aria-hidden="true" />
-          {t('desktop.tabWidgets')}
-        </span>
-      ),
+      id: 'productivity',
+      label: copy.catProductivity,
+      count: allSpecs.filter((s) => s.category === 'productivity').length,
     },
     {
-      value: 'online' as const,
-      label: (
-        <span className="inline-flex items-center gap-1.5">
-          <Globe size={14} weight="duotone" aria-hidden="true" />
-          {resolvedLocale === 'zh-CN' ? '线上市场' : 'Online'}
-        </span>
-      ),
+      id: 'time',
+      label: copy.catTime,
+      count: allSpecs.filter((s) => s.category === 'time').length,
     },
     {
-      value: 'app' as const,
-      label: (
-        <span className="inline-flex items-center gap-1.5">
-          <Sparkle size={14} weight="duotone" aria-hidden="true" />
-          {t('desktop.tabApp')}
-        </span>
-      ),
+      id: 'reading',
+      label: isZh ? '阅读' : 'Reading',
+      count: allSpecs.filter((s) => s.category === 'reading').length,
     },
   ];
+
+  const appCats: Array<{ id: AppStoreCategory; label: string; count?: number }> = [
+    { id: 'all', label: copy.appCatAll, count: CURATED_APPS.length },
+    {
+      id: 'developer',
+      label: copy.appCatDeveloper,
+      count: CURATED_APPS.filter((a) => a.category === 'developer').length,
+    },
+    {
+      id: 'ai',
+      label: copy.appCatAi,
+      count: CURATED_APPS.filter((a) => a.category === 'ai').length,
+    },
+    {
+      id: 'media',
+      label: copy.appCatMedia,
+      count: CURATED_APPS.filter((a) => a.category === 'media').length,
+    },
+    { id: 'custom', label: copy.appCatCustom },
+  ];
+
+  const installedLabel = copy.installedCount.replace(
+    '{count}',
+    String(desktopItems.length),
+  );
 
   return (
-    <Dialog
-      open
-      onClose={onClose}
-      ariaLabelledBy={titleId}
-      maxWidthClassName="max-w-4xl"
-      className="h-[min(86dvh,700px)]"
-    >
-      <header
-        className="flex shrink-0 flex-col gap-3 px-5 pt-5 pb-4 sm:px-6"
-        style={{ borderBottom: '1px solid var(--omt-outline-variant)' }}
+    <>
+      <Dialog
+        open
+        onClose={onClose}
+        ariaLabelledBy={titleId}
+        maxWidthClassName="max-w-5xl"
+        className="h-[min(86dvh,720px)]"
       >
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <span
-              aria-hidden="true"
-              className="flex h-10 w-10 shrink-0 items-center justify-center"
-              style={{
-                backgroundColor: 'var(--omt-primary-container)',
-                color: 'var(--omt-on-primary-container)',
-                borderRadius: 'var(--omt-radius-control)',
-              }}
-            >
-              <Storefront size={20} weight="duotone" />
-            </span>
-            <div className="flex flex-col">
-              <div className="flex flex-wrap items-center gap-2">
-                <h2
-                  id={titleId}
-                  className="text-base font-semibold tracking-tight sm:text-lg"
-                >
-                  {t('desktop.galleryTitle')}
-                </h2>
-                <Badge tone="secondary" className="tabular-nums">
-                  {copy.installedCount.replace('{count}', String(desktopItems.length))}
-                </Badge>
-              </div>
-              <p className="text-xs" style={{ color: 'var(--omt-on-surface-variant)' }}>
-                {copy.storeSubtitle}
-              </p>
-            </div>
-          </div>
+        <WidgetGalleryHeader
+          titleId={titleId}
+          title={t('desktop.galleryTitle')}
+          subtitle={copy.storeSubtitle}
+          installedLabel={installedLabel}
+          closeLabel={t('desktop.closeGallery')}
+          tabWidgetsLabel={t('desktop.tabWidgets')}
+          tabAppLabel={t('desktop.tabApp')}
+          searchPlaceholder={tab === 'app' ? copy.searchApps : copy.searchWidgets}
+          isZh={isZh}
+          tab={tab}
+          search={search}
+          onChangeTab={(next) => {
+            setTab(next);
+            setSearch('');
+          }}
+          onChangeSearch={setSearch}
+          onOpenEditor={() => setEditor({ open: true })}
+          onClose={onClose}
+        />
 
-          <IconButton
-            onClick={onClose}
-            aria-label={t('desktop.closeGallery')}
-            size="sm"
-            pill
-          >
-            <X size={16} weight="bold" aria-hidden="true" />
-          </IconButton>
-        </div>
-
-        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
-          <SegmentedControl
-            options={tabOptions}
-            value={tab}
-            onChange={(nextTab) => {
-              setTab(nextTab);
-              setSearch('');
-            }}
-            ariaLabel={t('desktop.galleryTitle')}
-            size="md"
-            className="shrink-0 sm:w-80"
-            fullWidth
-          />
-
-          <div
-            className="flex min-w-0 flex-1 items-center gap-2 px-3 py-1.5"
-            style={{
-              backgroundColor: 'var(--omt-surface)',
-              borderRadius: 'var(--omt-radius-pill)',
-              border: '1px solid var(--omt-outline-variant)',
-            }}
-          >
-            <MagnifyingGlass
-              size={15}
-              aria-hidden="true"
-              style={{ color: 'var(--omt-on-surface-variant)' }}
-            />
-            <input
-              type="search"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder={tab === 'widgets' ? copy.searchWidgets : copy.searchApps}
-              aria-label={tab === 'widgets' ? copy.searchWidgets : copy.searchApps}
-              className="min-w-0 flex-1 bg-transparent text-xs outline-none placeholder:opacity-60"
-              style={{ color: 'var(--omt-on-surface)' }}
-            />
-            {search ? (
-              <IconButton
-                onClick={() => setSearch('')}
-                aria-label="Clear search"
-                size="sm"
-                pill
-                className="h-5 w-5"
-              >
-                <X size={12} weight="bold" aria-hidden="true" />
-              </IconButton>
-            ) : null}
-          </div>
-        </div>
-      </header>
-
-      <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-        {tab === 'widgets' ? (
-          <StoreCategoryRail
-            categories={widgetCategories}
-            activeId={widgetCategory}
-            onSelect={setWidgetCategory}
-          />
-        ) : tab === 'app' ? (
-          <StoreCategoryRail
-            categories={appCategories}
-            activeId={appCategory}
-            onSelect={setAppCategory}
-          />
-        ) : null}
-
-        <div className="omt-scroll flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4 sm:p-5">
+        <div className="flex min-h-0 flex-1 flex-col md:flex-row">
           {tab === 'widgets' ? (
-            <WidgetStoreTab
-              items={filteredWidgets}
-              widgetCounts={widgetCounts}
-              selectedSizes={selectedSizes}
-              justAddedId={justAddedId}
-              onSelectSize={(id, sz) =>
-                setSelectedSizes((prev) => ({ ...prev, [id]: sz }))
-              }
-              onInstallWidget={handleInstallWidget}
-              onRemoveWidgetType={removeDesktopWidgetsByType}
+            <StoreCategoryRail
+              categories={widgetCats}
+              activeId={widgetCategory}
+              onSelect={setWidgetCategory}
             />
-          ) : tab === 'online' ? (
-            <Suspense fallback={null}>
-              <LazyOnlineMarketTab
-                search={search}
+          ) : tab === 'app' ? (
+            <StoreCategoryRail
+              categories={appCats}
+              activeId={appCategory}
+              onSelect={setAppCategory}
+            />
+          ) : null}
+
+          <div className="omt-scroll flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4 sm:p-5">
+            {tab === 'widgets' ? (
+              <WidgetStoreTab
+                specs={filteredSpecs}
+                customIds={customIds}
+                widgetCounts={widgetCounts}
+                selectedSizes={selectedSizes}
                 justAddedId={justAddedId}
-                onInstallOnline={(manifest, sz) => {
-                  addOnlineDesktopWidget(manifest, sz);
-                  flashAdded(manifest.id);
+                onSelectSize={(id, sz) =>
+                  setSelectedSizes((prev) => ({ ...prev, [id]: sz }))
+                }
+                onInstallSpec={(spec, sz) => installDeclarative(spec, sz, 'builtin')}
+                onEditSpec={(spec) => setEditor({ open: true, spec })}
+                onDeleteCustomSpec={(id) => {
+                  deleteCustomDeclarativeSpec(id);
+                  setCustomRev((r) => r + 1);
                 }}
               />
-            </Suspense>
-          ) : (
-            <Suspense fallback={null}>
-              <LazyAppStoreTab
-                appCategory={appCategory}
-                apps={filteredApps}
-                installedUrls={installedAppUrlSet}
-                normalizeUrl={normalizeUrlForCompare}
-                onToggleCuratedApp={handleToggleCuratedApp}
-                onAddCustomApp={addDesktopApp}
-                onCloseModal={onClose}
-              />
-            </Suspense>
-          )}
+            ) : tab === 'online' ? (
+              <Suspense fallback={null}>
+                <LazyOnlineMarketTab
+                  search={search}
+                  justAddedId={justAddedId}
+                  onInstallDeclarative={(spec, sz) =>
+                    installDeclarative(spec, sz, 'registry')
+                  }
+                  onInstallOnline={(manifest, sz) => {
+                    addSandboxJsWidget(manifest, sz);
+                    flashAdded(manifest.id);
+                  }}
+                  onEditSpec={(spec) => setEditor({ open: true, spec })}
+                />
+              </Suspense>
+            ) : tab === 'import' ? (
+              <Suspense fallback={null}>
+                <LazyEcosystemImportTab
+                  onInstallDeclarative={(spec, sz) => {
+                    setCustomRev((r) => r + 1);
+                    installDeclarative(spec, sz, 'custom');
+                  }}
+                />
+              </Suspense>
+            ) : (
+              <Suspense fallback={null}>
+                <LazyAppStoreTab
+                  appCategory={appCategory}
+                  apps={filteredApps}
+                  installedUrls={installedUrls}
+                  normalizeUrl={normalizeUrl}
+                  onToggleCuratedApp={toggleApp}
+                  onAddCustomApp={addDesktopApp}
+                  onCloseModal={onClose}
+                />
+              </Suspense>
+            )}
+          </div>
         </div>
-      </div>
 
-      <footer
-        className="flex shrink-0 items-center justify-between gap-2 px-5 py-3 sm:px-6"
-        style={{
-          borderTop: '1px solid var(--omt-outline-variant)',
-          backgroundColor: 'var(--omt-surface-low)',
-        }}
-      >
-        <span
-          className="text-[11px]"
-          style={{ color: 'var(--omt-on-surface-variant)' }}
+        <footer
+          className="flex shrink-0 items-center justify-between gap-2 px-5 py-3 sm:px-6"
+          style={{
+            borderTop: '1px solid var(--omt-outline-variant)',
+            backgroundColor: 'var(--omt-surface-low)',
+          }}
         >
-          {copy.installedCount.replace('{count}', String(desktopItems.length))}
-        </span>
-        <Button variant="primary" size="sm" pill onClick={onClose}>
-          {copy.doneBtn}
-        </Button>
-      </footer>
-    </Dialog>
+          <span
+            className="text-[11px]"
+            style={{ color: 'var(--omt-on-surface-variant)' }}
+          >
+            {installedLabel}
+          </span>
+          <Button variant="primary" size="sm" pill onClick={onClose}>
+            {copy.doneBtn}
+          </Button>
+        </footer>
+      </Dialog>
+
+      {editor.open ? (
+        <Suspense fallback={null}>
+          <LazyDeclarativeEditorModal
+            open
+            initialSpec={editor.spec}
+            onClose={() => setEditor({ open: false })}
+            onSavedAndInstall={(spec, sz) => {
+              setCustomRev((r) => r + 1);
+              installDeclarative(spec, sz, 'custom');
+            }}
+          />
+        </Suspense>
+      ) : null}
+    </>
   );
 }

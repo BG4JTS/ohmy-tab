@@ -1,0 +1,63 @@
+schemaVersion: 1
+id: github-repo-pulse
+version: 1.0.0
+name:
+  en: GitHub Repo Pulse
+  zh: GitHub 仓库看板
+description:
+  en: Live stars, forks, and open issues for any public GitHub repository.
+  zh: 实时追踪任意公开 GitHub 仓库的 Star、Fork 与 Issue 数据。
+author: OhMyTab Official
+category: developer
+icon: si:github
+defaultSize: 2x2
+supportedSizes: [2x1, 2x2, 4x2]
+surfaceStyle: card
+permissions:
+  storage: false
+  domains: [api.github.com]
+configSchema:
+  - key: owner
+    type: string
+    label:
+      en: Owner
+      zh: 仓库所有者
+    default: wxt-dev
+  - key: repo
+    type: string
+    label:
+      en: Repository
+      zh: 仓库名称
+    default: wxt
+sources:
+  repo:
+    type: http-json
+    url: "https://api.github.com/repos/{{config.owner}}/{{config.repo}}"
+    refreshSeconds: 600
+    fallback:
+      full_name: wxt-dev/wxt
+      stargazers_count: 6800
+      forks_count: 420
+      open_issues_count: 85
+      language: TypeScript
+layout:
+  type: stack
+  direction: vertical
+  gap: sm
+  children:
+    - type: header
+      title: '{{data.repo.full_name | default:"GitHub"}}'
+      icon: si:github
+      badge: '{{data.repo.language | default:"Code"}}'
+    - type: grid
+      columns: 2
+      gap: sm
+      children:
+        - type: metric
+          label: Stars
+          value: "{{data.repo.stargazers_count | compactNumber}}"
+          icon: ph:Star
+        - type: metric
+          label: Forks
+          value: "{{data.repo.forks_count | compactNumber}}"
+          icon: ph:Code

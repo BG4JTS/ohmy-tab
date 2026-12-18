@@ -412,3 +412,150 @@ export async function resolveIconUriAsync(
 
   return syncResult;
 }
+
+/* ── L3 IndexedDB Icon Cache (`si:` / `sh:` / `di:`) ─────────────────────── */
+
+const ICON_CACHE_DB = 'omt-icon-cache-v1';
+const ICON_CACHE_STORE = 'icons';
+const ICON_CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const ICON_MAX_BYTES = 128 * 1024;
+
+interface IconCacheRecord {
+  url: string;
+  blob: Blob;
+  cachedAt: number;
+}
+
+const memoryBlobUrlCache = new Map<string, string>();
+let iconDbPromise: Promise<IDBDatabase | null> | null = null;
+let l3CacheInstalled = false;
+
+function openIconCacheDb(): Promise<IDBDatabase | null> {
+  if (typeof indexedDB === 'undefined') return Promise.resolve(null);
+  if (iconDbPromise) return iconDbPromise;
+
+  iconDbPromise = new Promise((resolve) => {
+    try {
+      const req = indexedDB.open(ICON_CACHE_DB, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(ICON_CACHE_STORE)) {
+          db.createObjectStore(ICON_CACHE_STORE, { keyPath: 'url' });
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+  return iconDbPromise;
+}
+
+async function readIconFromDb(url: string): Promise<Blob | null> {
+  const db = await openIconCacheDb();
+  if (!db) return null;
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(ICON_CACHE_STORE, 'readonly');
+      const req = tx.objectStore(ICON_CACHE_STORE).get(url);
+      req.onsuccess = () => {
+        const rec = req.result as IconCacheRecord | undefined;
+        if (!rec || Date.now() - rec.cachedAt > ICON_CACHE_TTL_MS) {
+          resolve(null);
+          return;
+        }
+        resolve(rec.blob);
+      };
+      req.onerror = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+async function writeIconToDb(url: string, blob: Blob): Promise<void> {
+  const db = await openIconCacheDb();
+  if (!db) return;
+  await new Promise<void>((resolve) => {
+    try {
+      const tx = db.transaction(ICON_CACHE_STORE, 'readwrite');
+      tx.objectStore(ICON_CACHE_STORE).put({
+        url,
+        blob,
+        cachedAt: Date.now(),
+      } satisfies IconCacheRecord);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    } catch {
+      resolve();
+    }
+  });
+}
+
+/**
+ * Installs the L3 IndexedDB + in-memory ObjectURL cache for remote icon URIs.
+ * Safe to call multiple times; falls back gracefully in offline/non-IDB environments.
+ */
+export function installIconL3Cache(): () => void {
+  if (l3CacheInstalled) {
+    return () => {};
+  }
+  l3CacheInstalled = true;
+
+  const unregister = registerIconCacheResolver(async (url) => {
+    const existing = memoryBlobUrlCache.get(url);
+    if (existing) return existing;
+
+    const cachedBlob = await readIconFromDb(url);
+    if (cachedBlob && typeof URL.createObjectURL === 'function') {
+      const objUrl = URL.createObjectURL(cachedBlob);
+      memoryBlobUrlCache.set(url, objUrl);
+      return objUrl;
+    }
+
+    if (typeof fetch !== 'function') return null;
+    try {
+      const parsed = new URL(url);
+      if (parsed.protocol !== 'https:') return null;
+      const res = await fetch(url, {
+        credentials: 'omit',
+        referrerPolicy: 'no-referrer',
+      });
+      if (!res.ok) return null;
+      const contentType = (res.headers.get('content-type') ?? '').toLowerCase();
+      if (
+        !contentType.includes('image/svg') &&
+        !contentType.includes('image/png') &&
+        !contentType.includes('image/webp')
+      ) {
+        return null;
+      }
+      const blob = await res.blob();
+      if (blob.size === 0 || blob.size > ICON_MAX_BYTES) return null;
+      await writeIconToDb(url, blob);
+      if (typeof URL.createObjectURL === 'function') {
+        const objUrl = URL.createObjectURL(blob);
+        memoryBlobUrlCache.set(url, objUrl);
+        return objUrl;
+      }
+    } catch {
+      // Offline or blocked — caller falls back cleanly to monogram/Phosphor
+    }
+    return null;
+  });
+
+  return () => {
+    l3CacheInstalled = false;
+    unregister();
+  };
+}
+
+export function clearIconMemoryCache(): void {
+  for (const objUrl of memoryBlobUrlCache.values()) {
+    if (typeof URL.revokeObjectURL === 'function') {
+      URL.revokeObjectURL(objUrl);
+    }
+  }
+  memoryBlobUrlCache.clear();
+}

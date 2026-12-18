@@ -14,7 +14,9 @@ import { useI18n } from '@/i18n/use-i18n';
 import type { DesktopItem, DesktopTileSize, WidgetTileSize } from '@/schemas/dotfiles';
 import { useSettingsStore } from '@/stores/use-settings-store';
 import { Button, IconButton } from '@/ui';
-import { WIDGET_REGISTRY } from '@/widgets/registry';
+import { resolveDeclarativeSpecById } from '@/widgets/declarative/core-blueprints';
+import { DeclarativeWidgetHost } from '@/widgets/declarative/DeclarativeWidgetHost';
+import { resolveLocaleText } from '@/widgets/declarative/schema';
 
 const LazyWidgetSandboxHost = lazy(() => import('@/widgets/sandbox/WidgetSandboxHost'));
 
@@ -102,11 +104,16 @@ export function DesktopGrid({
   };
 
   const cycleWidgetSize = (item: DesktopItem) => {
-    if (item.kind !== 'widget' && item.kind !== 'online-widget') return;
-    const allowedSizes =
-      item.kind === 'online-widget' && item.manifest.supportedSizes.length > 0
-        ? item.manifest.supportedSizes
-        : WIDGET_SIZE_CYCLE;
+    if (item.kind === 'app') return;
+    let allowedSizes: readonly WidgetTileSize[] = WIDGET_SIZE_CYCLE;
+    if (item.kind === 'sandbox-js' && item.manifest.supportedSizes.length > 0) {
+      allowedSizes = item.manifest.supportedSizes;
+    } else if (item.kind === 'declarative') {
+      const spec = resolveDeclarativeSpecById(item.widgetId);
+      if (spec && spec.supportedSizes.length > 0) {
+        allowedSizes = spec.supportedSizes;
+      }
+    }
     const idx = allowedSizes.indexOf(item.size);
     const next = allowedSizes[(idx + 1) % allowedSizes.length] ?? '2x2';
     resizeDesktopItem(item.id, next);
@@ -145,23 +152,21 @@ export function DesktopGrid({
       >
         {desktopItems.map((item, index) => {
           const isDragging = dragState.draggedId === item.id;
-          const widgetMeta =
-            item.kind === 'widget' ? WIDGET_REGISTRY[item.widgetId] : undefined;
-          const WidgetComponent = widgetMeta?.component;
+          const declSpec =
+            item.kind === 'declarative'
+              ? resolveDeclarativeSpecById(item.widgetId)
+              : null;
           const itemLabel =
             item.kind === 'app'
               ? item.title
-              : item.kind === 'online-widget'
+              : item.kind === 'sandbox-js'
                 ? resolvedLocale === 'zh-CN'
                   ? item.manifest.name.zh
                   : item.manifest.name.en
-                : widgetMeta
-                  ? t(widgetMeta.titleKey)
-                  : item.id;
-
-          if (item.kind === 'widget' && !WidgetComponent) {
-            return null;
-          }
+                : item.title ||
+                  (declSpec
+                    ? resolveLocaleText(declSpec.name, resolvedLocale, item.widgetId)
+                    : item.widgetId);
 
           return (
             <article
@@ -170,9 +175,9 @@ export function DesktopGrid({
               data-omt-part="widget-slot"
               data-omt-item-id={item.id}
               data-omt-widget={
-                item.kind === 'widget'
+                item.kind === 'declarative'
                   ? item.widgetId
-                  : item.kind === 'online-widget'
+                  : item.kind === 'sandbox-js'
                     ? item.manifest.id
                     : undefined
               }
@@ -203,7 +208,7 @@ export function DesktopGrid({
                     useFavicons={useFavicons}
                     editMode={editMode}
                   />
-                ) : item.kind === 'online-widget' ? (
+                ) : item.kind === 'sandbox-js' ? (
                   <Suspense
                     fallback={
                       <div
@@ -220,21 +225,17 @@ export function DesktopGrid({
                       instanceConfig={item.instanceConfig}
                     />
                   </Suspense>
-                ) : WidgetComponent ? (
-                  <Suspense
-                    fallback={
-                      <div
-                        className="omt-card h-full animate-pulse p-5"
-                        aria-hidden="true"
-                      />
-                    }
-                  >
-                    <WidgetComponent
-                      itemId={item.id}
-                      instanceConfig={item.instanceConfig}
-                    />
-                  </Suspense>
-                ) : null}
+                ) : (
+                  <DeclarativeWidgetHost
+                    itemId={item.id}
+                    widgetId={item.widgetId}
+                    size={item.size}
+                    source={item.source}
+                    surfaceStyle={item.surfaceStyle}
+                    instanceConfig={item.instanceConfig}
+                    editMode={editMode}
+                  />
+                )}
               </div>
 
               {editMode ? (
@@ -261,7 +262,7 @@ export function DesktopGrid({
                     <X size={12} weight="bold" aria-hidden="true" />
                   </IconButton>
 
-                  {item.kind === 'widget' || item.kind === 'online-widget' ? (
+                  {item.kind !== 'app' ? (
                     <Button
                       onClick={() => cycleWidgetSize(item)}
                       aria-label={t('desktop.resizeItem', { name: itemLabel })}
