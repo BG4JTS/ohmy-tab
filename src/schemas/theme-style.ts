@@ -1,6 +1,12 @@
 import * as v from 'valibot';
+import {
+  isSafeCssValue,
+  isValidCssPropertyName,
+  sanitizeCustomCss,
+} from '@/themes/css-sanitizer';
 import { OMT_PARTS } from '@/themes/omt-parts';
-import { THEME_CSS_VARS, type ThemeCssVar } from '@/themes/types';
+import { parseScopedTokenKey } from '@/themes/style-compiler';
+import { ALL_STYLE_TOKEN_VARS, type ThemeCssVar } from '@/themes/types';
 import {
   FORBIDDEN_CONFIG_KEYS,
   MAX_CUSTOM_CSS_LENGTH,
@@ -8,6 +14,7 @@ import {
 } from './dotfiles-defaults';
 import { HexColorSchema } from './widgets-and-dev';
 
+export { isSafeCssValue } from '@/themes/css-sanitizer';
 export {
   type DotfilesThemeConfig,
   type ElementStyleRule,
@@ -16,16 +23,7 @@ export {
   type ThemeTokenOverrides,
 } from './dotfiles-defaults';
 
-const THEME_CSS_VAR_SET: ReadonlySet<string> = new Set(THEME_CSS_VARS);
-const CSS_PROP_KEY_REGEX = /^(?:--omt-[a-z0-9-]{1,48}|[a-z][a-z-]{1,47})$/;
-const UNSAFE_CSS_VALUE_REGEX =
-  /(?:<\/style|@import|url\s*\(|expression\s*\(|javascript:|behavior\s*:|[{};])/i;
-
-export function isSafeCssValue(value: string): boolean {
-  const trimmed = value.trim();
-  if (!trimmed || trimmed.length > 256) return false;
-  return !UNSAFE_CSS_VALUE_REGEX.test(trimmed);
-}
+const MAX_OVERRIDE_ENTRIES = ALL_STYLE_TOKEN_VARS.length * 3;
 
 const SafeCssValueSchema = v.pipe(
   v.string(),
@@ -40,11 +38,20 @@ export const ThemeTokenOverridesSchema = v.pipe(
   v.check((val): val is Record<string, unknown> => {
     if (!val || typeof val !== 'object' || Array.isArray(val)) return false;
     const keys = Object.keys(val as Record<string, unknown>);
-    if (keys.length > THEME_CSS_VARS.length) return false;
-    return keys.every((k) => !FORBIDDEN_CONFIG_KEYS.has(k) && THEME_CSS_VAR_SET.has(k));
-  }, 'Token overrides must only reference valid --omt-* theme variables'),
+    if (keys.length > MAX_OVERRIDE_ENTRIES) return false;
+    return keys.every(
+      (k) => !FORBIDDEN_CONFIG_KEYS.has(k) && parseScopedTokenKey(k) !== null,
+    );
+  }, 'Token overrides must only reference valid --omt-* theme or slot variables'),
   v.record(
-    v.picklist(THEME_CSS_VARS as unknown as [ThemeCssVar, ...ThemeCssVar[]]),
+    v.pipe(
+      v.string(),
+      v.check(
+        (k): k is ThemeCssVar =>
+          !FORBIDDEN_CONFIG_KEYS.has(k) && parseScopedTokenKey(k) !== null,
+        'Invalid --omt-* token override key',
+      ),
+    ),
     SafeCssValueSchema,
   ),
 );
@@ -56,14 +63,14 @@ const ElementStyleMapSchema = v.pipe(
     const keys = Object.keys(val as Record<string, unknown>);
     if (keys.length > 32) return false;
     return keys.every(
-      (k) => !FORBIDDEN_CONFIG_KEYS.has(k) && CSS_PROP_KEY_REGEX.test(k),
+      (k) => !FORBIDDEN_CONFIG_KEYS.has(k) && isValidCssPropertyName(k),
     );
   }, 'Invalid CSS property key in element style rule'),
   v.record(
     v.pipe(
       v.string(),
       v.check(
-        (k) => !FORBIDDEN_CONFIG_KEYS.has(k) && CSS_PROP_KEY_REGEX.test(k),
+        (k) => !FORBIDDEN_CONFIG_KEYS.has(k) && isValidCssPropertyName(k),
         'Invalid CSS property name',
       ),
     ),
@@ -144,7 +151,16 @@ export function parseStylePackJson(raw: string): ParseStylePackResult {
     };
   }
 
-  return { ok: true, data: result.output };
+  return {
+    ok: true,
+    data: {
+      ...result.output,
+      theme: {
+        ...result.output.theme,
+        customCss: sanitizeCustomCss(result.output.theme.customCss),
+      },
+    },
+  };
 }
 
 export function encodeStylePackCode(pack: StylePackDocument): string {

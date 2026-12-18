@@ -1,9 +1,11 @@
 /* ============================================================================
- * Component Slot Tokens Scaffolding (Track C: Global CSS Customization)
+ * Component Slot Tokens (Track C: Global CSS Customization)
  *
  * Every slot token defaults to its corresponding paradigm base token so that
  * zero visual change occurs when no user tokenOverrides are active.
- * Track C owns expanding and wiring these slot tokens across component rules.
+ * When `data-omt-has-overrides="true"` is set on `:root`, slot tokens govern
+ * OmniBar, Hero Clock, Cards, Grid, App Icons, and Floating Dock — including
+ * allowing backdrop-filter blur overrides in Material You M3 & Terminal Mono.
  * ============================================================================ */
 
 :root {
@@ -53,5 +55,87 @@
   --omt-dock-scale: 1;
 
   /* Typography override slot */
-  --omt-font-custom: ;
+  --omt-font-custom: var(--omt-font-family);
+}
+
+:root[data-paradigm="material-you-m3"],
+:root[data-paradigm="terminal-mono"] {
+  --omt-dock-blur: var(--omt-surface-blur);
+  --omt-clock-shadow: none;
+}
+
+:root[data-mode="light"] {
+  --omt-clock-shadow: none;
+}
+
+/*
+ * Slot-token bindings activated only when user overrides are present so that
+ * baseline rendering maintains 100% pixel parity with zero overrides, while
+ * M3 & Terminal Mono surfaces become fully customizable (no hardcoded
+ * backdrop-filter: none lock).
+ */
+:root[data-omt-has-overrides="true"][data-paradigm] .omt-card {
+  border-radius: var(--omt-card-radius);
+  border-color: var(--omt-card-border-color);
+  box-shadow: var(--omt-card-shadow), var(--omt-card-inset-highlight);
+  backdrop-filter: blur(var(--omt-card-blur));
+}
+
+:root[data-omt-has-overrides="true"][data-paradigm] .omt-omnibar {
+  background-color: var(--omt-omnibar-bg);
+  border-radius: var(--omt-omnibar-radius);
+  border-width: var(--omt-omnibar-border-width);
+  border-color: var(--omt-omnibar-border-color);
+  box-shadow: var(--omt-omnibar-shadow);
+  backdrop-filter: blur(var(--omt-omnibar-blur));
+  min-height: var(--omt-omnibar-height);
+  padding-inline: var(--omt-omnibar-padding-x);
+  font-size: var(--omt-omnibar-font-size);
+}
+
+:root[data-omt-has-overrides="true"][data-paradigm] [data-omt-part="omnibar-wrap"] {
+  max-width: var(--omt-omnibar-max-width);
+}
+
+:root[data-omt-has-overrides="true"][data-paradigm] .omt-floating-dock {
+  border-radius: var(--omt-dock-radius);
+  backdrop-filter: blur(var(--omt-dock-blur));
+  bottom: var(--omt-dock-offset-bottom);
+  transform: scale(var(--omt-dock-scale));
+}
+
+:root[data-omt-has-overrides="true"][data-paradigm] .omt-squircle {
+  width: var(--omt-app-icon-size);
+  height: var(--omt-app-icon-size);
+  border-radius: var(--omt-app-icon-radius);
+}
+
+:root[data-omt-has-overrides="true"][data-paradigm] .omt-desktop-grid {
+  gap: var(--omt-grid-gap);
+  grid-auto-rows: var(--omt-grid-row-height);
+}
+
+:root[data-omt-has-overrides="true"][data-paradigm] .omt-widget-shell {
+  padding: var(--omt-card-padding);
+}
+
+:root[data-omt-has-overrides="true"][data-paradigm] [data-omt-part="hero-clock-time"] {
+  font-size: var(--omt-clock-size);
+  font-weight: var(--omt-clock-weight);
+  letter-spacing: var(--omt-clock-letter-spacing);
+  color: var(--omt-clock-color);
+  text-shadow: var(--omt-clock-shadow);
+}
+
+:root[data-omt-has-overrides="true"][data-paradigm] [data-omt-part="hero-clock-meta"] {
+  font-size: var(--omt-clock-meta-size);
+}
+
+:root[data-omt-has-overrides="true"][data-paradigm] [data-omt-part="canvas"] {
+  max-width: var(--omt-canvas-max-width);
+  gap: var(--omt-canvas-gap);
+}
+
+:root[data-omt-has-overrides="true"] {
+  font-family: var(--omt-font-custom, var(--omt-font-family));
 }

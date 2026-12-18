@@ -1,4 +1,8 @@
+import type { DotfilesThemeConfig } from '@/schemas/dotfiles-defaults';
+import { sanitizeCustomCss } from './css-sanitizer';
 import { buildTerminalMonoTokens, buildZenBentoTokens } from './presets';
+import { compileStyleSheet } from './style-compiler';
+import { notifyThemeBridgeUpdated } from './theme-bridge';
 import {
   type ColorMode,
   type FontFamilyPreference,
@@ -6,10 +10,14 @@ import {
   type L1ThemeSnapshot,
   type M3Variant,
   type ResolvedColorMode,
+  SAFE_STYLE_SESSION_KEY,
+  SLOT_CSS_VARS,
   THEME_CSS_VARS,
   type ThemeConfig,
   type ThemeTokens,
 } from './types';
+
+export { sanitizeCustomCss } from './css-sanitizer';
 
 const CUSTOM_CSS_STYLE_ID = 'omt-custom-css';
 
@@ -23,6 +31,51 @@ type M3TokenBuilder = (
 let cachedM3Builder: M3TokenBuilder | null = null;
 let m3LoaderPromise: Promise<M3TokenBuilder> | null = null;
 let applySequence = 0;
+
+/**
+ * Checks whether Safe Style Mode is active via `?safe-style=1` URL query or
+ * `sessionStorage['omt:safe-style'] === '1'`.
+ */
+export function isSafeStyleModeActive(): boolean {
+  try {
+    if (typeof window !== 'undefined' && window.location?.search) {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('safe-style') === '1') {
+        if (typeof sessionStorage !== 'undefined') {
+          sessionStorage.setItem(SAFE_STYLE_SESSION_KEY, '1');
+        }
+        return true;
+      }
+    }
+    if (typeof sessionStorage !== 'undefined') {
+      return sessionStorage.getItem(SAFE_STYLE_SESSION_KEY) === '1';
+    }
+  } catch {
+    // Ignore restricted storage environments
+  }
+  return false;
+}
+
+export function setSafeStyleMode(active: boolean): void {
+  try {
+    if (typeof sessionStorage !== 'undefined') {
+      if (active) {
+        sessionStorage.setItem(SAFE_STYLE_SESSION_KEY, '1');
+      } else {
+        sessionStorage.removeItem(SAFE_STYLE_SESSION_KEY);
+      }
+    }
+    if (!active && typeof window !== 'undefined' && window.location?.search) {
+      const url = new URL(window.location.href);
+      if (url.searchParams.has('safe-style')) {
+        url.searchParams.delete('safe-style');
+        window.history.replaceState({}, '', url.toString());
+      }
+    }
+  } catch {
+    // Ignore history/storage errors
+  }
+}
 
 /**
  * Lazily loads Google's @material/material-color-utilities HCT engine only when
@@ -72,27 +125,31 @@ export function buildThemeTokens(
   return buildZenBentoTokens(config.seedColor, resolvedMode, font);
 }
 
-/**
- * Neutralizes closing style tags and external @import directives in Custom CSS.
- */
-export function sanitizeCustomCss(css: string): string {
-  return css
-    .replace(/<\/style/gi, '/* blocked */')
-    .replace(/@import\s+[^;]+;?/gi, '/* external @import blocked */')
-    .slice(0, 16_384);
-}
-
 export function buildL1Snapshot(
-  config: ThemeConfig,
+  config: ThemeConfig | DotfilesThemeConfig,
   systemPrefersDark?: boolean,
 ): L1ThemeSnapshot {
   const resolvedMode = resolveColorMode(config.mode, systemPrefersDark);
-  const tokens = buildThemeTokens(config, resolvedMode);
+  const baseTokens = buildThemeTokens(config, resolvedMode);
+  const fullConfig = config as DotfilesThemeConfig;
+
+  const compiled = compileStyleSheet(
+    baseTokens,
+    {
+      tokenOverrides: fullConfig.tokenOverrides,
+      elementStyles: fullConfig.elementStyles,
+      customCss: config.customCss,
+    },
+    resolvedMode,
+  );
+
   return {
     version: 1,
     paradigm: config.paradigm,
     resolvedMode,
-    tokens,
+    tokens: compiled.effectiveTokens,
+    tokenOverrides: compiled.effectiveOverrides,
+    compiledCss: compiled.compiledCss,
     customCss: sanitizeCustomCss(config.customCss),
   };
 }
@@ -100,7 +157,9 @@ export function buildL1Snapshot(
 export function applySnapshotToDocument(
   snapshot: L1ThemeSnapshot,
   doc: Document = document,
+  options?: { safeMode?: boolean },
 ): void {
+  const safeMode = options?.safeMode ?? isSafeStyleModeActive();
   const root = doc.documentElement;
   root.dataset.paradigm = snapshot.paradigm;
   root.dataset.mode = snapshot.resolvedMode;
@@ -112,17 +171,43 @@ export function applySnapshotToDocument(
     }
   }
 
+  // Clear stale slot-token inline properties before re-applying active overrides
+  for (const slotKey of SLOT_CSS_VARS) {
+    root.style.removeProperty(slotKey);
+  }
+
+  const overrides = safeMode ? {} : (snapshot.tokenOverrides ?? {});
+  let appliedOverrideCount = 0;
+  for (const [key, value] of Object.entries(overrides)) {
+    if (key.startsWith('--omt-') && typeof value === 'string' && value.trim()) {
+      root.style.setProperty(key, value);
+      appliedOverrideCount += 1;
+    }
+  }
+
+  const cssToInject = safeMode
+    ? ''
+    : (snapshot.compiledCss ?? snapshot.customCss ?? '').trim();
+
+  if (appliedOverrideCount > 0 || cssToInject.length > 0) {
+    root.dataset.omtHasOverrides = 'true';
+  } else {
+    delete root.dataset.omtHasOverrides;
+  }
+
   let styleEl = doc.getElementById(CUSTOM_CSS_STYLE_ID) as HTMLStyleElement | null;
-  if (snapshot.customCss.trim().length > 0) {
+  if (cssToInject.length > 0) {
     if (!styleEl) {
       styleEl = doc.createElement('style');
       styleEl.id = CUSTOM_CSS_STYLE_ID;
       doc.head.appendChild(styleEl);
     }
-    styleEl.textContent = snapshot.customCss;
+    styleEl.textContent = cssToInject;
   } else if (styleEl) {
     styleEl.textContent = '';
   }
+
+  notifyThemeBridgeUpdated(doc);
 }
 
 export function persistL1Snapshot(snapshot: L1ThemeSnapshot): void {
@@ -135,10 +220,24 @@ export function persistL1Snapshot(snapshot: L1ThemeSnapshot): void {
   }
 }
 
-function commitSnapshot(config: ThemeConfig, doc?: Document): L1ThemeSnapshot {
+function commitSnapshot(
+  config: ThemeConfig | DotfilesThemeConfig,
+  doc?: Document,
+): L1ThemeSnapshot {
+  const safeMode = isSafeStyleModeActive();
   const snapshot = buildL1Snapshot(config);
+  const appliedSnapshot = safeMode
+    ? {
+        ...snapshot,
+        tokens: buildThemeTokens(config, snapshot.resolvedMode),
+        tokenOverrides: {},
+        compiledCss: '',
+        customCss: '',
+      }
+    : snapshot;
+
   if (typeof document !== 'undefined' || doc) {
-    applySnapshotToDocument(snapshot, doc ?? document);
+    applySnapshotToDocument(appliedSnapshot, doc ?? document, { safeMode });
   }
   persistL1Snapshot(snapshot);
   return snapshot;
@@ -151,7 +250,7 @@ function commitSnapshot(config: ThemeConfig, doc?: Document): L1ThemeSnapshot {
  * with sequence protection against rapid updates.
  */
 export function applyAndPersistTheme(
-  config: ThemeConfig,
+  config: ThemeConfig | DotfilesThemeConfig,
   doc?: Document,
 ): L1ThemeSnapshot | null {
   const seq = ++applySequence;
@@ -175,7 +274,7 @@ export function applyAndPersistTheme(
 }
 
 export async function applyAndPersistThemeAsync(
-  config: ThemeConfig,
+  config: ThemeConfig | DotfilesThemeConfig,
   doc?: Document,
 ): Promise<L1ThemeSnapshot> {
   const seq = ++applySequence;
