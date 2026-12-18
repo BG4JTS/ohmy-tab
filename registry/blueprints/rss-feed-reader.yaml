@@ -1,0 +1,44 @@
+schemaVersion: 1
+id: rss-feed-reader
+version: 1.0.0
+name:
+  en: RSS Feed Reader
+  zh: 轻量 RSS 阅读器
+description:
+  en: Native zero-iframe RSS 2.0, Atom, and JSON Feed reader.
+  zh: 零 iframe 原生渲染的 RSS / Atom / JSON Feed 阅读卡片。
+author: OhMyTab Official
+category: reading
+icon: ph:Rss
+defaultSize: 4x2
+supportedSizes: [2x2, 4x2, 4x3]
+surfaceStyle: card
+permissions:
+  storage: false
+  domains: [hnrss.org]
+configSchema:
+  - key: feedUrl
+    type: string
+    label:
+      en: Feed URL
+      zh: 订阅地址
+    default: "https://hnrss.org/frontpage?count=12"
+sources:
+  feed:
+    type: rss-atom
+    url: "{{config.feedUrl}}"
+    limit: 10
+    refreshSeconds: 600
+layout:
+  type: stack
+  direction: vertical
+  gap: sm
+  children:
+    - type: header
+      title: '{{data.feed.title | default:"RSS Reader"}}'
+      icon: ph:Rss
+      badge: "{{data.feed.items | length}}"
+    - type: feed
+      items: data.feed.items
+      showDate: true
+      showSource: true

@@ -123,20 +123,22 @@ describe('NewTabApp v0.2 Integration', () => {
     // Filter by Time & Weather category
     const store = within(dialog);
     await user.click(store.getByRole('button', { name: /Time & Weather/i }));
-    expect(store.getByText('Weather')).toBeInTheDocument();
-    expect(store.queryByText('Pomodoro')).not.toBeInTheDocument();
+    expect(store.getByText('Year Progress')).toBeInTheDocument();
+    expect(store.queryByText('Tasks')).not.toBeInTheDocument();
 
     // Switch back to All and search for Pomodoro
     await user.click(store.getByRole('button', { name: /^All/i }));
     const searchInput = store.getByRole('searchbox');
     await user.type(searchInput, 'Pomodoro');
-    expect(store.getByText('Pomodoro')).toBeInTheDocument();
-    expect(store.queryByText('Weather')).not.toBeInTheDocument();
+    expect(
+      store.getAllByRole('heading', { name: 'Pomodoro', level: 3 }).length,
+    ).toBeGreaterThanOrEqual(1);
+    expect(store.queryByText('Year Progress')).not.toBeInTheDocument();
 
     // Pick 4x2 size on the Pomodoro store card and install it
     await user.click(store.getByRole('button', { name: '4x2' }));
     await user.click(store.getByRole('button', { name: /^Add$/i }));
-    expect(store.getByText(/^On Desktop$/)).toBeInTheDocument();
+    expect(store.getByText('×1')).toBeInTheDocument();
 
     // Close store and confirm Pomodoro widget is live on desktop
     await user.click(store.getByRole('button', { name: /^Done$/i }));

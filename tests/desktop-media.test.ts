@@ -21,7 +21,9 @@ describe('Mobile Desktop Tiles, Wallpapers & BGM Store', () => {
     store.addDesktopWidget('weather', '2x1');
     const addedWidget = useSettingsStore
       .getState()
-      .layout.desktopItems.find((i) => i.kind === 'widget' && i.widgetId === 'weather');
+      .layout.desktopItems.find(
+        (i) => i.kind === 'declarative' && i.widgetId === 'weather-open-meteo',
+      );
     expect(addedWidget?.size).toBe('2x1');
 
     if (addedWidget) {
@@ -44,7 +46,7 @@ describe('Mobile Desktop Tiles, Wallpapers & BGM Store', () => {
         useSettingsStore
           .getState()
           .layout.desktopItems.some(
-            (i) => i.kind === 'widget' && i.widgetId === 'weather',
+            (i) => i.kind === 'declarative' && i.widgetId === 'weather-open-meteo',
           ),
       ).toBe(false);
     }
@@ -72,9 +74,9 @@ describe('Mobile Desktop Tiles, Wallpapers & BGM Store', () => {
     });
     const widgetIds = useSettingsStore
       .getState()
-      .layout.desktopItems.filter((i) => i.kind === 'widget')
+      .layout.desktopItems.filter((i) => i.kind === 'declarative')
       .map((i) => i.widgetId);
-    expect(widgetIds).toEqual(['pomodoro', 'weather']);
+    expect(widgetIds).toEqual(['core-pomodoro', 'weather-open-meteo']);
   });
 
   it('persists Bing/live wallpaper and BGM config in Dotfiles JSON round-trip', () => {

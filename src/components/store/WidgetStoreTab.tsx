@@ -1,50 +1,42 @@
-import { Check, MagnifyingGlass, Plus, Trash } from '@phosphor-icons/react';
-import {
-  SizeGridGlyph,
-  WidgetCategoryIcon,
-  WidgetMiniaturePreview,
-} from '@/components/WidgetStorePreviews';
-import {
-  pickLocaleText,
-  STORE_COPY,
-  type WidgetStoreItem,
-} from '@/components/widget-store-catalog';
+import { Check, Code, MagnifyingGlass, Plus, Trash } from '@phosphor-icons/react';
+import { STORE_COPY } from '@/components/widget-store-catalog';
 import { useI18n } from '@/i18n/use-i18n';
-import type { WidgetId, WidgetTileSize } from '@/schemas/dotfiles';
+import type { WidgetTileSize } from '@/schemas/dotfiles';
 import { Badge, Button, IconButton } from '@/ui';
-import { WIDGET_REGISTRY } from '@/widgets/registry';
+import { DeclarativeWidgetHost } from '@/widgets/declarative/DeclarativeWidgetHost';
+import {
+  type DeclarativeWidgetSpec,
+  resolveLocaleText,
+} from '@/widgets/declarative/schema';
 
 export interface WidgetStoreTabProps {
-  items: readonly WidgetStoreItem[];
-  widgetCounts: ReadonlyMap<WidgetId, number>;
-  selectedSizes: Partial<Record<WidgetId, WidgetTileSize>>;
+  specs: readonly DeclarativeWidgetSpec[];
+  customIds: ReadonlySet<string>;
+  widgetCounts: ReadonlyMap<string, number>;
+  selectedSizes: Record<string, WidgetTileSize>;
   justAddedId: string | null;
-  onSelectSize: (id: WidgetId, size: WidgetTileSize) => void;
-  onInstallWidget: (item: WidgetStoreItem) => void;
-  onRemoveWidgetType: (id: WidgetId) => void;
+  onSelectSize: (id: string, size: WidgetTileSize) => void;
+  onInstallSpec: (spec: DeclarativeWidgetSpec, size: WidgetTileSize) => void;
+  onEditSpec: (spec: DeclarativeWidgetSpec) => void;
+  onDeleteCustomSpec?: (id: string) => void;
 }
 
 export function WidgetStoreTab({
-  items,
+  specs,
+  customIds,
   widgetCounts,
   selectedSizes,
   justAddedId,
   onSelectSize,
-  onInstallWidget,
-  onRemoveWidgetType,
+  onInstallSpec,
+  onEditSpec,
+  onDeleteCustomSpec,
 }: WidgetStoreTabProps) {
-  const { t, resolvedLocale } = useI18n(['store', 'widgets']);
+  const { resolvedLocale } = useI18n('store');
   const copy = STORE_COPY[resolvedLocale];
+  const isZh = resolvedLocale === 'zh-CN';
 
-  const badgeLabel = (badge?: WidgetStoreItem['badge']) => {
-    if (badge === 'popular') return copy.badgePopular;
-    if (badge === 'local') return copy.badgeLocal;
-    if (badge === 'opt-in') return copy.badgeOptIn;
-    if (badge === 'permission') return copy.badgePermission;
-    return null;
-  };
-
-  if (items.length === 0) {
+  if (specs.length === 0) {
     return (
       <div
         className="flex flex-1 flex-col items-center justify-center gap-2 py-12 text-center text-xs"
@@ -58,17 +50,17 @@ export function WidgetStoreTab({
 
   return (
     <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-      {items.map((item) => {
-        const entry = WIDGET_REGISTRY[item.id];
-        if (!entry) return null;
-        const count = widgetCounts.get(item.id) ?? 0;
-        const chosenSize = selectedSizes[item.id] ?? item.defaultSize;
-        const isJustAdded = justAddedId === item.id;
-        const tagBadge = badgeLabel(item.badge);
+      {specs.map((spec) => {
+        const title = resolveLocaleText(spec.name, resolvedLocale, spec.id);
+        const desc = resolveLocaleText(spec.description, resolvedLocale, '');
+        const count = widgetCounts.get(spec.id) ?? 0;
+        const chosenSize = selectedSizes[spec.id] ?? spec.defaultSize;
+        const isJustAdded = justAddedId === spec.id;
+        const isCustom = customIds.has(spec.id);
 
         return (
           <li
-            key={item.id}
+            key={spec.id}
             className="flex flex-col overflow-hidden transition-colors"
             style={{
               backgroundColor: 'var(--omt-surface)',
@@ -79,84 +71,68 @@ export function WidgetStoreTab({
                   : '1px solid var(--omt-outline-variant)',
             }}
           >
-            <div className="relative">
-              <WidgetMiniaturePreview widgetId={item.id} />
+            <div
+              className="relative h-36 overflow-hidden p-3"
+              style={{ backgroundColor: 'var(--omt-surface-low)' }}
+            >
+              <div className="pointer-events-none h-full w-full overflow-hidden">
+                <DeclarativeWidgetHost
+                  itemId={`preview-${spec.id}`}
+                  widgetId={spec.id}
+                  size={chosenSize}
+                  specOverride={spec}
+                  previewMode
+                />
+              </div>
 
-              <div className="absolute top-2.5 right-2.5 flex items-center gap-1.5">
+              <div className="absolute top-2.5 right-2.5 flex items-center gap-1">
+                {isCustom ? (
+                  <Badge tone="tertiary">{isZh ? '自定义' : 'Custom'}</Badge>
+                ) : (
+                  <Badge tone="secondary">{isZh ? '离线原生' : 'Native'}</Badge>
+                )}
                 {count > 0 ? (
-                  <Badge
-                    tone="primary"
-                    className="shadow-sm"
-                    style={{
-                      backgroundColor: 'var(--omt-primary)',
-                      color: 'var(--omt-on-primary)',
-                    }}
-                  >
-                    <Check size={10} weight="bold" aria-hidden="true" />
-                    {copy.onDesktop}
-                    {count > 1 ? ` ×${count}` : ''}
-                  </Badge>
-                ) : tagBadge ? (
-                  <Badge
-                    tone="secondary"
-                    style={{
-                      backgroundColor: 'var(--omt-surface-high)',
-                      border: '1px solid var(--omt-outline-variant)',
-                    }}
-                  >
-                    {tagBadge}
+                  <Badge tone="primary" className="tabular-nums">
+                    ×{count}
                   </Badge>
                 ) : null}
               </div>
             </div>
 
-            <div className="flex flex-1 flex-col gap-3 p-4">
-              <div className="flex items-start gap-2.5">
-                <span
-                  className="flex h-9 w-9 shrink-0 items-center justify-center"
-                  style={{
-                    backgroundColor: 'var(--omt-primary-container)',
-                    color: 'var(--omt-on-primary-container)',
-                    borderRadius: 'var(--omt-radius-control)',
-                  }}
-                >
-                  <WidgetCategoryIcon widgetId={item.id} size={18} />
-                </span>
-                <div className="flex min-w-0 flex-col">
-                  <h3 className="truncate text-sm font-semibold">
-                    {t(entry.titleKey)}
-                  </h3>
-                  <span
-                    className="text-[11px] font-medium"
+            <div className="flex flex-1 flex-col gap-2.5 p-4">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <h3 className="truncate text-sm font-semibold">{title}</h3>
+                  <p
+                    className="mt-0.5 line-clamp-2 text-xs leading-relaxed"
                     style={{ color: 'var(--omt-on-surface-variant)' }}
                   >
-                    {pickLocaleText(resolvedLocale, item.tagline)}
-                  </span>
+                    {desc}
+                  </p>
                 </div>
+                <IconButton
+                  size="sm"
+                  pill
+                  aria-label={isZh ? `编辑 ${title}` : `Edit ${title}`}
+                  onClick={() => onEditSpec(spec)}
+                >
+                  <Code size={13} aria-hidden="true" />
+                </IconButton>
               </div>
 
-              <p
-                className="flex-1 text-xs leading-relaxed"
-                style={{ color: 'var(--omt-on-surface-variant)' }}
-              >
-                {pickLocaleText(resolvedLocale, item.description)}
-              </p>
-
               <div
-                className="flex flex-wrap items-center justify-between gap-2 pt-2.5"
+                className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-2.5"
                 style={{ borderTop: '1px solid var(--omt-outline-variant)' }}
               >
                 <fieldset className="m-0 flex items-center gap-1 border-0 p-0">
-                  <legend className="sr-only">
-                    {`${t(entry.titleKey)} ${copy.sizeLabel}`}
-                  </legend>
-                  {item.sizes.map((sz) => {
+                  <legend className="sr-only">{`${title} ${copy.sizeLabel}`}</legend>
+                  {spec.supportedSizes.map((sz) => {
                     const active = chosenSize === sz;
                     return (
                       <button
                         key={sz}
                         type="button"
-                        onClick={() => onSelectSize(item.id, sz)}
+                        onClick={() => onSelectSize(spec.id, sz)}
                         aria-pressed={active}
                         className={`omt-btn tabular-nums px-2 py-1 text-[11px] font-semibold ${
                           active ? 'omt-btn-secondary' : 'omt-btn-ghost'
@@ -165,7 +141,6 @@ export function WidgetStoreTab({
                           borderColor: active ? 'var(--omt-outline)' : 'transparent',
                         }}
                       >
-                        <SizeGridGlyph size={sz} />
                         {sz}
                       </button>
                     );
@@ -173,19 +148,14 @@ export function WidgetStoreTab({
                 </fieldset>
 
                 <div className="flex items-center gap-1.5">
-                  {count > 0 ? (
+                  {isCustom && onDeleteCustomSpec ? (
                     <IconButton
-                      onClick={() => onRemoveWidgetType(item.id)}
-                      aria-label={`${copy.removeWidget} ${t(entry.titleKey)}`}
-                      title={copy.removeWidget}
                       size="sm"
                       pill
-                      style={{
-                        border: '1px solid var(--omt-outline-variant)',
-                        color: 'var(--omt-on-surface-variant)',
-                      }}
+                      aria-label={`Delete ${title}`}
+                      onClick={() => onDeleteCustomSpec(spec.id)}
                     >
-                      <Trash size={14} aria-hidden="true" />
+                      <Trash size={13} aria-hidden="true" />
                     </IconButton>
                   ) : null}
 
@@ -195,15 +165,7 @@ export function WidgetStoreTab({
                     }
                     size="sm"
                     pill
-                    onClick={() => onInstallWidget(item)}
-                    style={
-                      isJustAdded
-                        ? {
-                            backgroundColor: 'var(--omt-tertiary-container)',
-                            color: 'var(--omt-on-tertiary-container)',
-                          }
-                        : undefined
-                    }
+                    onClick={() => onInstallSpec(spec, chosenSize)}
                   >
                     {isJustAdded ? (
                       <>

@@ -205,9 +205,13 @@ export const OnlineCuratedAppSchema = v.object({
 });
 
 export const OnlineRegistryCatalogSchema = v.object({
-  schemaVersion: v.literal(2),
+  schemaVersion: v.union([v.literal(2), v.literal(3)]),
   updatedAt: v.string(),
-  widgets: v.pipe(v.array(SandboxedWidgetManifestSchema), v.maxLength(120)),
+  declarativeWidgets: v.optional(v.pipe(v.array(v.unknown()), v.maxLength(120)), []),
+  widgets: v.optional(
+    v.pipe(v.array(SandboxedWidgetManifestSchema), v.maxLength(120)),
+    [],
+  ),
   curatedApps: v.optional(
     v.pipe(v.array(OnlineCuratedAppSchema), v.maxLength(120)),
     [],

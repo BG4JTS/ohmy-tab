@@ -20,10 +20,8 @@ export {
   type DesktopAppItem,
   type DesktopDeclarativeWidgetItem,
   type DesktopItem,
-  type DesktopOnlineWidgetItem,
   type DesktopSandboxJsWidgetItem,
   type DesktopTileSize,
-  type DesktopWidgetItem,
   type DeveloperOptions,
   type DeveloperSecurityLevel,
   type EcosystemEndpoints,
@@ -123,35 +121,10 @@ export const DesktopSandboxJsWidgetItemSchema = v.object({
   trusted: v.optional(v.boolean(), false),
 });
 
-/**
- * Temporary Wave 0B/CP0 compatibility schema for legacy built-in TSX widgets.
- * Track A removes this variant in Wave 2 after migrating all 8 widgets.
- */
-export const DesktopWidgetItemSchema = v.object({
-  id: v.pipe(v.string(), v.minLength(1), v.maxLength(64)),
-  kind: v.literal('widget'),
-  widgetId: LegacyWidgetIdPicklist,
-  size: WidgetTileSizeSchema,
-  instanceConfig: v.optional(WidgetInstanceConfigSchema),
-});
-
-/**
- * Temporary Wave 0B/CP0 compatibility schema for legacy online iframe widgets.
- */
-export const DesktopOnlineWidgetItemSchema = v.object({
-  id: v.pipe(v.string(), v.minLength(1), v.maxLength(64)),
-  kind: v.literal('online-widget'),
-  size: WidgetTileSizeSchema,
-  manifest: SandboxedWidgetManifestSchema,
-  instanceConfig: v.optional(WidgetInstanceConfigSchema),
-});
-
 export const DesktopItemSchema = v.variant('kind', [
   DesktopAppItemSchema,
   DesktopDeclarativeWidgetItemSchema,
   DesktopSandboxJsWidgetItemSchema,
-  DesktopWidgetItemSchema,
-  DesktopOnlineWidgetItemSchema,
 ]);
 
 export const DeveloperSecurityLevelSchema = v.picklist([

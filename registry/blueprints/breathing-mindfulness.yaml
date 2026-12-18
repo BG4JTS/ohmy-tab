@@ -1,0 +1,33 @@
+schemaVersion: 1
+id: breathing-mindfulness
+version: 1.0.0
+name:
+  en: Breathing Mindfulness
+  zh: 正念呼吸引导
+description:
+  en: Native breathing guide honoring tab visibility and prefers-reduced-motion.
+  zh: 原生正念呼吸引导卡片，自动响应标签页可见性与减弱动态偏好。
+author: OhMyTab Official
+category: creative
+icon: ph:Wind
+defaultSize: 2x2
+supportedSizes: [2x1, 2x2, 4x2]
+surfaceStyle: card
+permissions:
+  storage: false
+  domains: []
+configSchema: []
+sources: {}
+actions: {}
+layout:
+  type: stack
+  direction: vertical
+  gap: sm
+  children:
+    - type: header
+      title: Breathe
+      icon: ph:Wind
+    - type: breathing-guide
+      inhaleSeconds: 4
+      holdSeconds: 4
+      exhaleSeconds: 6

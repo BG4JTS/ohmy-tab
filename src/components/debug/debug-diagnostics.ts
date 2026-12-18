@@ -172,8 +172,8 @@ export function buildSanitizedDiagnosticsReport(
   const state = useSettingsStore.getState();
   const items = state.layout.desktopItems;
   const appCount = items.filter((item) => item.kind === 'app').length;
-  const widgetCount = items.filter((item) => item.kind === 'widget').length;
-  const sandboxItems = items.filter((item) => item.kind === 'online-widget');
+  const widgetCount = items.filter((item) => item.kind === 'declarative').length;
+  const sandboxItems = items.filter((item) => item.kind === 'sandbox-js');
   const remoteSandboxCount = sandboxItems.filter(
     (item) => item.manifest.source.kind === 'remote',
   ).length;

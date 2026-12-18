@@ -4,11 +4,10 @@ import {
   Globe,
   PaintBrush,
   Plus,
+  ShieldWarning,
   Sparkle,
   WifiSlash,
 } from '@phosphor-icons/react';
-import { OnlineWidgetPreview } from '@/components/store/OnlineWidgetPreview';
-import { SizeGridGlyph } from '@/components/WidgetStorePreviews';
 import type { SandboxedWidgetManifest } from '@/marketplace/registry-schema';
 import type { WidgetTileSize } from '@/schemas/dotfiles-defaults';
 import { Badge, Button } from '@/ui';
@@ -19,6 +18,7 @@ export interface OnlineMarketCardProps {
   installedCount: number;
   justAdded: boolean;
   chosenSize: WidgetTileSize;
+  developerEnabled?: boolean;
   onSelectSize: (widgetId: string, size: WidgetTileSize) => void;
   onInstall: (manifest: SandboxedWidgetManifest, size: WidgetTileSize) => void;
 }
@@ -29,6 +29,7 @@ export function OnlineMarketCard({
   installedCount,
   justAdded,
   chosenSize,
+  developerEnabled = false,
   onSelectSize,
   onInstall,
 }: OnlineMarketCardProps) {
@@ -51,25 +52,6 @@ export function OnlineMarketCard({
             : '1px solid var(--omt-outline-variant)',
       }}
     >
-      <div className="relative">
-        <OnlineWidgetPreview widget={widget} title={title} />
-
-        <div className="absolute top-2.5 right-2.5 flex items-center gap-1">
-          <Badge tone={isAdaptive ? 'primary' : 'tertiary'}>
-            {isAdaptive
-              ? isZh
-                ? '主题融合'
-                : 'Adaptive'
-              : isZh
-                ? '独立风格'
-                : 'Custom'}
-          </Badge>
-          <Badge tone="secondary">
-            {isRemote ? (isZh ? '线上' : 'Remote') : isZh ? '本地' : 'Local'}
-          </Badge>
-        </div>
-      </div>
-
       <div className="flex flex-1 flex-col justify-between gap-3 p-4">
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between gap-2">
@@ -94,11 +76,14 @@ export function OnlineMarketCard({
               <h3 className="truncate text-sm font-semibold">{title}</h3>
             </div>
 
-            {installedCount > 0 ? (
-              <Badge tone="primary" className="tabular-nums">
-                ×{installedCount}
-              </Badge>
-            ) : null}
+            <div className="flex shrink-0 items-center gap-1">
+              <Badge tone="danger">JS Sandbox</Badge>
+              {installedCount > 0 ? (
+                <Badge tone="primary" className="tabular-nums">
+                  ×{installedCount}
+                </Badge>
+              ) : null}
+            </div>
           </div>
 
           <p
@@ -108,10 +93,34 @@ export function OnlineMarketCard({
             {desc}
           </p>
 
+          {!developerEnabled ? (
+            <div
+              className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px]"
+              style={{
+                backgroundColor: 'var(--omt-surface-low)',
+                color: 'var(--omt-on-surface-variant)',
+              }}
+            >
+              <ShieldWarning
+                size={13}
+                aria-hidden="true"
+                style={{ color: 'var(--omt-danger)' }}
+              />
+              <span>
+                {isZh
+                  ? '需在「开发者选项」中开启 JS 沙箱后运行'
+                  : 'Requires JS Sandbox enabled in Developer Options'}
+              </span>
+            </div>
+          ) : null}
+
           <div
             className="flex flex-wrap items-center gap-2 text-[11px]"
             style={{ color: 'var(--omt-on-surface-variant)' }}
           >
+            <Badge tone="secondary">
+              {isRemote ? (isZh ? '线上' : 'Remote') : isZh ? '本地' : 'Local'}
+            </Badge>
             {domainCount > 0 ? (
               <span className="inline-flex items-center gap-1">
                 <Globe size={12} aria-hidden="true" />
@@ -130,7 +139,6 @@ export function OnlineMarketCard({
                 {isZh ? '隔离存储' : 'Storage'}
               </span>
             ) : null}
-
             <span>v{widget.version}</span>
           </div>
         </div>
@@ -156,7 +164,6 @@ export function OnlineMarketCard({
                     borderColor: active ? 'var(--omt-outline)' : 'transparent',
                   }}
                 >
-                  <SizeGridGlyph size={sz} />
                   {sz}
                 </button>
               );

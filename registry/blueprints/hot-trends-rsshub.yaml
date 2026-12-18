@@ -1,0 +1,44 @@
+schemaVersion: 1
+id: hot-trends-rsshub
+version: 1.0.0
+name:
+  en: Hot Trends (RSSHub)
+  zh: 全网热榜 (RSSHub)
+description:
+  en: Virtual rsshub:// protocol feed routed through your configured RSSHub mirror.
+  zh: 使用 rsshub:// 虚拟协议的热榜订阅卡片，自动映射至自定义 RSSHub 镜像。
+author: OhMyTab Official
+category: reading
+icon: ph:Fire
+defaultSize: 4x2
+supportedSizes: [2x2, 4x2, 4x3]
+surfaceStyle: card
+permissions:
+  storage: false
+  domains: [rsshub.app]
+configSchema:
+  - key: route
+    type: string
+    label:
+      en: RSSHub Route
+      zh: RSSHub 路由
+    default: hackernews/best
+sources:
+  trends:
+    type: rss-atom
+    url: "rsshub://{{config.route}}"
+    limit: 10
+    refreshSeconds: 600
+layout:
+  type: stack
+  direction: vertical
+  gap: sm
+  children:
+    - type: header
+      title: Hot Trends
+      icon: ph:Fire
+      badge: "{{data.trends.items | length}}"
+    - type: feed
+      items: data.trends.items
+      showDate: true
+      showSource: false

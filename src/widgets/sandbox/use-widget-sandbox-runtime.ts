@@ -4,6 +4,7 @@ import {
   type SandboxedWidgetManifest,
 } from '@/marketplace/registry-schema';
 import type { WidgetInstanceConfig, WidgetTileSize } from '@/schemas/dotfiles-defaults';
+import { useSettingsStore } from '@/stores/use-settings-store';
 import {
   buildLifecycleMessage,
   getReducedMotionPreference,
@@ -175,6 +176,8 @@ export function useWidgetSandboxRuntime({
         void handleSandboxRpcRequest(parsed.data, {
           instanceId,
           permissions: manifest.permissions,
+          developerOptions: useSettingsStore.getState().developer,
+          sourceKind: manifest.source.kind,
         }).then((response) => {
           postToIframe(response);
         });
@@ -189,6 +192,7 @@ export function useWidgetSandboxRuntime({
     isZh,
     loadLocalPackIntoSandbox,
     manifest.permissions,
+    manifest.source.kind,
     postToIframe,
     sendInitPayload,
   ]);

@@ -145,17 +145,17 @@ describe('Phase 1: Debounced Storage, Cross-Tab Sync & Multi-Instance Config', (
     const weatherItems = useSettingsStore
       .getState()
       .layout.desktopItems.filter(
-        (item) => item.kind === 'widget' && item.widgetId === 'weather',
+        (item) => item.kind === 'declarative' && item.widgetId === 'weather-open-meteo',
       );
     expect(weatherItems).toHaveLength(2);
     expect(
-      weatherItems[0]?.kind === 'widget' && weatherItems[0].instanceConfig,
+      weatherItems[0]?.kind === 'declarative' && weatherItems[0].instanceConfig,
     ).toEqual({
       city: 'Tokyo',
       unit: 'c',
     });
     expect(
-      weatherItems[1]?.kind === 'widget' && weatherItems[1].instanceConfig,
+      weatherItems[1]?.kind === 'declarative' && weatherItems[1].instanceConfig,
     ).toEqual({
       city: 'London',
       unit: 'f',
@@ -174,7 +174,7 @@ describe('Phase 1: Debounced Storage, Cross-Tab Sync & Multi-Instance Config', (
     const updated = useSettingsStore
       .getState()
       .layout.desktopItems.find((i) => i.id === firstId);
-    expect(updated?.kind === 'widget' && updated.instanceConfig).toEqual({
+    expect(updated?.kind === 'declarative' && updated.instanceConfig).toEqual({
       city: 'Kyoto',
       unit: 'c',
     });
@@ -186,9 +186,9 @@ describe('Phase 1: Debounced Storage, Cross-Tab Sync & Multi-Instance Config', (
         ...DEFAULT_DOTFILES.layout,
         desktopItems: [
           {
-            id: 'w-bad',
-            kind: 'widget',
-            widgetId: 'weather',
+            id: 'dw-bad',
+            kind: 'declarative',
+            widgetId: 'weather-open-meteo',
             size: '2x2',
             instanceConfig: { constructor: 'polluted' },
           },
@@ -275,7 +275,9 @@ describe('Phase 1: Debounced Storage, Cross-Tab Sync & Multi-Instance Config', (
     );
     const declItem = useSettingsStore
       .getState()
-      .layout.desktopItems.find((i) => i.kind === 'declarative');
+      .layout.desktopItems.find(
+        (i) => i.kind === 'declarative' && i.widgetId === 'rss-reader',
+      );
     expect(declItem?.kind).toBe('declarative');
     if (declItem?.kind === 'declarative') {
       store.resizeDesktopItem(declItem.id, '4x3');

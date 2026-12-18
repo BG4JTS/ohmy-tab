@@ -179,7 +179,7 @@ describe('Phase 2: Wallpaper Engine 2.0, Quantizer Fallback & Rotation', () => {
       expect(parsed.data.clock.showHeroClock).toBe(false);
       expect(
         parsed.data.layout.desktopItems.some(
-          (item) => item.kind === 'widget' && item.widgetId === 'clock',
+          (item) => item.kind === 'declarative' && item.widgetId === 'core-clock',
         ),
       ).toBe(true);
     }

@@ -226,19 +226,67 @@ export function validateWidgetManifestV2(w, label, errors) {
   }
 }
 
-export function validateCatalogV2(catalog, errors) {
-  checkNoForbiddenKeys(catalog, 'catalog.json', errors);
-  if (catalog?.schemaVersion !== 2) {
+export function validateDeclarativeWidgetSpecV1(w, label, errors) {
+  if (!w || typeof w !== 'object' || Array.isArray(w)) {
+    errors.push(`${label}: must be an object`);
+    return;
+  }
+  if (w.schemaVersion !== 1) {
     errors.push(
-      `catalog.json: schemaVersion must be 2 (got ${String(catalog?.schemaVersion)})`,
+      `${label}: declarative schemaVersion must be 1 (got ${String(w.schemaVersion)})`,
     );
   }
-  if (!Array.isArray(catalog?.widgets) || catalog.widgets.length === 0) {
-    errors.push('catalog.json: widgets must be a non-empty array');
+  if (typeof w.id !== 'string' || !/^[a-z0-9][a-z0-9-]{1,63}$/.test(w.id)) {
+    errors.push(`${label}: invalid declarative widget id "${String(w.id)}"`);
+  }
+  if (!w.layout || typeof w.layout !== 'object' || typeof w.layout.type !== 'string') {
+    errors.push(`${label}: missing valid layout block`);
+  }
+  if (w.permissions?.lan === true) {
+    errors.push(
+      `${label}: public registry declarative widgets MUST NOT enable permissions.lan`,
+    );
+  }
+  for (const domain of w.permissions?.domains ?? []) {
+    if (!isSafePublicDomain(domain)) {
+      errors.push(
+        `${label}: forbidden domain "${String(domain)}" in permissions.domains`,
+      );
+    }
+  }
+}
+
+export function validateCatalogV2(catalog, errors) {
+  checkNoForbiddenKeys(catalog, 'catalog.json', errors);
+  if (catalog?.schemaVersion !== 2 && catalog?.schemaVersion !== 3) {
+    errors.push(
+      `catalog.json: schemaVersion must be 2 or 3 (got ${String(catalog?.schemaVersion)})`,
+    );
+  }
+  const hasDecl =
+    Array.isArray(catalog?.declarativeWidgets) && catalog.declarativeWidgets.length > 0;
+  const hasSandbox = Array.isArray(catalog?.widgets) && catalog.widgets.length > 0;
+  if (!hasDecl && !hasSandbox) {
+    errors.push(
+      'catalog.json: must contain at least one declarative or sandbox widget',
+    );
     return;
   }
   const seenIds = new Set();
-  for (const widget of catalog.widgets) {
+  for (const decl of catalog.declarativeWidgets ?? []) {
+    if (seenIds.has(decl?.id)) {
+      errors.push(
+        `catalog.json: duplicate declarative widget id "${String(decl?.id)}"`,
+      );
+    }
+    if (decl?.id) seenIds.add(decl.id);
+    validateDeclarativeWidgetSpecV1(
+      decl,
+      `catalog.json[decl:${String(decl?.id)}]`,
+      errors,
+    );
+  }
+  for (const widget of catalog.widgets ?? []) {
     if (seenIds.has(widget?.id)) {
       errors.push(`catalog.json: duplicate widget id "${String(widget?.id)}"`);
     }
@@ -368,6 +416,23 @@ async function run() {
             manifest,
             `widgets/${entry.name}/manifest.json`,
             errors,
+          );
+        }
+      }
+    }
+  }
+
+  const blueprintsDir = join(REGISTRY_DIR, 'blueprints');
+  if (existsSync(blueprintsDir)) {
+    for (const entry of readdirSync(blueprintsDir, { withFileTypes: true })) {
+      if (entry.isFile() && entry.name.endsWith('.yaml')) {
+        const raw = readFileSync(join(blueprintsDir, entry.name), 'utf8');
+        if (!raw.includes('schemaVersion: 1') || !raw.includes('layout:')) {
+          errors.push(`blueprints/${entry.name}: missing schemaVersion: 1 or layout:`);
+        }
+        if (/lan:\s*true/i.test(raw)) {
+          errors.push(
+            `blueprints/${entry.name}: public blueprints must not set lan: true`,
           );
         }
       }

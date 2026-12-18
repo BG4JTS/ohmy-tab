@@ -1,0 +1,47 @@
+schemaVersion: 1
+id: daily-reflection
+version: 1.0.0
+name:
+  en: Daily Reflection
+  zh: 每日一句
+description:
+  en: Minimalist calm reflection card with zero network calls.
+  zh: 极简无边框每日一句卡片，纯离线零网络请求。
+author: OhMyTab Official
+category: reading
+icon: ph:Sparkle
+defaultSize: 4x2
+supportedSizes: [2x1, 2x2, 4x2]
+surfaceStyle: minimal
+permissions:
+  storage: false
+  domains: []
+configSchema:
+  - key: quote
+    type: string
+    label:
+      en: Custom Mantra
+      zh: 自定义格言
+    default: "Simplicity is prerequisite for reliability."
+  - key: author
+    type: string
+    label:
+      en: Attribution
+      zh: 作者署名
+    default: Edsger W. Dijkstra
+sources: {}
+actions: {}
+layout:
+  type: stack
+  direction: vertical
+  gap: sm
+  justify: center
+  children:
+    - type: text
+      value: '{{config.quote | default:"Simplicity is prerequisite for reliability."}}'
+      size: lg
+      weight: medium
+    - type: text
+      value: '— {{config.author | default:"Edsger W. Dijkstra"}}'
+      size: xs
+      tone: muted

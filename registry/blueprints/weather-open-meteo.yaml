@@ -1,0 +1,61 @@
+schemaVersion: 1
+id: weather-open-meteo
+version: 1.0.0
+name:
+  en: Weather (Open-Meteo)
+  zh: 实时天气 (Open-Meteo)
+description:
+  en: Privacy-first live weather via Open-Meteo with zero API key required.
+  zh: 免 API Key 的隐私优先实时天气卡片，并自动同步上下文天气桥。
+author: OhMyTab Official
+category: time
+icon: ph:Sun
+defaultSize: 2x1
+supportedSizes: [2x1, 2x2, 4x2]
+surfaceStyle: card
+permissions:
+  storage: false
+  domains: [api.open-meteo.com]
+configSchema:
+  - key: city
+    type: string
+    label:
+      en: City Label
+      zh: 城市名称
+    default: Tokyo
+  - key: lat
+    type: number
+    label:
+      en: Latitude
+      zh: 纬度
+    default: 35.68
+  - key: lon
+    type: number
+    label:
+      en: Longitude
+      zh: 经度
+    default: 139.69
+sources:
+  meteo:
+    type: http-json
+    url: "https://api.open-meteo.com/v1/forecast?latitude={{config.lat}}&longitude={{config.lon}}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code"
+    refreshSeconds: 900
+    fallback:
+      current:
+        temperature_2m: 22
+        relative_humidity_2m: 55
+        wind_speed_10m: 8
+layout:
+  type: stack
+  direction: vertical
+  gap: sm
+  children:
+    - type: header
+      title: '{{config.city | default:"Weather"}}'
+      icon: ph:Sun
+      badge: '{{data.meteo.current.relative_humidity_2m | default:"--"}}%'
+    - type: metric
+      label: Temperature
+      value: "{{data.meteo.current.temperature_2m | fixed:1}}"
+      unit: "°C"
+      delta: "Wind {{data.meteo.current.wind_speed_10m | fixed:0}} km/h"
