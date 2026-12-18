@@ -18,7 +18,7 @@
   "themeMode": "custom",
   "source": {
     "kind": "remote",
-    "entryUrl": "https://bg4jts.github.io/ohmy-tab/registry/widgets/particle-clock/index.html"
+    "entryUrl": "https://bg4jts.github.io/ohmy-tab/examples/developer-sandbox/particle-clock/index.html"
   },
   "permissions": {
     "storage": false,

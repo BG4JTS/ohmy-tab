@@ -41,14 +41,19 @@ describe('Registry v2 Schema, Validation CI & Market UI (V040-P4-01 / P4-03)', (
     );
   });
 
-  it('ensures every registry widget HTML declares dark-light color-scheme to prevent white iframe flash in dark mode', () => {
+  it('ensures every archived developer-sandbox widget HTML declares dark-light color-scheme to prevent white iframe flash in dark mode', () => {
     const catalog = JSON.parse(
       readFileSync(join(process.cwd(), 'registry', 'catalog.json'), 'utf8'),
     ) as { widgets: Array<{ id: string }> };
 
+    expect(catalog.widgets.map((w) => w.id)).toEqual([
+      'pixel-pomodoro',
+      'particle-clock',
+    ]);
+
     for (const widget of catalog.widgets) {
       const html = readFileSync(
-        join(process.cwd(), 'registry', 'widgets', widget.id, 'index.html'),
+        join(process.cwd(), 'examples', 'developer-sandbox', widget.id, 'index.html'),
         'utf8',
       );
       expect(html).toContain('name="color-scheme"');

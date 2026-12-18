@@ -18,7 +18,7 @@
   "themeMode": "custom",
   "source": {
     "kind": "remote",
-    "entryUrl": "https://bg4jts.github.io/ohmy-tab/registry/widgets/pixel-pomodoro/index.html"
+    "entryUrl": "https://bg4jts.github.io/ohmy-tab/examples/developer-sandbox/pixel-pomodoro/index.html"
   },
   "permissions": {
     "storage": true,
