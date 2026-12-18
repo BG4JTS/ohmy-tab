@@ -1,22 +1,58 @@
+import { formatMessage } from './core';
+import { EN_CORE } from './locales/en-US/core';
 import {
-  CORE_MESSAGES_EN,
-  CORE_MESSAGES_ZH,
-  formatMessage,
+  DEFAULT_LOCALE,
+  getLocaleFallbackChain,
   type ResolvedLocale,
-} from './core';
-import type { MessageKey } from './messages-en';
+} from './registry';
+import type { I18nNamespace, MessageKey } from './types';
 
-const loadedDicts: Record<ResolvedLocale, Record<string, string>> = {
-  'en-US': { ...CORE_MESSAGES_EN },
-  'zh-CN': { ...CORE_MESSAGES_ZH },
+type NamespaceDict = Record<string, string>;
+type NamespaceLoader = () => Promise<NamespaceDict>;
+
+const NAMESPACE_LOADERS: Record<
+  ResolvedLocale,
+  Record<I18nNamespace, NamespaceLoader>
+> = {
+  'en-US': {
+    core: () => Promise.resolve(EN_CORE),
+    desktop: () => import('./locales/en-US/desktop').then((m) => m.EN_DESKTOP),
+    studio: () => import('./locales/en-US/studio').then((m) => m.EN_STUDIO),
+    'style-editor': () =>
+      import('./locales/en-US/style-editor').then((m) => m.EN_STYLE_EDITOR),
+    wallpaper: () => import('./locales/en-US/wallpaper').then((m) => m.EN_WALLPAPER),
+    store: () => import('./locales/en-US/store').then((m) => m.EN_STORE),
+    widgets: () => import('./locales/en-US/widgets').then((m) => m.EN_WIDGETS),
+    debug: () => import('./locales/en-US/debug').then((m) => m.EN_DEBUG),
+  },
+  'zh-CN': {
+    core: () => import('./locales/zh-CN/core').then((m) => m.ZH_CORE),
+    desktop: () => import('./locales/zh-CN/desktop').then((m) => m.ZH_DESKTOP),
+    studio: () => import('./locales/zh-CN/studio').then((m) => m.ZH_STUDIO),
+    'style-editor': () =>
+      import('./locales/zh-CN/style-editor').then((m) => m.ZH_STYLE_EDITOR),
+    wallpaper: () => import('./locales/zh-CN/wallpaper').then((m) => m.ZH_WALLPAPER),
+    store: () => import('./locales/zh-CN/store').then((m) => m.ZH_STORE),
+    widgets: () => import('./locales/zh-CN/widgets').then((m) => m.ZH_WIDGETS),
+    debug: () => import('./locales/zh-CN/debug').then((m) => m.ZH_DEBUG),
+  },
 };
 
-const fullyLoaded = new Set<ResolvedLocale>();
-const inflight = new Map<ResolvedLocale, Promise<void>>();
+const loadedDicts: Record<ResolvedLocale, NamespaceDict> = {
+  'en-US': { ...EN_CORE },
+  'zh-CN': {},
+};
+
+const loadedNamespaces = new Set<string>(['en-US:core']);
+const inflight = new Map<string, Promise<void>>();
 const listeners = new Set<() => void>();
 let snapshotVersion = 0;
 
-function notify() {
+function makeCacheKey(locale: ResolvedLocale, ns: I18nNamespace): string {
+  return `${locale}:${ns}`;
+}
+
+function notify(): void {
   snapshotVersion += 1;
   for (const listener of listeners) {
     listener();
@@ -34,44 +70,103 @@ export function getLocaleStoreVersion(): number {
   return snapshotVersion;
 }
 
-export function ensureLocaleLoaded(locale: ResolvedLocale): Promise<void> {
-  if (fullyLoaded.has(locale)) {
+export function isNamespaceLoaded(locale: ResolvedLocale, ns: I18nNamespace): boolean {
+  return loadedNamespaces.has(makeCacheKey(locale, ns));
+}
+
+export function registerNamespaceDict(
+  locale: ResolvedLocale,
+  ns: I18nNamespace,
+  dict: NamespaceDict,
+): void {
+  Object.assign(loadedDicts[locale], dict);
+  loadedNamespaces.add(makeCacheKey(locale, ns));
+  notify();
+}
+
+export function resetI18nRuntimeForTests(): void {
+  loadedDicts['en-US'] = { ...EN_CORE };
+  loadedDicts['zh-CN'] = {};
+  loadedNamespaces.clear();
+  loadedNamespaces.add('en-US:core');
+  inflight.clear();
+  notify();
+}
+
+function ensureSingleNamespace(
+  locale: ResolvedLocale,
+  ns: I18nNamespace,
+): Promise<void> {
+  const key = makeCacheKey(locale, ns);
+  if (loadedNamespaces.has(key)) {
     return Promise.resolve();
   }
-  const existing = inflight.get(locale);
+
+  const existing = inflight.get(key);
   if (existing) {
     return existing;
   }
 
-  const task = (
-    locale === 'zh-CN'
-      ? import('./messages-zh').then((mod) => {
-          loadedDicts['zh-CN'] = mod.MESSAGES_ZH;
-        })
-      : import('./messages-en').then((mod) => {
-          loadedDicts['en-US'] = mod.MESSAGES_EN;
-        })
-  )
-    .then(() => {
-      fullyLoaded.add(locale);
-      inflight.delete(locale);
+  const loader = NAMESPACE_LOADERS[locale][ns];
+  const task = loader()
+    .then((dict) => {
+      Object.assign(loadedDicts[locale], dict);
+      loadedNamespaces.add(key);
+      inflight.delete(key);
       notify();
     })
     .catch(() => {
-      inflight.delete(locale);
+      inflight.delete(key);
     });
 
-  inflight.set(locale, task);
+  inflight.set(key, task);
   return task;
+}
+
+/**
+ * Lazily load one or more namespaces for `locale` (plus its BCP-47 fallback chain)
+ * with in-flight deduplication.
+ */
+export function ensureNamespacesLoaded(
+  locale: ResolvedLocale,
+  namespaces: readonly I18nNamespace[],
+): Promise<void> {
+  const chain = getLocaleFallbackChain(locale);
+  const tasks: Promise<void>[] = [];
+
+  for (const chainLocale of chain) {
+    for (const ns of namespaces) {
+      if (!loadedNamespaces.has(makeCacheKey(chainLocale, ns))) {
+        tasks.push(ensureSingleNamespace(chainLocale, ns));
+      }
+    }
+  }
+
+  if (tasks.length === 0) {
+    return Promise.resolve();
+  }
+  return Promise.all(tasks).then(() => undefined);
 }
 
 export function translateRuntime(
   locale: ResolvedLocale,
-  key: MessageKey,
+  key: MessageKey | (string & {}),
   params?: Record<string, string | number>,
 ): string {
-  const dict = loadedDicts[locale];
-  const fallback = loadedDicts['en-US'];
-  const template = dict[key] ?? fallback[key] ?? key;
-  return formatMessage(template, params);
+  const chain = getLocaleFallbackChain(locale);
+  let template: string | undefined;
+
+  for (const candidate of chain) {
+    const hit = loadedDicts[candidate][key];
+    if (hit !== undefined) {
+      template = hit;
+      break;
+    }
+  }
+
+  if (template === undefined) {
+    template = loadedDicts[DEFAULT_LOCALE][key] ?? key;
+  }
+
+  return formatMessage(template, params, locale);
 }

@@ -1,4 +1,5 @@
 import * as v from 'valibot';
+import { LOCALE_PREFERENCES } from '@/i18n/registry';
 import {
   isSafeHttpsUrl,
   SandboxedWidgetManifestSchema,
@@ -204,7 +205,7 @@ const DesktopItemSchema = v.variant('kind', [
 
 export const DotfilesSchema = v.object({
   version: v.literal(2),
-  locale: v.picklist(['auto', 'zh-CN', 'en-US']),
+  locale: v.picklist(LOCALE_PREFERENCES),
   registryBaseUrl: v.optional(
     v.pipe(
       v.string(),

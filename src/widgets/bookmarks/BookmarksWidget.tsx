@@ -11,7 +11,7 @@ import {
 } from '@/utils/browser-permissions';
 
 export default function BookmarksWidget() {
-  const { t } = useI18n();
+  const { t } = useI18n('widgets');
   const headingId = useId();
   const [granted, setGranted] = useState(false);
   const [unavailable, setUnavailable] = useState(false);

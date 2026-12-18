@@ -41,7 +41,7 @@ declare global {
 }
 
 export default function DebugInspector() {
-  const { t } = useI18n();
+  const { t } = useI18n('debug');
   const panelOpen = useDebugStore((s) => s.panelOpen);
   const showGridOverlay = useDebugStore((s) => s.showGridOverlay);
   const logCount = useDebugStore((s) => s.logs.length);

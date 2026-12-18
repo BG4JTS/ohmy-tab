@@ -1,6 +1,10 @@
 import { Storefront, Trash } from '@phosphor-icons/react';
 import { type FormEvent, useState } from 'react';
-import type { LocalePreference } from '@/i18n/messages';
+import {
+  LOCALE_REGISTRY,
+  type LocalePreference,
+  SUPPORTED_LOCALES,
+} from '@/i18n/registry';
 import { useI18n } from '@/i18n/use-i18n';
 import { useSettingsStore } from '@/stores/use-settings-store';
 import { Badge, Button, IconButton, Input, SegmentedControl, Surface } from '@/ui';
@@ -11,7 +15,7 @@ export interface LayoutTabProps {
 }
 
 export function LayoutTab({ onOpenStore }: LayoutTabProps) {
-  const { t, resolvedLocale } = useI18n();
+  const { t, resolvedLocale } = useI18n(['studio', 'desktop', 'widgets']);
   const locale = useSettingsStore((s) => s.locale);
   const use24Hour = useSettingsStore((s) => s.clock.use24Hour);
   const showSeconds = useSettingsStore((s) => s.clock.showSeconds);
@@ -48,8 +52,10 @@ export function LayoutTab({ onOpenStore }: LayoutTabProps) {
 
   const localeOptions: readonly { value: LocalePreference; label: string }[] = [
     { value: 'auto', label: t('studio.lang.auto') },
-    { value: 'zh-CN', label: t('studio.lang.zh') },
-    { value: 'en-US', label: t('studio.lang.en') },
+    ...SUPPORTED_LOCALES.map((code) => ({
+      value: code,
+      label: LOCALE_REGISTRY[code].nativeLabel,
+    })),
   ];
 
   return (
@@ -322,7 +328,7 @@ export function LayoutTab({ onOpenStore }: LayoutTabProps) {
             size="sm"
             value={engUrl}
             onChange={(e) => setEngUrl(e.target.value)}
-            placeholder={t('studio.engineUrl')}
+            placeholder={t('studio.engineUrl', { query: '{query}' })}
           />
           {engError ? (
             <p className="text-xs" style={{ color: 'var(--omt-danger)' }}>

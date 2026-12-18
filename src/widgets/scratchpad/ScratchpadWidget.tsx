@@ -93,7 +93,7 @@ function SafeMarkdownPreview({
 }
 
 export function ScratchpadWidget() {
-  const { t } = useI18n();
+  const { t } = useI18n('widgets');
   const uid = useId();
   const headingId = `${uid}-heading`;
   const textareaId = `${uid}-textarea`;

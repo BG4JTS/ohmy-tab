@@ -137,7 +137,7 @@ export function NewTabApp() {
                   <ClockWidget />
                   <IconButton
                     onClick={() => updateClock({ showHeroClock: false })}
-                    aria-label={t('desktop.removeItem', { name: t('clock.title') })}
+                    aria-label={t('clock.hideHero')}
                     variant="danger"
                     size="sm"
                     pill

@@ -32,7 +32,7 @@ export interface BgmPlayerProps {
 }
 
 export function BgmPlayer({ compact = false }: BgmPlayerProps) {
-  const { t } = useI18n();
+  const { t } = useI18n('desktop');
   const bgm = useSettingsStore((s) => s.bgm);
   const updateBgm = useSettingsStore((s) => s.updateBgm);
 
@@ -257,7 +257,7 @@ export function BgmPlayer({ compact = false }: BgmPlayerProps) {
           <span className="text-xs font-semibold">{t('bgm.title')}</span>
           <IconButton
             onClick={() => setOpen(false)}
-            aria-label={t('studio.close')}
+            aria-label={t('bgm.close')}
             size="sm"
             pill
           >

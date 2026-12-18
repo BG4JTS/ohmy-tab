@@ -1,4 +1,4 @@
-import type { ResolvedLocale } from '@/i18n/messages';
+import type { ResolvedLocale } from '@/i18n/registry';
 import type { WidgetId, WidgetTileSize } from '@/schemas/dotfiles';
 
 export type WidgetStoreCategory = 'all' | 'productivity' | 'time' | 'navigation';

@@ -16,7 +16,7 @@ interface WallpaperPreviewBarProps {
 export default function WallpaperPreviewBar({
   onReopenGallery,
 }: WallpaperPreviewBarProps) {
-  const { resolvedLocale } = useI18n();
+  const { resolvedLocale } = useI18n('wallpaper');
   const isZh = resolvedLocale === 'zh-CN';
   const preview = useWallpaperPreviewStore((s) => s.preview);
   const updatePreviewAdjustment = useWallpaperPreviewStore(

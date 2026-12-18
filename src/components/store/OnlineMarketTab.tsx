@@ -55,7 +55,7 @@ export function OnlineMarketTab({
   onInstallOnline,
   justAddedId,
 }: OnlineMarketTabProps) {
-  const { resolvedLocale } = useI18n();
+  const { resolvedLocale } = useI18n('store');
   const isZh = resolvedLocale === 'zh-CN';
 
   const registryBaseUrl = useSettingsStore((s) => s.registryBaseUrl);

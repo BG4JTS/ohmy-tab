@@ -18,7 +18,7 @@ const OPTIONAL_PERMISSIONS: readonly OptionalPermissionName[] = [
 ];
 
 export function DebugStorageTab() {
-  const { t } = useI18n();
+  const { t } = useI18n('debug');
   const log = useDebugStore((s) => s.log);
   const [report, setReport] = useState<StorageAndPermissionsReport | null>(null);
   const [loading, setLoading] = useState(true);

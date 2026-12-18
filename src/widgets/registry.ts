@@ -1,5 +1,5 @@
 import { type ComponentType, lazy } from 'react';
-import type { MessageKey } from '@/i18n/messages';
+import type { NoParamMessageKey } from '@/i18n/types';
 import type { WidgetId, WidgetInstanceConfig } from '@/schemas/dotfiles';
 
 export interface WidgetRuntimeProps {
@@ -18,7 +18,7 @@ const LazyBookmarksWidget = lazy(() => import('./bookmarks/BookmarksWidget'));
 
 export interface WidgetRegistryEntry {
   id: WidgetId;
-  titleKey: MessageKey;
+  titleKey: NoParamMessageKey<'widgets'>;
   component: ComponentType<WidgetRuntimeProps>;
 }
 

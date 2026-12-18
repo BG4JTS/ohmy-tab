@@ -14,7 +14,7 @@ export interface CustomAppFormProps {
 }
 
 export function CustomAppForm({ onAddApp, onAdded }: CustomAppFormProps) {
-  const { t, resolvedLocale } = useI18n();
+  const { t, resolvedLocale } = useI18n(['store', 'widgets']);
   const titleInputId = useId();
   const urlInputId = useId();
   const copy = STORE_COPY[resolvedLocale];

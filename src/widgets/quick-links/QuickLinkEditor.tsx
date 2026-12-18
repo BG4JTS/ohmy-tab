@@ -28,7 +28,7 @@ export function QuickLinkEditor({
   onGroupIdChange,
   onSubmit,
 }: QuickLinkEditorProps) {
-  const { t } = useI18n();
+  const { t } = useI18n('widgets');
   const uid = useId();
   const titleId = `${uid}-title`;
   const urlId = `${uid}-url`;

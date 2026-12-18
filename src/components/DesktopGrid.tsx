@@ -46,7 +46,7 @@ export function DesktopGrid({
   onOpenGallery,
   onToggleEditMode,
 }: DesktopGridProps) {
-  const { t, resolvedLocale } = useI18n();
+  const { t, resolvedLocale } = useI18n(['desktop', 'widgets']);
   const paradigm = useSettingsStore((s) => s.theme.paradigm);
   const desktopItems = useSettingsStore((s) => s.layout.desktopItems);
   const useFavicons = useSettingsStore((s) => s.layout.useFavicons);

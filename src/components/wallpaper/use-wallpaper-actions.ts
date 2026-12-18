@@ -22,7 +22,7 @@ export function useWallpaperActions(
   onClose: () => void,
   setStatusBanner: (msg: string | null) => void,
 ) {
-  const { t, resolvedLocale } = useI18n();
+  const { t, resolvedLocale } = useI18n('wallpaper');
   const isZh = resolvedLocale === 'zh-CN';
   const wallpaper = useSettingsStore((s) => s.wallpaper);
   const updateWallpaper = useSettingsStore((s) => s.updateWallpaper);

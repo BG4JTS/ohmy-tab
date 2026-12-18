@@ -13,7 +13,7 @@ import { useSettingsStore } from '@/stores/use-settings-store';
 import { Button, Surface } from '@/ui';
 
 export function DotfilesTab() {
-  const { t } = useI18n();
+  const { t } = useI18n('studio');
   const customCssId = useId();
   const customCss = useSettingsStore((s) => s.theme.customCss);
   const setCustomCss = useSettingsStore((s) => s.setCustomCss);

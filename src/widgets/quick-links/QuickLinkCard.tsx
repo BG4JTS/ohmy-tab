@@ -31,7 +31,7 @@ export function QuickLinkCard({
   onEdit,
   onRemove,
 }: QuickLinkCardProps) {
-  const { t } = useI18n();
+  const { t } = useI18n('widgets');
   const initial = item.title.trim().charAt(0).toUpperCase() || '#';
   const faviconUrl = useFavicons ? getExtensionFaviconUrl(item.url) : null;
 

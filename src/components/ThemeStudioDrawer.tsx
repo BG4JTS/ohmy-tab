@@ -27,7 +27,7 @@ export default function ThemeStudioDrawer({
   onOpenStore,
   onOpenWallpaperCenter,
 }: ThemeStudioDrawerProps) {
-  const { t } = useI18n();
+  const { t } = useI18n('studio');
   const [tab, setTab] = useState<StudioTab>('appearance');
 
   const tabs: Array<{ id: StudioTab; label: string; icon: typeof Sparkle }> = [

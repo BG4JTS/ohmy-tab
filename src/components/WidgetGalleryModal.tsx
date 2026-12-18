@@ -54,7 +54,7 @@ export default function WidgetGalleryModal({
   onClose,
   initialTab = 'widgets',
 }: WidgetGalleryModalProps) {
-  const { t, resolvedLocale } = useI18n();
+  const { t, resolvedLocale } = useI18n(['store', 'widgets']);
   const titleId = useId();
   const copy = STORE_COPY[resolvedLocale];
 

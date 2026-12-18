@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { MESSAGES_EN, MESSAGES_ZH, translate } from '@/i18n/messages';
+import { ALL_TEST_MESSAGES, translateForTest } from '@/i18n/test-helpers';
+import { I18N_NAMESPACES } from '@/i18n/types';
 import { evaluateSafeMath } from '@/utils/safe-math';
 
 describe('v0.2 Utilities: Safe Math & i18n Parity', () => {
@@ -19,12 +20,16 @@ describe('v0.2 Utilities: Safe Math & i18n Parity', () => {
   });
 
   it('maintains 100% key parity between English and Chinese dictionaries', () => {
-    const enKeys = Object.keys(MESSAGES_EN).sort();
-    const zhKeys = Object.keys(MESSAGES_ZH).sort();
-    expect(zhKeys).toEqual(enKeys);
-    expect(translate('zh-CN', 'todo.progress', { done: 2, total: 5 })).toBe(
+    for (const ns of I18N_NAMESPACES) {
+      const enKeys = Object.keys(ALL_TEST_MESSAGES['en-US'][ns]).sort();
+      const zhKeys = Object.keys(ALL_TEST_MESSAGES['zh-CN'][ns]).sort();
+      expect(zhKeys).toEqual(enKeys);
+    }
+    expect(translateForTest('zh-CN', 'todo.progress', { done: 2, total: 5 })).toBe(
       '已完成 2/5',
     );
-    expect(translate('en-US', 'todo.progress', { done: 2, total: 5 })).toBe('2/5 done');
+    expect(translateForTest('en-US', 'todo.progress', { done: 2, total: 5 })).toBe(
+      '2/5 done',
+    );
   });
 });

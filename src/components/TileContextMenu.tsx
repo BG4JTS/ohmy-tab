@@ -28,7 +28,7 @@ export function TileContextMenu({
   onToggleEditMode,
   onOpenGallery,
 }: TileContextMenuProps) {
-  const { t } = useI18n();
+  const { t } = useI18n('desktop');
 
   return (
     <ContextMenu open x={x} y={y} onClose={onClose} ariaLabel={label} className="w-52">

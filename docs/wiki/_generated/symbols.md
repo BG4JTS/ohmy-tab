@@ -73,12 +73,29 @@ Compact AST-extracted export index for `src/` and `packages/widget-sdk/src/`.
 
 ## `src/i18n`
 
-- `src/i18n/core.ts`: `type:LocalePreference`, `type:ResolvedLocale`, `const:L1_LOCALE_KEY`, `const:CORE_MESSAGES_EN`, `type:CoreMessageKey`, `const:CORE_MESSAGES_ZH`, `fn:resolveLocale`, `fn:persistLocaleL1`, `fn:formatMessage`
-- `src/i18n/messages-en.ts`: `const:MESSAGES_EN`, `type:MessageKey`
-- `src/i18n/messages-zh.ts`: `const:MESSAGES_ZH`
-- `src/i18n/messages.ts`: `fn:translate`, `re:LocalePreference`, `re:MessageKey`, `re:ResolvedLocale`, `re:MESSAGES_EN`, `re:MESSAGES_ZH`, `re:resolveLocale`
-- `src/i18n/runtime.ts`: `fn:subscribeLocaleStore`, `fn:getLocaleStoreVersion`, `fn:ensureLocaleLoaded`, `fn:translateRuntime`
-- `src/i18n/use-i18n.ts`: `fn:useI18n`
+- `src/i18n/core.ts`: `const:L1_LOCALE_KEY`, `fn:resolveLocale`, `fn:persistLocaleL1`, `fn:formatNumber`, `fn:formatRelativeTime`, `fn:formatDateTime`, `fn:formatPlural`, `fn:formatMessage`, `re:LocalePreference`, `re:ResolvedLocale`
+- `src/i18n/index.ts`: `re:formatDateTime`, `re:formatMessage`, `re:formatNumber`, `re:formatPlural`, `re:formatRelativeTime`, `re:L1_LOCALE_KEY`, `re:persistLocaleL1`, `re:resolveLocale`, `re:DEFAULT_LOCALE`, `re:getLocaleFallbackChain`, `re:isSupportedLocale`, `re:LOCALE_PREFERENCES`, `re:LOCALE_REGISTRY`, `re:LocaleMeta`, `re:LocalePreference`, `re:matchBcp47Locale`, `re:ResolvedLocale`, `re:SUPPORTED_LOCALES`, `re:ensureNamespacesLoaded`, `re:getLocaleStoreVersion`, `re:isNamespaceLoaded`, `re:subscribeLocaleStore`, `re:translateRuntime`, `re:AllMessages`, `re:ExactNamespaceDict`, `re:ExtractPlaceholderKeys`, `re:I18N_NAMESPACES`, `re:I18nNamespace`, `re:MessageKey`, `re:MessageParams`, `re:MessageTemplate`, `re:NamespaceMessageKey`, `re:NamespaceMessagesMap`, `re:NoParamMessageKey`, `re:TranslateFn`, `re:UseI18nResult`, `re:useI18n`
+- `src/i18n/locales/en-US/core.ts`: `const:EN_CORE`
+- `src/i18n/locales/en-US/debug.ts`: `const:EN_DEBUG`
+- `src/i18n/locales/en-US/desktop.ts`: `const:EN_DESKTOP`
+- `src/i18n/locales/en-US/store.ts`: `const:EN_STORE`
+- `src/i18n/locales/en-US/studio.ts`: `const:EN_STUDIO`
+- `src/i18n/locales/en-US/style-editor.ts`: `const:EN_STYLE_EDITOR`
+- `src/i18n/locales/en-US/wallpaper.ts`: `const:EN_WALLPAPER`
+- `src/i18n/locales/en-US/widgets.ts`: `const:EN_WIDGETS`
+- `src/i18n/locales/zh-CN/core.ts`: `const:ZH_CORE`
+- `src/i18n/locales/zh-CN/debug.ts`: `const:ZH_DEBUG`
+- `src/i18n/locales/zh-CN/desktop.ts`: `const:ZH_DESKTOP`
+- `src/i18n/locales/zh-CN/store.ts`: `const:ZH_STORE`
+- `src/i18n/locales/zh-CN/studio.ts`: `const:ZH_STUDIO`
+- `src/i18n/locales/zh-CN/style-editor.ts`: `const:ZH_STYLE_EDITOR`
+- `src/i18n/locales/zh-CN/wallpaper.ts`: `const:ZH_WALLPAPER`
+- `src/i18n/locales/zh-CN/widgets.ts`: `const:ZH_WIDGETS`
+- `src/i18n/registry.ts`: `interface:LocaleMeta`, `const:LOCALE_REGISTRY`, `type:ResolvedLocale`, `type:LocalePreference`, `const:DEFAULT_LOCALE`, `const:SUPPORTED_LOCALES`, `const:LOCALE_PREFERENCES`, `fn:isSupportedLocale`, `fn:matchBcp47Locale`, `fn:getLocaleFallbackChain`
+- `src/i18n/runtime.ts`: `fn:subscribeLocaleStore`, `fn:getLocaleStoreVersion`, `fn:isNamespaceLoaded`, `fn:registerNamespaceDict`, `fn:resetI18nRuntimeForTests`, `fn:ensureNamespacesLoaded`, `fn:translateRuntime`
+- `src/i18n/test-helpers.ts`: `const:ALL_TEST_MESSAGES`, `fn:preloadI18nSync`, `fn:preloadI18nAsync`, `fn:translateForTest`, `re:resetI18nRuntimeForTests`
+- `src/i18n/types.ts`: `const:I18N_NAMESPACES`, `type:I18nNamespace`, `interface:NamespaceMessagesMap`, `type:ExactNamespaceDict`, `type:NamespaceMessageKey`, `type:NoParamMessageKey`, `type:AllMessages`, `type:MessageKey`, `type:MessageTemplate`, `type:ExtractPlaceholderKeys`, `type:MessageParams`, `type:TranslateFn`
+- `src/i18n/use-i18n.ts`: `interface:UseI18nResult`, `fn:useI18n`
 
 ## `src/marketplace`
 

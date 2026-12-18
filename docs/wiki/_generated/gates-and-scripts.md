@@ -20,10 +20,11 @@
 | `pnpm test:coverage` | `vitest run --coverage` |
 | `pnpm audit:budget` | `node scripts/quality-gate.mjs` |
 | `pnpm audit:hygiene` | `node scripts/design-hygiene-gate.mjs` |
+| `pnpm audit:i18n` | `node scripts/i18n-audit-gate.mjs` |
 | `pnpm audit:wiki` | `node scripts/wiki-audit-gate.mjs` |
 | `pnpm wiki:sync` | `node scripts/wiki-sync.mjs` |
 | `pnpm validate:registry` | `node scripts/validate-registry.mjs` |
-| `pnpm gate` | `pnpm check && pnpm typecheck && pnpm audit:hygiene && pnpm audit:wiki && pnpm validate:registry && pnpm test:run && pnpm build && pnpm audit:budget` |
+| `pnpm gate` | `pnpm check && pnpm typecheck && pnpm audit:hygiene && pnpm audit:i18n && pnpm audit:wiki && pnpm validate:registry && pnpm test:run && pnpm build && pnpm audit:budget` |
 | `pnpm gate:visual` | `playwright test` |
 | `pnpm validate:commit` | `node scripts/validate-commit-msg.mjs` |
 | `pnpm postinstall` | `wxt prepare` |
