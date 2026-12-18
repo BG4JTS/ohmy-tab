@@ -1,5 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DEFAULT_DOTFILES, parseDotfilesJson } from '@/schemas/dotfiles';
+import {
+  DEFAULT_DOTFILES,
+  parseDotfilesJson,
+  type StylePackDocument,
+} from '@/schemas/dotfiles';
 import {
   createDebouncedStorage,
   subscribeCrossTabStorage,
@@ -103,6 +107,15 @@ describe('Phase 1: Debounced Storage, Cross-Tab Sync & Multi-Instance Config', (
           ...DEFAULT_DOTFILES.theme,
           paradigm: 'terminal-mono',
           mode: 'light',
+          tokenOverrides: { '--omt-radius-card': '6px' },
+        },
+        developer: {
+          enabled: true,
+          securityLevel: 'strict-local',
+        },
+        wallpaper: {
+          ...DEFAULT_DOTFILES.wallpaper,
+          showcase: { enabled: true },
         },
       },
     });
@@ -111,6 +124,12 @@ describe('Phase 1: Debounced Storage, Cross-Tab Sync & Multi-Instance Config', (
     expect(ok).toBe(true);
     expect(useSettingsStore.getState().locale).toBe('zh-CN');
     expect(useSettingsStore.getState().theme.paradigm).toBe('terminal-mono');
+    expect(useSettingsStore.getState().theme.tokenOverrides).toEqual({
+      '--omt-radius-card': '6px',
+    });
+    expect(useSettingsStore.getState().developer.enabled).toBe(true);
+    expect(useSettingsStore.getState().developer.securityLevel).toBe('strict-local');
+    expect(useSettingsStore.getState().wallpaper.showcase?.enabled).toBe(true);
     expect(document.documentElement.dataset.paradigm).toBe('terminal-mono');
     expect(document.documentElement.dataset.mode).toBe('light');
 
@@ -178,5 +197,97 @@ describe('Phase 1: Debounced Storage, Cross-Tab Sync & Multi-Instance Config', (
     });
     const parsed = parseDotfilesJson(maliciousJson);
     expect(parsed.ok).toBe(false);
+  });
+
+  it('supports ThemeStyleSlice, WallpaperSlice, DeveloperSlice, and DesktopWidgetSlice domain actions', () => {
+    const store = useSettingsStore.getState();
+
+    // ThemeStyleSlice: tokenOverrides, elementStyles, style packs
+    store.setTokenOverride('--omt-radius-card', '22px');
+    store.setTokenOverride('--omt-bg', 'url(https://evil.example/x)'); // blocked
+    expect(useSettingsStore.getState().theme.tokenOverrides).toEqual({
+      '--omt-radius-card': '22px',
+    });
+
+    store.upsertElementStyle({
+      id: 'el-1',
+      part: 'dock',
+      enabled: true,
+      styles: { opacity: '0.9' },
+    });
+    store.toggleElementStyle('el-1', false);
+    expect(useSettingsStore.getState().theme.elementStyles?.[0]?.enabled).toBe(false);
+
+    const pack: StylePackDocument = {
+      format: 'omt-style1',
+      version: 1,
+      name: 'Minimal Mono',
+      theme: {
+        ...DEFAULT_DOTFILES.theme,
+        paradigm: 'terminal-mono',
+        tokenOverrides: { '--omt-radius-card': '4px' },
+        elementStyles: [],
+        customCss: '/* pack */',
+      },
+    };
+    store.applyStylePack(pack);
+    expect(useSettingsStore.getState().theme.paradigm).toBe('terminal-mono');
+    expect(
+      useSettingsStore.getState().theme.tokenOverrides?.['--omt-radius-card'],
+    ).toBe('4px');
+
+    // WallpaperSlice: showcase, focalPoint clamping, reset adjustments
+    store.setWallpaperShowcaseEnabled(true);
+    store.setWallpaperFocalPoint(120, -10);
+    store.updateWallpaper({ brightness: 1.4, vignette: 0.45 });
+    expect(useSettingsStore.getState().wallpaper.showcase?.enabled).toBe(true);
+    expect(useSettingsStore.getState().wallpaper.focalPoint).toEqual({ x: 100, y: 0 });
+    store.resetWallpaperAdjustments();
+    expect(useSettingsStore.getState().wallpaper.brightness).toBe(1);
+    expect(useSettingsStore.getState().wallpaper.vignette).toBe(0);
+
+    // DeveloperSlice: security level, LAN allowlist, federated catalogs
+    store.setDeveloperEnabled(true);
+    expect(useSettingsStore.getState().developer.enabled).toBe(true);
+    expect(useSettingsStore.getState().developer.securityLevel).toBe('strict-local');
+    store.setDeveloperSecurityLevel('allowlisted');
+    expect(useSettingsStore.getState().developer.securityLevel).toBe('allowlisted');
+
+    expect(store.addLanAllowlistEntry('192.168.1.50:3000').ok).toBe(true);
+    expect(store.addLanAllowlistEntry('http://bad.local').ok).toBe(false);
+    expect(useSettingsStore.getState().ecosystem.lanAllowlist).toEqual([
+      '192.168.1.50:3000',
+    ]);
+    store.removeLanAllowlistEntry('192.168.1.50:3000');
+    expect(useSettingsStore.getState().ecosystem.lanAllowlist).toEqual([]);
+
+    expect(store.addFederatedCatalogUrl('https://catalog.example.com/v3.json').ok).toBe(
+      true,
+    );
+    expect(store.addFederatedCatalogUrl('http://insecure.example.com').ok).toBe(false);
+
+    // DesktopWidgetSlice: declarative & sandbox-js widgets
+    store.addDeclarativeWidget(
+      'rss-reader',
+      '4x2',
+      { feedUrl: 'https://example.com/feed.xml' },
+      { source: 'registry', surfaceStyle: 'card' },
+    );
+    const declItem = useSettingsStore
+      .getState()
+      .layout.desktopItems.find((i) => i.kind === 'declarative');
+    expect(declItem?.kind).toBe('declarative');
+    if (declItem?.kind === 'declarative') {
+      store.resizeDesktopItem(declItem.id, '4x3');
+      store.updateDesktopWidgetConfig(declItem.id, { limit: 10 });
+      const refreshed = useSettingsStore
+        .getState()
+        .layout.desktopItems.find((i) => i.id === declItem.id);
+      expect(refreshed?.size).toBe('4x3');
+      expect(refreshed?.kind === 'declarative' && refreshed.instanceConfig).toEqual({
+        feedUrl: 'https://example.com/feed.xml',
+        limit: 10,
+      });
+    }
   });
 });
