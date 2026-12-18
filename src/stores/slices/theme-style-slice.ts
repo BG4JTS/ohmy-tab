@@ -7,16 +7,21 @@ import {
   type ThemeTokenOverrides,
 } from '@/schemas/dotfiles-defaults';
 import { applyAndPersistTheme } from '@/themes/apply-theme';
+import {
+  isValidCssPropertyName,
+  sanitizeCssValue,
+  sanitizeCustomCss,
+} from '@/themes/css-sanitizer';
+import { encodeScopedTokenKey, parseScopedTokenKey } from '@/themes/style-compiler';
 import type {
   ColorMode,
   FontFamilyPreference,
   M3Variant,
+  StyleTokenVar,
   ThemeCssVar,
   ThemeParadigm,
+  TokenOverrideScope,
 } from '@/themes/types';
-
-const UNSAFE_CSS_VALUE_RE =
-  /(?:<\/style|@import|url\s*\(|expression\s*\(|javascript:|behavior\s*:|[{};])/i;
 
 export interface ThemeStyleSlice {
   theme: DotfilesThemeConfig;
@@ -27,9 +32,16 @@ export interface ThemeStyleSlice {
   setFontFamily: (fontFamily: FontFamilyPreference) => void;
   setCustomCss: (customCss: string) => void;
   applyThemePatch: (patch: Partial<DotfilesThemeConfig>) => void;
-  setTokenOverride: (token: ThemeCssVar, value: string | null) => void;
+  setTokenOverride: (
+    token: ThemeCssVar,
+    value: string | null,
+    scope?: TokenOverrideScope,
+  ) => void;
   setTokenOverrides: (overrides: ThemeTokenOverrides) => void;
-  resetTokenOverrides: () => void;
+  resetTokenOverrides: (
+    tokens?: readonly StyleTokenVar[],
+    scope?: TokenOverrideScope,
+  ) => void;
   upsertElementStyle: (rule: ElementStyleRule) => void;
   removeElementStyle: (id: string) => void;
   toggleElementStyle: (id: string, enabled?: boolean) => void;
@@ -48,11 +60,26 @@ function sanitizeTokenOverrides(overrides: ThemeTokenOverrides): ThemeTokenOverr
   const cleaned: ThemeTokenOverrides = {};
   for (const [key, raw] of Object.entries(overrides)) {
     if (typeof raw !== 'string') continue;
-    const trimmed = raw.trim();
-    if (!trimmed || trimmed.length > 256 || UNSAFE_CSS_VALUE_RE.test(trimmed)) continue;
-    cleaned[key as ThemeCssVar] = trimmed;
+    if (!parseScopedTokenKey(key)) continue;
+    const safeVal = sanitizeCssValue(raw);
+    if (!safeVal) continue;
+    cleaned[key as ThemeCssVar] = safeVal;
   }
   return cleaned;
+}
+
+function sanitizeElementRule(rule: ElementStyleRule): ElementStyleRule {
+  const cleanedStyles: Record<string, string> = {};
+  for (const [prop, val] of Object.entries(rule.styles)) {
+    if (!isValidCssPropertyName(prop)) continue;
+    const safeVal = sanitizeCssValue(val);
+    if (!safeVal) continue;
+    cleanedStyles[prop.trim()] = safeVal;
+  }
+  return {
+    ...rule,
+    styles: cleanedStyles,
+  };
 }
 
 type SetThemeSlice = (
@@ -114,17 +141,18 @@ export function createThemeStyleSlice(set: SetThemeSlice): ThemeStyleSlice {
         }),
       })),
 
-    setTokenOverride: (token, value) =>
+    setTokenOverride: (token, value, scope) =>
       set((state) => {
+        const parsed = parseScopedTokenKey(token);
+        if (!parsed) return state;
+        const resolvedKey = scope ? encodeScopedTokenKey(parsed.token, scope) : token;
         const current = { ...(state.theme.tokenOverrides ?? {}) };
         if (value === null || value.trim() === '') {
-          delete current[token];
+          delete current[resolvedKey];
         } else {
-          const trimmed = value.trim();
-          if (trimmed.length > 256 || UNSAFE_CSS_VALUE_RE.test(trimmed)) {
-            return state;
-          }
-          current[token] = trimmed;
+          const safeVal = sanitizeCssValue(value);
+          if (!safeVal) return state;
+          current[resolvedKey] = safeVal;
         }
         return {
           theme: syncThemeSideEffects({
@@ -142,21 +170,43 @@ export function createThemeStyleSlice(set: SetThemeSlice): ThemeStyleSlice {
         }),
       })),
 
-    resetTokenOverrides: () =>
-      set((state) => ({
-        theme: syncThemeSideEffects({
-          ...state.theme,
-          tokenOverrides: {},
-        }),
-      })),
+    resetTokenOverrides: (tokens, scope) =>
+      set((state) => {
+        if (!tokens && !scope) {
+          return {
+            theme: syncThemeSideEffects({
+              ...state.theme,
+              tokenOverrides: {},
+            }),
+          };
+        }
+        const current = { ...(state.theme.tokenOverrides ?? {}) };
+        const tokenSet = tokens ? new Set<string>(tokens) : null;
+        for (const key of Object.keys(current)) {
+          const parsed = parseScopedTokenKey(key);
+          if (!parsed) continue;
+          const matchesToken = !tokenSet || tokenSet.has(parsed.token);
+          const matchesScope = !scope || parsed.scope === scope;
+          if (matchesToken && matchesScope) {
+            delete current[key as ThemeCssVar];
+          }
+        }
+        return {
+          theme: syncThemeSideEffects({
+            ...state.theme,
+            tokenOverrides: current,
+          }),
+        };
+      }),
 
     upsertElementStyle: (rule) =>
       set((state) => {
+        const sanitized = sanitizeElementRule(rule);
         const list = state.theme.elementStyles ?? [];
-        const exists = list.some((r) => r.id === rule.id);
+        const exists = list.some((r) => r.id === sanitized.id);
         const nextList = exists
-          ? list.map((r) => (r.id === rule.id ? { ...rule } : r))
-          : [...list, { ...rule }].slice(0, 64);
+          ? list.map((r) => (r.id === sanitized.id ? sanitized : r))
+          : [...list, sanitized].slice(0, 64);
         return {
           theme: syncThemeSideEffects({
             ...state.theme,
@@ -197,8 +247,10 @@ export function createThemeStyleSlice(set: SetThemeSlice): ThemeStyleSlice {
           ...state.theme,
           ...pack.theme,
           tokenOverrides: sanitizeTokenOverrides(pack.theme.tokenOverrides ?? {}),
-          elementStyles: (pack.theme.elementStyles ?? []).slice(0, 64),
-          customCss: pack.theme.customCss.slice(0, MAX_CUSTOM_CSS_LENGTH),
+          elementStyles: (pack.theme.elementStyles ?? [])
+            .slice(0, 64)
+            .map(sanitizeElementRule),
+          customCss: sanitizeCustomCss(pack.theme.customCss),
         }),
       })),
   };

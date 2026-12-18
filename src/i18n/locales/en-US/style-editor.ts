@@ -1,5 +1,130 @@
 /**
  * Dedicated namespace for CSS Customization (L1 Style Lab, L2 Click-to-Style,
- * L3 Pro CSS Studio, Safe Mode). Populated by Track C.
+ * L3 Pro CSS Studio, Safe Mode).
  */
-export const EN_STYLE_EDITOR = {} as const;
+export const EN_STYLE_EDITOR = {
+  // Safe Style Mode Banner
+  'styleEditor.safeMode.title': 'Safe Style Mode Active',
+  'styleEditor.safeMode.desc':
+    'Custom token overrides, element rules, and Pro CSS are temporarily paused.',
+  'styleEditor.safeMode.exit': 'Exit Safe Mode',
+  'styleEditor.safeMode.reset': 'Reset Custom Styles',
+
+  // L1 Style Lab (CustomizeTab + TokenControlRow)
+  'styleEditor.scope.label': 'Override Scope',
+  'styleEditor.scope.all': 'All Modes',
+  'styleEditor.scope.light': 'Light Only',
+  'styleEditor.scope.dark': 'Dark Only',
+  'styleEditor.modifiedCount': '{count} modified',
+  'styleEditor.undo': 'Undo',
+  'styleEditor.redo': 'Redo',
+  'styleEditor.resetAll': 'Reset All',
+  'styleEditor.resetGroup': 'Reset Group',
+  'styleEditor.resetToken': 'Reset token',
+  'styleEditor.launchPicker': 'Click-to-Style',
+  'styleEditor.launchProCss': 'Pro CSS Studio',
+  'styleEditor.wcagPass': 'AA {ratio}:1',
+  'styleEditor.wcagFail': 'Low {ratio}:1',
+  'styleEditor.wcagNudge': 'Auto-fix contrast',
+
+  // 5 Control Groups
+  'styleEditor.group.omnibar': 'OmniBar',
+  'styleEditor.group.clock': 'Hero Clock',
+  'styleEditor.group.cardsGrid': 'Cards & Grid',
+  'styleEditor.group.dockMotion': 'Dock & Motion',
+  'styleEditor.group.colorsTypography': 'Colors & Typography',
+
+  // Control Labels
+  'styleEditor.ctrl.omnibarRadius': 'Corner Radius',
+  'styleEditor.ctrl.omnibarMaxWidth': 'Max Width',
+  'styleEditor.ctrl.omnibarBlur': 'Backdrop Blur',
+  'styleEditor.ctrl.omnibarBorderWidth': 'Border Width',
+  'styleEditor.ctrl.omnibarFontSize': 'Font Size',
+  'styleEditor.ctrl.omnibarBg': 'Background',
+  'styleEditor.ctrl.clockSize': 'Time Size',
+  'styleEditor.ctrl.clockWeight': 'Font Weight',
+  'styleEditor.ctrl.clockTracking': 'Letter Spacing',
+  'styleEditor.ctrl.clockMetaSize': 'Date Size',
+  'styleEditor.ctrl.clockColor': 'Clock Color',
+  'styleEditor.ctrl.cardRadius': 'Card Radius',
+  'styleEditor.ctrl.cardBlur': 'Card Blur',
+  'styleEditor.ctrl.cardBorderWidth': 'Border Width',
+  'styleEditor.ctrl.cardPadding': 'Inner Padding',
+  'styleEditor.ctrl.gridGap': 'Grid Gap',
+  'styleEditor.ctrl.gridRowHeight': 'Row Height',
+  'styleEditor.ctrl.appIconSize': 'App Icon Size',
+  'styleEditor.ctrl.appIconRadius': 'App Icon Radius',
+  'styleEditor.ctrl.dockRadius': 'Dock Radius',
+  'styleEditor.ctrl.dockBlur': 'Dock Blur',
+  'styleEditor.ctrl.dockOffsetBottom': 'Bottom Offset',
+  'styleEditor.ctrl.dockScale': 'Dock Scale',
+  'styleEditor.ctrl.motionDuration': 'Motion Duration',
+  'styleEditor.ctrl.motionEase': 'Easing Curve',
+  'styleEditor.ctrl.primaryColor': 'Primary Accent',
+  'styleEditor.ctrl.bgColor': 'Canvas Background',
+  'styleEditor.ctrl.surfaceColor': 'Card Surface',
+  'styleEditor.ctrl.textColor': 'Primary Text',
+  'styleEditor.ctrl.borderColor': 'Hairline Border',
+  'styleEditor.ctrl.customFont': 'Custom Font Stack',
+
+  // 6 Style Recipes
+  'styleEditor.recipes.title': 'Quick Style Recipes',
+  'styleEditor.recipe.visionGlass.name': 'Vision Glass',
+  'styleEditor.recipe.visionGlass.desc': 'Deep frosted blur with pill surfaces',
+  'styleEditor.recipe.spotlightBar.name': 'Spotlight Bar',
+  'styleEditor.recipe.spotlightBar.desc':
+    'Prominent wide search bar with soft elevation',
+  'styleEditor.recipe.swissSharp.name': 'Swiss Sharp',
+  'styleEditor.recipe.swissSharp.desc': '2px architectural corners and tight grid',
+  'styleEditor.recipe.softClay.name': 'Soft Clay',
+  'styleEditor.recipe.softClay.desc': 'Borderless 28px organic tiles with gentle depth',
+  'styleEditor.recipe.cyberOutline.name': 'Cyber Outline',
+  'styleEditor.recipe.cyberOutline.desc': 'Crisp accent wireframes and snappy motion',
+  'styleEditor.recipe.ghostMinimal.name': 'Ghost Minimal',
+  'styleEditor.recipe.ghostMinimal.desc':
+    'Borderless lightweight canvas with thin clock',
+
+  // L2 Click-to-Style Picker & VisualStyleInspector
+  'styleEditor.picker.banner':
+    'Hover and click any OhMyTab element to style it. Press Esc to cancel.',
+  'styleEditor.picker.cancel': 'Cancel',
+  'styleEditor.inspector.title': 'Element Inspector',
+  'styleEditor.inspector.targetScope': 'Target Scope',
+  'styleEditor.inspector.scopePart': 'All "{part}"',
+  'styleEditor.inspector.scopeWidgetType': 'Widget Type',
+  'styleEditor.inspector.scopeItem': 'This Tile Only',
+  'styleEditor.inspector.pseudoState': 'State',
+  'styleEditor.inspector.pseudoDefault': 'Default',
+  'styleEditor.inspector.quickSliders': 'Quick Properties',
+  'styleEditor.inspector.radius': 'Radius',
+  'styleEditor.inspector.opacity': 'Opacity',
+  'styleEditor.inspector.blur': 'Blur',
+  'styleEditor.inspector.padding': 'Padding',
+  'styleEditor.inspector.clearRule': 'Clear Rule',
+  'styleEditor.inspector.pickAnother': 'Pick Another',
+
+  // L2 CssDeclarationsEditor
+  'styleEditor.decl.title': 'CSS Declarations',
+  'styleEditor.decl.propPlaceholder': 'property (e.g. border-radius)',
+  'styleEditor.decl.valPlaceholder': 'value (e.g. 20px)',
+  'styleEditor.decl.add': 'Add',
+  'styleEditor.decl.empty': 'No custom declarations for this target yet.',
+  'styleEditor.decl.computedRef': 'Computed Reference',
+  'styleEditor.decl.jumpToProCss': 'Open in Pro CSS',
+
+  // L3 Pro CSS Studio
+  'styleEditor.pro.title': 'Pro CSS Studio',
+  'styleEditor.pro.quota': '{used} / {max} KB',
+  'styleEditor.pro.viewCompiled': 'Compiled CSS',
+  'styleEditor.pro.ejectCompiled': 'Eject to Custom CSS',
+  'styleEditor.pro.stylePack': 'Style Pack',
+  'styleEditor.pro.copyPack': 'Copy omt-style1',
+  'styleEditor.pro.copied': 'Copied!',
+  'styleEditor.pro.importPack': 'Import Pack',
+  'styleEditor.pro.importPlaceholder': 'Paste omt-style1:... or JSON style pack',
+  'styleEditor.pro.applyPack': 'Apply',
+  'styleEditor.pro.invalidPack': 'Invalid style pack',
+  'styleEditor.pro.diagnosticsOk': 'No issues',
+  'styleEditor.pro.diagnosticsCount': '{count} issue(s)',
+  'styleEditor.pro.clearCss': 'Clear CSS',
+} as const;
