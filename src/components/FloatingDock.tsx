@@ -2,9 +2,11 @@ import {
   Check,
   Eye,
   EyeSlash,
+  FrameCorners,
   Image as ImageIcon,
   Keyboard,
   Layout,
+  PaintBrush,
   Plus,
   Sliders,
   Sparkle,
@@ -19,8 +21,12 @@ const LazyBgmPlayer = lazy(() => import('@/components/BgmPlayer'));
 
 export interface FloatingDockProps {
   editDesktop: boolean;
+  showcaseActive?: boolean;
+  stylePickerActive?: boolean;
   onOpenGallery: () => void;
   onSetEditDesktop: (editing: boolean) => void;
+  onToggleShowcase?: () => void;
+  onToggleStylePicker?: () => void;
   onOpenWallpaper: () => void;
   onOpenShortcuts: () => void;
   onOpenStudio: () => void;
@@ -28,8 +34,12 @@ export interface FloatingDockProps {
 
 export function FloatingDock({
   editDesktop,
+  showcaseActive = false,
+  stylePickerActive = false,
   onOpenGallery,
   onSetEditDesktop,
+  onToggleShowcase,
+  onToggleStylePicker,
   onOpenWallpaper,
   onOpenShortcuts,
   onOpenStudio,
@@ -151,6 +161,21 @@ export function FloatingDock({
         style={{ backgroundColor: 'var(--omt-outline-variant)' }}
       />
 
+      {onToggleShowcase ? (
+        <IconButton
+          onClick={onToggleShowcase}
+          aria-pressed={showcaseActive}
+          aria-label={t('app.showcase')}
+          title={t('app.showcase')}
+          variant={showcaseActive ? 'tonal' : 'ghost'}
+          size="sm"
+          pill
+          className="h-8 w-8"
+        >
+          <FrameCorners size={16} aria-hidden="true" />
+        </IconButton>
+      ) : null}
+
       <IconButton
         onClick={onOpenWallpaper}
         aria-label={t('wallpaper.centerTitle')}
@@ -161,6 +186,25 @@ export function FloatingDock({
       >
         <ImageIcon size={16} aria-hidden="true" />
       </IconButton>
+
+      {onToggleStylePicker ? (
+        <IconButton
+          onClick={onToggleStylePicker}
+          aria-pressed={stylePickerActive}
+          aria-label={t('app.stylePicker')}
+          title={t('app.stylePicker')}
+          variant={stylePickerActive ? 'tonal' : 'ghost'}
+          size="sm"
+          pill
+          className="h-8 w-8"
+        >
+          <PaintBrush
+            size={16}
+            weight={stylePickerActive ? 'fill' : 'regular'}
+            aria-hidden="true"
+          />
+        </IconButton>
+      ) : null}
 
       <IconButton
         onClick={onOpenShortcuts}

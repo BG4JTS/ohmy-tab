@@ -8,6 +8,8 @@ export const ZH_CORE = {
   'app.editLayout': '编辑桌面',
   'app.zenFocus': '专注模式',
   'app.exitZenFocus': '退出专注',
+  'app.showcase': '沉浸壁纸展示',
+  'app.stylePicker': '点击元素调样式',
   'app.shortcuts': '快捷键',
   'app.paradigm.zen-bento': 'Zen Bento 默认范式',
   'app.paradigm.material-you-m3': 'Google Material Design 3（HCT 动态色调）',
