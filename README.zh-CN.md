@@ -25,7 +25,7 @@ Open-source, privacy-first New Tab for Chrome & Edge — ultra-lightweight, endl
   <img src="https://img.shields.io/badge/遥测追踪-Zero-059669?style=for-the-badge" alt="零遥测追踪" />
 </p>
 
-[为什么做 OhMyTab](#为什么做-ohmytab) · [多范式主题](#三套完整设计范式不止换个主题色) · [壁纸引擎](#壁纸引擎静可赏画动可交互) · [桌面与沙箱](#bento-工作台与开放沙箱) · [硬核底线](#写进-ci-的工程底线) · [快速上手](#快速上手)
+[为什么做 OhMyTab](#为什么做-ohmytab) · [主题与样式工作室](#三套完整设计范式与三层样式工作室) · [壁纸引擎 3.0](#壁纸引擎-30静可赏画动可交互) · [工作台与沙箱](#bento-工作台声明式组件与开放沙箱) · [硬核底线](#写进-ci-的工程底线) · [快速上手](#快速上手)
 
 </div>
 
@@ -41,12 +41,12 @@ Open-source, privacy-first New Tab for Chrome & Edge — ultra-lightweight, endl
 **OhMyTab 拒绝这种妥协。**
 
 > **1. 开箱即用，可用即好用。** `< 16ms` 零白屏首帧直出，克制耐看的默认审美，从第一个标签页就顺手。<br />
-> **2. 极强的客制化能力。** 完整的多范式设计系统、Wallpaper Engine 风格本地动态壁纸、自适应 Bento 网格、Dotfiles JSON 与自定义 CSS。<br />
+> **2. 极强的客制化能力。** 完整的多范式设计系统、三层可视化样式编辑器、原生 `.pkg` WebGL2 动态壁纸、声明式 YAML 小组件与可迁移 Dotfiles JSON。<br />
 > **3. 让你打心底想客制化。** 每一种材质、配色与交互都经得起细看，让你调校新标签页像调校一件趁手的乐器，而不是在丑陋的表单里受罪。
 
 ---
 
-## 三套完整设计范式，不止换个主题色
+## 三套完整设计范式与三层样式工作室
 
 大多数扩展把“换个强调色”叫做主题。OhMyTab 内置的是**三套从色彩科学、圆角几何到动效曲线完全自洽的设计范式**，全部基于 `--omt-*` 语义变量驱动，并经过 **36 组（`范式 × 明暗模式 × 种子色`）WCAG AA 对比度自动化校验**。
 
@@ -56,26 +56,35 @@ Open-source, privacy-first New Tab for Chrome & Edge — ultra-lightweight, endl
 | **Material You (M3)** _(旗舰)_ | ![#6750a4](https://img.shields.io/badge/HCT-6750a4?style=flat-square) ![#eaddff](https://img.shields.io/badge/Tonal-eaddff?style=flat-square)     | **原汁原味的 Google Material Design 3。** 基于 `@material/material-color-utilities`（HCT 色彩空间），动态生成完整色调容器层级（`Lowest` → `Highest`）、`28px` 有机圆角、全胶囊 OmniBar、`8% / 12%` M3 状态层与 `Emphasized Decelerate` 动效，支持从本地壁纸自动取色（`QuantizerCelebi`）。 |
 | **Terminal Mono**              | ![#09090b](https://img.shields.io/badge/Void-09090b?style=flat-square) ![#22c55e](https://img.shields.io/badge/Phosphor-22c55e?style=flat-square) | **极客等宽网格。** 利落 `4px` 切角、等宽字体节奏、高对比度信息反馈，零冗余装饰。                                                                                                                                                                                                           |
 
+### 渐进式三层视觉自定义引擎
+
+按需深入调校，无需离开新标签页，随时可通过 **安全样式模式（Safe Style Mode）** 一键回退：
+
+- **L1 · 样式实验室（Style Lab）** —— 一键套用风格配方（Style Recipes），直观调节毛玻璃模糊、圆角、透明度与语义 Token。
+- **L2 · 点选即改（Click-to-Style Inspector）** —— 基于 `data-omt-part` 部件契约，在桌面上直接点选任意界面元素，实时微调视觉参数与槽位内容。
+- **L3 · Pro CSS Studio** —— 面向进阶用户的自定义 CSS 工作室，提供 `--omt-*` 变量与选择器自动补全、属性提示与实时预览。
+
 ---
 
-## 壁纸引擎：静可赏画，动可交互
+## 壁纸引擎 3.0：静可赏画，动可交互
 
 内置 **7 种壁纸渲染引擎**，搭配本地 L3（IndexedDB / OPFS）离线媒体存储，兼顾表现力与极低资源占用：
 
-- **本地动态壁纸包 _(兼容 Wallpaper Engine 风格)_** —— 导入本地 HTML / WebGL / 视频动态壁纸包，运行在严格的零源 MV3 沙箱（`pack-sandbox.html`）中，支持 `project.json` 参数实时调节与 BGM 音频频谱（FFT）联动。
-- **程序化动态画布** —— DPR 高分屏适配的原生 Canvas 动态背景：`aurora`、`starfield`、`rain`、`waves`、`constellation`、`mesh-flow`、`matrix`。
-- **在线精选图源与自动轮换** —— 接入每日必应（Bing）、Unsplash、Wallhaven、NASA / Wikimedia、Pexels 及自定义 HTTPS 图链，支持按标签页 / 每小时 / 每日自动切换。
-- **离线 4K 本地媒体** —— 本地存储超清图片与循环视频，支持模糊度、暗化遮罩与一键 M3 取色联动。
+- **原生 `.pkg` 2D 场景 WebGL2 渲染器** —— 将 Wallpaper Engine `PKGV` 压缩包流式解压至 OPFS，原生解码 `TEXV/TEXI/TEXB/TEXS` 纹理（PNG/WebP/MP4、S3TC DXT/BC7 与精灵图），支持正交图层、12 种 GLSL 特效、2D 粒子发射器、鼠标视差与 BGM FFT 音频频谱联动；标签页隐藏时自动暂停至 **0% GPU 占用**。
+- **本地 Web / 视频动态壁纸包** —— 导入 HTML / WebGL / 视频动态壁纸包，运行在严格的零源 MV3 沙箱（`pack-sandbox.html`）中，支持 `project.json` 参数实时滑块调节与音频联动。
+- **明暗模式壁纸联动与 Showcase 赏画模式** —— 浅色与深色模式可分别绑定独立壁纸场景（随系统主题自动切换并可选同步 M3 种子色）；支持长按空格、双击空白处、快捷键或闲置自动进入 **Showcase 沉浸赏画模式**，隐去界面纯粹赏画。
+- **程序化画布与在线图源** —— 7 种 DPR 高分屏适配画布（`aurora`、`starfield`、`rain`、`waves`、`constellation`、`mesh-flow`、`matrix`）、每日必应 / Unsplash / Wallhaven / NASA-Wikimedia / Pexels / 自定义 HTTPS 图链与自动轮换（关闭 / 每标签页 / 每小时 / 每日），以及离线 4K 本地图片与循环视频。
 
 ---
 
-## Bento 工作台与开放沙箱
+## Bento 工作台、声明式组件与开放沙箱
 
-- **自适应 Bento 桌面网格** —— Pointer + FLIP 丝滑拖拽重排，基于双轴容器查询（`@container omt-widget`）适配 `2x1` / `2x2` / `4x2` / `4x3` 多种尺寸，支持一键 **Zen 专注模式**（`Alt+Z`）。
+- **自适应 Bento 网格与悬浮 Dock** —— Pointer + FLIP 丝滑拖拽重排，基于双轴容器查询（`@container omt-widget`）适配 `2x1` / `2x2` / `4x2` / `4x3` 多种尺寸，支持自定义悬浮 Dock、自定义全局快捷键与一键 **Zen 专注模式**（`Alt+Z`）。
 - **OmniBar 2.0 命令搜索栏** —— 秒切自定义搜索引擎、实时检索本地快捷链接、`>` 快捷命令面板，以及 CSP 安全的 `=` 内联计算器。
-- **8 个按需懒加载内置组件** —— 时钟与世界时钟、QuickLinks 2.0（分组、拖拽排序、可选图标与书签导入）、Scratchpad 2.0（多便签与可交互 Markdown 清单）、每日待办、番茄钟、倒计时、可选 Open-Meteo 天气、可选书签浏览器。
-- **零源 MV3 组件沙箱与 SDK** —— 第三方及商店组件运行在隔离沙箱（`widget-sandbox.html`）内，通过 Valibot 校验的 `omt:*` RPC 桥接通信，按组件严格隔离存储与域名权限，配套 [`@ohmytab/widget-sdk`](./docs/WIDGET-SDK.md)。
-- **极客友好的 Dotfiles** —— 单一真相源 JSON 导入导出、紧凑 `omt2:` Base64URL 分享码、工作区预设、自定义 CSS，以及完整的 **简体中文 / English** 双语支持。
+- **嵌入式声明式组件引擎（9 个核心离线蓝图）** —— 时钟、快捷链接、每日待办、便签、番茄钟、倒计时、年度进度、习惯热力图与可选书签浏览器；全部基于零 `eval` 声明式运行时驱动，支持 7 种数据管线（`static`、`http-json`、`rss-atom`、`ical`、`local-kv`、`browser`、`system`）与内置 YAML/JSON 蓝图编辑器。
+- **4+1 外部生态适配器与 Registry v3 商店** —— 一键导入 **Glance**、**Homepage**、**Adaptive Cards**、**RSS/OPML** 订阅及自定义 YAML 蓝图，配套零后端静态在线商店与离线兜底目录。
+- **零源 MV3 沙箱与 4 级开发者选项** —— 第三方 `.omtw` / `.js` 组件运行在隔离沙箱（`widget-sandbox.html`）内，经 Valibot 校验的 `omt:*` RPC 桥接通信，按组件严格授权存储与域名，配套 [`@ohmytab/widget-sdk`](./docs/WIDGET-SDK.md)；进阶用户可解锁 4 级安全分级（`disabled` / `strict-local` / `allowlisted` / `experimental`）与全局 Kill Switch。
+- **极客友好的 Dotfiles 与按需双语 i18n** —— 领域切片 JSON 导入导出、安全净化的 `omt2:` Base64URL 分享码、工作区预设，以及拆分为 8 个懒加载命名空间的 **简体中文 / English** 双语支持。
 
 ---
 
@@ -84,12 +93,12 @@ Open-source, privacy-first New Tab for Chrome & Edge — ultra-lightweight, endl
 ```mermaid
 flowchart LR
     Boot["public/boot.js<br/>同步 L1 &lt; 16ms"] --> App["NewTabApp<br/>React 19 + Tailwind v4"]
-    App --> Store["Zustand 状态 + Valibot<br/>L2 Dotfiles"]
-    App --> Theme["多范式主题引擎<br/>Zen · M3 HCT · Mono"]
-    App --> Wall["壁纸引擎<br/>7 大壁纸源 + L3 IDB/OPFS"]
-    Wall -.-> Pack["pack-sandbox.html<br/>零源 MV3 沙箱"]
+    App --> Store["Zustand 切片 + Valibot<br/>L2 Dotfiles"]
+    App --> Theme["主题引擎 + 样式工作室<br/>Zen · M3 HCT · Mono · L1/L2/L3"]
+    App --> Wall["壁纸引擎 3.0<br/>7 大壁纸源 + L3 IDB/OPFS"]
+    Wall -.-> Pack["pack-sandbox.html<br/>&amp; WebGL2 .pkg 场景"]
     App --> Grid["Bento 网格 + OmniBar 2.0"]
-    Grid --> Builtin["8 个懒加载内置组件"]
+    Grid --> Decl["声明式组件引擎<br/>9 核心蓝图 + 4+1 生态适配"]
     Grid -.-> Sandbox["widget-sandbox.html<br/>omt:* RPC + SDK"]
 ```
 
@@ -99,13 +108,13 @@ flowchart LR
 
 “轻量、隐私、不白屏”不是宣传口号，而是每次提交必须通过 `pnpm gate` 自动化门禁的硬约束：
 
-| 维度               | 强制门禁标准                                                                                                          |
-| :----------------- | :-------------------------------------------------------------------------------------------------------------------- |
-| **零白屏冷启动**   | 同步脚本 `public/boot.js`（原始体积 `<= 1.5 KB`）在 React 挂载前首帧注入主题变量（`< 16ms`）                          |
-| **严苛包体预算**   | 入口 JS `<= 32 KB` gzip · 总代码 `<= 300 KB` gzip · 总产物 `<= 315 KB` gzip（构建期自动裁剪未用 Phosphor 图标字重）   |
-| **次级模块懒加载** | M3 色彩引擎、壁纸库、调试面板与沙箱宿主**严禁**进入冷启动预加载列表                                                   |
-| **最小权限原则**   | 默认 Manifest **仅申请** `storage` 与 `unlimitedStorage`；`bookmarks`、`topSites`、`favicon` 全部按需授权             |
-| **自动化视觉质检** | 36 组合 WCAG AA 对比度矩阵 + 静态设计卫生审计（单组件 `<= 400` 行、零硬编码色值）+ Playwright 零重叠与 Axe 无障碍检测 |
+| 维度               | 强制门禁标准                                                                                                                             |
+| :----------------- | :--------------------------------------------------------------------------------------------------------------------------------------- |
+| **零白屏冷启动**   | 同步脚本 `public/boot.js`（原始体积 `<= 1.5 KB`）在 React 挂载前首帧注入主题变量（`< 16ms`）                                             |
+| **严苛包体预算**   | 入口 JS `<= 32 KB` gzip · 单分包 `<= 80 KB` gzip · 总代码 `<= 400 KB` gzip · 总产物 `<= 415 KB` gzip（构建期裁剪未用 Phosphor 图标字重） |
+| **次级模块懒加载** | M3 色彩引擎、`.pkg` WebGL2 渲染器、三层样式编辑器、YAML 编辑器、壁纸库、调试面板与沙箱宿主**严禁**进入冷启动预加载                       |
+| **最小权限原则**   | 默认 Manifest **仅申请** `storage` 与 `unlimitedStorage`；`bookmarks`、`topSites`、`favicon` 全部按需授权                                |
+| **自动化质量质检** | 36 组合 WCAG AA 对比度矩阵 + 静态设计卫生（单组件 `<= 400` 行、零硬编码色值）+ 5 项 i18n 审计 + Playwright 零重叠与 Axe 无障碍检测       |
 
 <details>
 <summary><strong>OhMyTab 永远拒绝加入的东西</strong></summary>
@@ -134,7 +143,7 @@ pnpm dev:edge   # Microsoft Edge
 # 3. 构建生产版 MV3 扩展
 pnpm build
 
-# 4. 运行全量质量门禁（Lint、类型检查、设计卫生、Wiki 审计、Registry、单测、构建、包体预算）
+# 4. 运行全量质量门禁（Lint、类型检查、设计卫生、i18n、Wiki 审计、Registry、单测、构建、包体预算）
 pnpm gate
 ```
 
@@ -142,7 +151,7 @@ pnpm gate
 
 1. 执行 `pnpm build`（Edge 可执行 `pnpm build:edge`）。
 2. 打开 `chrome://extensions` 或 `edge://extensions`。
-3. 开启右上角 **开发者模式**，点击 **加载已解压的扩展程序**，选择 `.output/chrome-mv3` 目录即可。
+3. 开启右上角 **开发者模式**，点击 **加载已解压的扩展程序**，选择 `.output/chrome-mv3`（Edge 为 `.output/edge-mv3`）目录即可。
 
 ---
 

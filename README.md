@@ -25,7 +25,7 @@ Open-source, privacy-first New Tab for Chrome & Edge — ultra-lightweight, endl
   <img src="https://img.shields.io/badge/Telemetry-Zero-059669?style=for-the-badge" alt="Zero Telemetry" />
 </p>
 
-[Why OhMyTab](#why-ohmytab) · [Themes](#three-design-paradigms-not-just-accent-swaps) · [Wallpapers](#wallpaper-engine-built-for-motion--stillness) · [Workspace](#bento-workspace--open-sandbox) · [Guarantees](#hard-engineering-guarantees) · [Quick Start](#quick-start)
+[Why OhMyTab](#why-ohmytab) · [Themes & Style Studio](#three-design-paradigms--3-layer-style-studio) · [Wallpapers](#wallpaper-engine-30-built-for-motion--stillness) · [Workspace & Widgets](#bento-workspace-declarative-widgets--open-sandbox) · [Guarantees](#hard-engineering-guarantees) · [Quick Start](#quick-start)
 
 </div>
 
@@ -41,12 +41,12 @@ You open a new tab **50+ times a day**. Yet almost every New Tab extension force
 **OhMyTab refuses that trade-off.**
 
 > **1. Effortless out of the box.** Instant `< 16ms` first paint, restrained defaults, and keyboard-first flow from tab one.<br />
-> **2. Endlessly customizable.** Full design-system paradigms, Wallpaper Engine-style dynamic packs, adaptive Bento tiles, Dotfiles JSON, and Custom CSS.<br />
+> **2. Endlessly customizable.** Full design-system paradigms, a 3-layer visual Style Editor, native `.pkg` WebGL2 wallpapers, declarative YAML widgets, and portable Dotfiles JSON.<br />
 > **3. Built to make you _want_ to customize.** Every theme, surface, and interaction is crafted so tweaking your tab feels like tuning an instrument — never fighting a settings maze.
 
 ---
 
-## Three Design Paradigms, Not Just Accent Swaps
+## Three Design Paradigms & 3-Layer Style Studio
 
 Most extensions call a hex color picker a "theme." OhMyTab ships **complete, self-consistent design paradigms** driven by semantic `--omt-*` tokens and verified across **36 (`paradigm × mode × seed`) WCAG AA contrast combinations**.
 
@@ -56,26 +56,35 @@ Most extensions call a hex color picker a "theme." OhMyTab ships **complete, sel
 | **Material You (M3)** _(Flagship)_ | ![#6750a4](https://img.shields.io/badge/HCT-6750a4?style=flat-square) ![#eaddff](https://img.shields.io/badge/Tonal-eaddff?style=flat-square)     | **Authentic Google Material Design 3.** Powered by `@material/material-color-utilities` (HCT color space) — full tonal surface hierarchy (`Lowest` → `Highest`), `28px` organic containers, full-pill OmniBar, `8% / 12%` M3 state layers, `Emphasized Decelerate` motion, and live seed extraction directly from your wallpaper (`QuantizerCelebi`). |
 | **Terminal Mono**                  | ![#09090b](https://img.shields.io/badge/Void-09090b?style=flat-square) ![#22c55e](https://img.shields.io/badge/Phosphor-22c55e?style=flat-square) | **Razor-sharp developer grid.** Tight `4px` corners, monospace rhythm, high-contrast signals, zero visual fluff.                                                                                                                                                                                                                                      |
 
+### Progressive 3-Layer Visual Customization
+
+Go as deep as you want without leaving the page — all safely reversible with one-click **Safe Style Mode**:
+
+- **L1 · Style Lab** — One-click style recipes and visual sliders for surface glass, radii, opacity, and semantic `--omt-*` tokens.
+- **L2 · Click-to-Style Inspector** — Powered by the `data-omt-part` contract: click any element on the canvas to tweak its live tokens, layout, or slot content on the spot.
+- **L3 · Pro CSS Studio** — Full custom CSS editor with token/selector autocomplete, declaration hints, and live preview.
+
 ---
 
-## Wallpaper Engine: Built for Motion & Stillness
+## Wallpaper Engine 3.0: Built for Motion & Stillness
 
 Seven distinct backdrop engines backed by local L3 IndexedDB / OPFS storage — because your new tab should feel alive without burning your CPU.
 
-- **Local Dynamic Packs _(Wallpaper Engine-compatible)_** — Import local HTML/WebGL/video wallpaper packs into a strict null-origin MV3 sandbox (`pack-sandbox.html`), complete with live `project.json` property sliders/toggles and BGM FFT audio reactivity.
-- **Generative Live Canvas** — DPR-aware procedural shaders & canvases: `aurora`, `starfield`, `rain`, `waves`, `constellation`, `mesh-flow`, `matrix`.
-- **Curated & Online Galleries** — Daily Bing, Unsplash, Wallhaven, NASA / Wikimedia, Pexels, custom HTTPS URLs, and automatic rotation (`off` / `tab` / `hourly` / `daily`).
-- **Offline 4K Media** — Store your own high-res images and looping videos locally with blur, dimming, and instant M3 color extraction.
+- **Native `.pkg` 2D Scene WebGL2 Renderer** — Stream-unpacks Wallpaper Engine `PKGV` archives straight into OPFS, decodes `TEXV/TEXI/TEXB/TEXS` textures (PNG/WebP/MP4, S3TC DXT/BC7, sprite sheets), and renders orthographic layers, 12 GLSL effects, 2D particle emitters, pointer parallax, and BGM FFT audio reactivity — pausing to **0% GPU** when the tab is hidden.
+- **Local Web & Video Dynamic Packs** — Import HTML/WebGL/video wallpaper packs into a strict null-origin MV3 sandbox (`pack-sandbox.html`), with live `project.json` property sliders/toggles and audio spectrum bridging.
+- **Light / Dark Mode Scene Linking & Showcase Mode** — Bind separate wallpaper scenes to Light and Dark modes (with optional M3 seed sync on system switch), and enter **Showcase Mode** (hold `Space`, double-click blank canvas, hotkey, or idle) to enjoy pure uninterrupted artwork.
+- **Generative Live Canvas & Online Galleries** — 7 DPR-aware procedural canvases (`aurora`, `starfield`, `rain`, `waves`, `constellation`, `mesh-flow`, `matrix`), online providers (Daily Bing, Unsplash, Wallhaven, NASA / Wikimedia, Pexels, custom HTTPS URLs) with automatic rotation (`off` / `tab` / `hourly` / `daily`), plus offline 4K media with blur and dimming.
 
 ---
 
-## Bento Workspace & Open Sandbox
+## Bento Workspace, Declarative Widgets & Open Sandbox
 
-- **Fluid Bento Grid** — Pointer + FLIP drag-and-drop, multi-size responsive tiles (`2x1`, `2x2`, `4x2`, `4x3`) powered by dual-axis `@container omt-widget` queries, and instant **Zen Focus Mode** (`Alt+Z`).
+- **Fluid Bento Grid & Customizable Dock** — Pointer + FLIP drag-and-drop, multi-size responsive tiles (`2x1`, `2x2`, `4x2`, `4x3`) powered by dual-axis `@container omt-widget` queries, customizable floating dock, customizable global shortcuts, and instant **Zen Focus Mode** (`Alt+Z`).
 - **OmniBar 2.0** — Switch search engines on the fly, search local QuickLinks instantly, trigger `>` commands, or evaluate math inline with a CSP-safe `=` calculator.
-- **8 Lazy-Loaded Built-in Widgets** — Clock & World Clock, QuickLinks 2.0 (groups, drag-reorder, optional favicons & bookmark import), Scratchpad 2.0 (multi-note & interactive Markdown checklists), Daily Focus Todo, Pomodoro Timer, Countdowns, Opt-in Open-Meteo Weather, and Optional Bookmarks Explorer.
-- **Null-Origin Widget Sandbox & SDK** — Third-party widgets run in an isolated MV3 sandbox (`widget-sandbox.html`) over a Valibot-validated `omt:*` RPC bridge, with strict per-widget storage/domain permissions and [`@ohmytab/widget-sdk`](./docs/WIDGET-SDK.md).
-- **Hackable Dotfiles** — Single-source-of-truth JSON export/import, compact `omt2:` Base64URL share codes, workspace presets, Custom CSS, and full **English / 简体中文** i18n.
+- **Embedded Declarative Widget Engine (9 Core Offline Blueprints)** — Clock, QuickLinks, Daily Todo, Scratchpad, Pomodoro, Countdowns, Year Progress, Habit Heatmap, and Optional Bookmarks Explorer — all powered by a zero-`eval` declarative runtime supporting 7 data pipelines (`static`, `http-json`, `rss-atom`, `ical`, `local-kv`, `browser`, `system`) and a built-in YAML/JSON blueprint editor.
+- **4+1 Ecosystem Adapters & Registry v3** — Import existing widgets from **Glance**, **Homepage**, **Adaptive Cards**, **RSS/OPML**, or custom YAML blueprints, and browse the zero-backend static marketplace with offline fallback.
+- **Null-Origin MV3 Sandbox & 4-Tier Developer Options** — Third-party `.omtw` / `.js` widgets run in `widget-sandbox.html` over a Valibot-validated `omt:*` RPC bridge with strict per-widget storage/domain consent and [`@ohmytab/widget-sdk`](./docs/WIDGET-SDK.md). Power users can unlock 4-tier Developer Options (`disabled` / `strict-local` / `allowlisted` / `experimental`) with a global Kill Switch.
+- **Hackable Dotfiles & Lazy Bilingual i18n** — Domain-sliced JSON export/import, sanitized `omt2:` Base64URL share codes, workspace presets, and **English / 简体中文** split into 8 lazy-loaded namespaces.
 
 ---
 
@@ -84,12 +93,12 @@ Seven distinct backdrop engines backed by local L3 IndexedDB / OPFS storage — 
 ```mermaid
 flowchart LR
     Boot["public/boot.js<br/>Sync L1 &lt; 16ms"] --> App["NewTabApp<br/>React 19 + Tailwind v4"]
-    App --> Store["Zustand Store + Valibot<br/>L2 Dotfiles"]
-    App --> Theme["Theme Engine<br/>Zen · M3 HCT · Mono"]
-    App --> Wall["Wallpaper Engine<br/>7 Sources + L3 IDB/OPFS"]
-    Wall -.-> Pack["pack-sandbox.html<br/>Null-Origin MV3"]
+    App --> Store["Zustand Slices + Valibot<br/>L2 Dotfiles"]
+    App --> Theme["Theme Engine + Style Studio<br/>Zen · M3 HCT · Mono · L1/L2/L3"]
+    App --> Wall["Wallpaper Engine 3.0<br/>7 Sources + L3 IDB/OPFS"]
+    Wall -.-> Pack["pack-sandbox.html<br/>&amp; WebGL2 .pkg Scene"]
     App --> Grid["Bento Grid + OmniBar 2.0"]
-    Grid --> Builtin["8 Lazy Built-in Widgets"]
+    Grid --> Decl["Declarative Engine<br/>9 Blueprints + 4+1 Adapters"]
     Grid -.-> Sandbox["widget-sandbox.html<br/>omt:* RPC + SDK"]
 ```
 
@@ -99,13 +108,13 @@ flowchart LR
 
 We don't put "fast and private" in marketing copy and hope for the best. Every commit is gated by `pnpm gate`:
 
-| Principle                  | Enforced Invariant                                                                                                                                 |
-| :------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Zero-FOUC Cold Start**   | Synchronous `public/boot.js` (`<= 1.5 KB` raw) paints accurate tokens on frame 1 (`< 16ms`) before React mounts                                    |
-| **Ruthless Bundle Budget** | Entry JS `<= 32 KB` gzip · Total code `<= 300 KB` gzip · Total bundle `<= 315 KB` gzip (with build-time Phosphor icon weight pruning)              |
-| **Strict Lazy Isolation**  | M3 color engine, wallpaper gallery, debug inspector & sandbox hosts are **forbidden** from cold-start preloads                                     |
-| **Minimal Permissions**    | Default manifest contains **only** `storage` & `unlimitedStorage`; `bookmarks`, `topSites`, `favicon` stay strictly opt-in                         |
-| **Zero-Slop Visual QA**    | 36-combo WCAG AA contrast matrix + static design hygiene audit (`<= 400` lines/component, zero hardcoded hex) + Playwright zero-overlap & Axe A11y |
+| Principle                  | Enforced Invariant                                                                                                                                              |
+| :------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Zero-FOUC Cold Start**   | Synchronous `public/boot.js` (`<= 1.5 KB` raw) paints accurate tokens on frame 1 (`< 16ms`) before React mounts                                                 |
+| **Ruthless Bundle Budget** | Entry JS `<= 32 KB` gzip · Single chunk `<= 80 KB` gzip · Total code `<= 400 KB` gzip · Total bundle `<= 415 KB` gzip (with build-time Phosphor weight pruning) |
+| **Strict Lazy Isolation**  | M3 color engine, `.pkg` WebGL2 renderer, Style Editor, YAML editor, wallpaper gallery, debug inspector & sandbox hosts are **forbidden** from cold preloads     |
+| **Minimal Permissions**    | Default manifest contains **only** `storage` & `unlimitedStorage`; `bookmarks`, `topSites`, `favicon` stay strictly opt-in                                      |
+| **Zero-Slop Automated QA** | 36-combo WCAG AA contrast matrix + static design hygiene (`<= 400` lines/component, zero hardcoded hex) + 5-check i18n audit + Playwright zero-overlap & Axe    |
 
 <details>
 <summary><strong>What OhMyTab Refuses to Ship</strong></summary>
@@ -134,7 +143,7 @@ pnpm dev:edge   # Microsoft Edge
 # 3. Build production MV3 extension
 pnpm build
 
-# 4. Run the full quality gate (lint, typecheck, hygiene, wiki, registry, tests, build, budget)
+# 4. Run the full quality gate (lint, typecheck, hygiene, i18n, wiki, registry, tests, build, budget)
 pnpm gate
 ```
 
@@ -142,7 +151,7 @@ pnpm gate
 
 1. Run `pnpm build` (or `pnpm build:edge`).
 2. Open `chrome://extensions` or `edge://extensions`.
-3. Enable **Developer mode**, click **Load unpacked**, and select `.output/chrome-mv3`.
+3. Enable **Developer mode**, click **Load unpacked**, and select `.output/chrome-mv3` (or `.output/edge-mv3`).
 
 ---
 
