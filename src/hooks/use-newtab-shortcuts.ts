@@ -3,6 +3,8 @@ import {
   matchShortcutEvent,
   resolveShortcutBinding,
 } from '@/commands/shortcut-matcher';
+import { getExtensionVersion } from '@/components/debug/debug-diagnostics';
+import type { HelpTabId } from '@/components/help/HelpCenterModal';
 import { useDebugStore } from '@/stores/use-debug-store';
 import { useSettingsStore } from '@/stores/use-settings-store';
 import { useStyleEditorStore } from '@/stores/use-style-editor-store';
@@ -12,6 +14,10 @@ import {
   isSafeStyleModeActive,
   setSafeStyleMode,
 } from '@/themes/apply-theme';
+import {
+  hasWhatsNewVersion,
+  shouldShowOnboardingOnBoot,
+} from '@/utils/onboarding-storage';
 import type { DeclarativeWidgetSpec } from '@/widgets/declarative/schema';
 
 export interface BlueprintEditorLaunchDetail {
@@ -37,7 +43,10 @@ export function useNewTabShell() {
   const proCssOpen = useStyleEditorStore((s) => s.proCssOpen);
 
   const [studioOpen, setStudioOpen] = useState(false);
-  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [helpTab, setHelpTab] = useState<HelpTabId | null>(null);
+  const [onboardingOpen, setOnboardingOpen] = useState(false);
+  const [tourActive, setTourActive] = useState(false);
+  const [hasWhatsNew, setHasWhatsNew] = useState(false);
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [wallpaperOpen, setWallpaperOpen] = useState(false);
   const [editDesktop, setEditDesktop] = useState(false);
@@ -45,6 +54,25 @@ export function useNewTabShell() {
     null,
   );
   const [devSandboxOpen, setDevSandboxOpen] = useState(false);
+
+  const shortcutsOpen = helpTab !== null;
+  const setShortcutsOpen = useCallback((open: boolean) => {
+    setHelpTab(open ? 'shortcuts' : null);
+  }, []);
+  const openHelp = useCallback((tab: HelpTabId = 'quickstart') => {
+    setHelpTab(tab);
+    setHasWhatsNew(false);
+  }, []);
+
+  useEffect(() => {
+    const version = getExtensionVersion();
+    const shouldShow = shouldShowOnboardingOnBoot(version);
+    if (shouldShow) {
+      const timer = window.setTimeout(() => setOnboardingOpen(true), 120);
+      return () => window.clearTimeout(timer);
+    }
+    setHasWhatsNew(hasWhatsNewVersion(version));
+  }, []);
 
   const toggleEditDesktop = useCallback(() => setEditDesktop((prev) => !prev), []);
   const toggleStylePicker = useCallback(() => {
@@ -92,7 +120,9 @@ export function useNewTabShell() {
 
       if (event.key === 'Escape') {
         setStudioOpen(false);
-        setShortcutsOpen(false);
+        setHelpTab(null);
+        setOnboardingOpen(false);
+        setTourActive(false);
         setGalleryOpen(false);
         setWallpaperOpen(false);
         setEditDesktop(false);
@@ -145,7 +175,11 @@ export function useNewTabShell() {
         ],
         ['wallpaper.openCenter', () => setWallpaperOpen((p) => !p)],
         ['studio.open', () => setStudioOpen((p) => !p)],
-        ['shortcuts.openModal', () => setShortcutsOpen((p) => !p), true],
+        [
+          'shortcuts.openModal',
+          () => setHelpTab((prev) => (prev ? null : 'shortcuts')),
+          true,
+        ],
       ];
 
       for (const [id, run, skipInInput] of bindings) {
@@ -179,20 +213,43 @@ export function useNewTabShell() {
     };
 
     const onOpenSandbox = () => setDevSandboxOpen(true);
+    const onOpenHelp = (event: Event) => {
+      const detail = (event as CustomEvent<{ tab?: HelpTabId } | undefined>).detail;
+      setHelpTab(detail?.tab ?? 'quickstart');
+      setHasWhatsNew(false);
+    };
+    const onStartOnboarding = () => {
+      setHelpTab(null);
+      setTourActive(false);
+      setOnboardingOpen(true);
+    };
+    const onStartTour = () => {
+      setHelpTab(null);
+      setOnboardingOpen(false);
+      setTourActive(true);
+    };
 
     window.addEventListener('keydown', onGlobalKey);
     window.addEventListener('omt:open-blueprint-editor', onOpenBlueprint);
     window.addEventListener('omt:open-dev-sandbox', onOpenSandbox);
+    window.addEventListener('omt:open-help', onOpenHelp);
+    window.addEventListener('omt:start-onboarding', onStartOnboarding);
+    window.addEventListener('omt:start-tour', onStartTour);
     return () => {
       window.removeEventListener('keydown', onGlobalKey);
       window.removeEventListener('omt:open-blueprint-editor', onOpenBlueprint);
       window.removeEventListener('omt:open-dev-sandbox', onOpenSandbox);
+      window.removeEventListener('omt:open-help', onOpenHelp);
+      window.removeEventListener('omt:start-onboarding', onStartOnboarding);
+      window.removeEventListener('omt:start-tour', onStartTour);
     };
   }, [setParadigm, toggleZenMode, toggleDebugMode, toggleStylePicker]);
 
   const hasOpenModal =
     studioOpen ||
     shortcutsOpen ||
+    onboardingOpen ||
+    tourActive ||
     galleryOpen ||
     wallpaperOpen ||
     blueprintEditor !== null ||
@@ -204,6 +261,14 @@ export function useNewTabShell() {
   return {
     studioOpen,
     setStudioOpen,
+    helpTab,
+    setHelpTab,
+    openHelp,
+    onboardingOpen,
+    setOnboardingOpen,
+    tourActive,
+    setTourActive,
+    hasWhatsNew,
     shortcutsOpen,
     setShortcutsOpen,
     galleryOpen,

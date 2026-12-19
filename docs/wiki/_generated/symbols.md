@@ -45,6 +45,21 @@ Compact AST-extracted export index for `src/` and `packages/widget-sdk/src/`.
 
 - `src/components/developer/DeveloperSandboxDrawer.tsx`: `interface:DeveloperSandboxDrawerProps`, `fn:DeveloperSandboxDrawer`, `default:DeveloperSandboxDrawer`
 
+## `src/components/help`
+
+- `src/components/help/FaqPrivacyTab.tsx`: `fn:FaqPrivacyTab`
+- `src/components/help/FeedbackAboutTab.tsx`: `fn:FeedbackAboutTab`
+- `src/components/help/HelpCenterModal.tsx`: `type:HelpTabId`, `interface:HelpCenterModalProps`, `default fn:HelpCenterModal`
+- `src/components/help/QuickStartTab.tsx`: `interface:QuickStartTabProps`, `fn:QuickStartTab`
+- `src/components/help/ShortcutsTab.tsx`: `fn:ShortcutsTab`
+
+## `src/components/onboarding`
+
+- `src/components/onboarding/OnboardingModal.tsx`: `interface:OnboardingModalProps`, `default fn:OnboardingModal`
+- `src/components/onboarding/OnboardingSteps.tsx`: `fn:OnboardingStepOne`, `fn:OnboardingStepTwo`, `fn:OnboardingStepThree`
+- `src/components/onboarding/OnboardingTourOverlay.tsx`: `interface:OnboardingTourOverlayProps`, `default fn:OnboardingTourOverlay`
+- `src/components/onboarding/onboarding-steps.ts`: `const:ONBOARDING_PARADIGM_OPTIONS`, `const:ONBOARDING_MODE_OPTIONS`, `const:ONBOARDING_LOCALE_OPTIONS`, `const:ONBOARDING_TRICKS`, `interface:TourStepConfig`, `const:TOUR_STEPS`, `fn:isTourTargetVisible`, `fn:resolveActiveTourSteps`
+
 ## `src/components/store`
 
 - `src/components/store/AppStoreTab.tsx`: `interface:AppStoreTabProps`, `fn:AppStoreTab`
@@ -127,6 +142,7 @@ Compact AST-extracted export index for `src/` and `packages/widget-sdk/src/`.
 - `src/i18n/locales/en-US/core.ts`: `const:EN_CORE`
 - `src/i18n/locales/en-US/debug.ts`: `const:EN_DEBUG`
 - `src/i18n/locales/en-US/desktop.ts`: `const:EN_DESKTOP`
+- `src/i18n/locales/en-US/help.ts`: `const:EN_HELP`
 - `src/i18n/locales/en-US/store.ts`: `const:EN_STORE`
 - `src/i18n/locales/en-US/studio.ts`: `const:EN_STUDIO`
 - `src/i18n/locales/en-US/style-editor.ts`: `const:EN_STYLE_EDITOR`
@@ -135,6 +151,7 @@ Compact AST-extracted export index for `src/` and `packages/widget-sdk/src/`.
 - `src/i18n/locales/zh-CN/core.ts`: `const:ZH_CORE`
 - `src/i18n/locales/zh-CN/debug.ts`: `const:ZH_DEBUG`
 - `src/i18n/locales/zh-CN/desktop.ts`: `const:ZH_DESKTOP`
+- `src/i18n/locales/zh-CN/help.ts`: `const:ZH_HELP`
 - `src/i18n/locales/zh-CN/store.ts`: `const:ZH_STORE`
 - `src/i18n/locales/zh-CN/studio.ts`: `const:ZH_STUDIO`
 - `src/i18n/locales/zh-CN/style-editor.ts`: `const:ZH_STYLE_EDITOR`
@@ -220,8 +237,10 @@ Compact AST-extracted export index for `src/` and `packages/widget-sdk/src/`.
 ## `src/utils`
 
 - `src/utils/ambient-audio.ts`: `const:ambientAudio`
-- `src/utils/browser-permissions.ts`: `type:OptionalPermissionName`, `interface:BrowserBookmarkEntry`, `fn:hasOptionalPermission`, `fn:requestOptionalPermission`, `fn:hasOptionalOriginPermission`, `fn:requestOptionalOriginPermission`, `fn:getExtensionFaviconUrl`, `fn:fetchBrowserBookmarks`, `fn:fetchTopSites`
+- `src/utils/browser-permissions.ts`: `type:OptionalPermissionName`, `interface:BrowserBookmarkEntry`, `fn:hasOptionalPermission`, `fn:requestOptionalPermission`, `fn:hasOptionalOriginPermission`, `fn:requestOptionalOriginPermission`, `fn:removeOptionalPermission`, `fn:removeOptionalOriginPermission`, `fn:getAllGrantedPermissions`, `fn:getExtensionFaviconUrl`, `fn:fetchBrowserBookmarks`, `fn:fetchTopSites`
+- `src/utils/feedback-builder.ts`: `const:REPO_OWNER`, `const:REPO_NAME`, `const:REPO_URL`, `const:ISSUES_NEW_URL`, `const:DISCUSSIONS_URL`, `const:RELEASES_URL`, `const:PRIVACY_URL`, `const:MAX_ISSUE_URL_LENGTH`, `fn:detectBrowserSummary`, `fn:detectPlatformSummary`, `fn:buildCompactDiagnosticsSummary`, `fn:buildBugReportIssueUrl`, `fn:buildFeatureRequestIssueUrl`, `fn:buildDiagnosticsDownloadFilename`, `fn:downloadSanitizedDiagnosticsJson`
 - `src/utils/icon-uri.ts`: `type:IconUriScheme`, `const:DEFAULT_ICON_CDN_BASE_URL`, `const:DEFAULT_FALLBACK_PH_ICON`, `interface:ParsedIconUri`, `interface:ResolveIconUriOptions`, `interface:ResolvedPhosphorIcon`, `interface:ResolvedRemoteIcon`, `interface:ResolvedFallbackIcon`, `type:ResolvedIconUri`, `type:IconCacheResolver`, `fn:registerLocalPhosphorIcons`, `fn:getLocalPhosphorIcon`, `fn:registerIconCacheResolver`, `fn:parseIconUri`, `fn:resolveIconUri`, `fn:resolveIconUriAsync`, `fn:installIconL3Cache`, `fn:clearIconMemoryCache`
+- `src/utils/onboarding-storage.ts`: `const:ONBOARDING_STORAGE_KEY`, `const:CURRENT_ONBOARDING_VERSION`, `type:OnboardingStatus`, `interface:OnboardingState`, `fn:saveOnboardingState`, `fn:getOnboardingState`, `fn:resolveInitialOnboardingState`, `fn:shouldShowOnboardingOnBoot`, `fn:hasWhatsNewVersion`, `fn:markOnboardingStatus`, `fn:markTourCompleted`, `fn:markWhatsNewSeen`
 - `src/utils/safe-fetch.ts`: `const:SAFE_FETCH_DEFAULT_TIMEOUT_MS`, `const:SAFE_FETCH_MAX_TIMEOUT_MS`, `const:SAFE_FETCH_MAX_RESPONSE_BYTES`, `type:SafeFetchErrorCode`, `class:SafeFetchError`, `interface:SafeFetchRequest`, `interface:SafeFetchResponse`, `interface:SafeFetchUrlOptions`, `interface:SafeFetchOptions`, `fn:isPrivateOrLocalHost`, `fn:normalizeLanAllowlistEntry`, `fn:validateSafeFetchUrl`, `fn:safeFetch`
 - `src/utils/safe-math.ts`: `fn:evaluateSafeMath`
 - `src/utils/wallpaper-services.ts`: `interface:BingWallpaperData`, `const:ONLINE_WALLPAPER_URLS`, `fn:fetchBingWallpaper`

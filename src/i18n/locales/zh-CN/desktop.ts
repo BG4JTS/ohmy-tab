@@ -18,7 +18,6 @@ export const ZH_DESKTOP = {
 
   // Shortcuts Modal
   'shortcuts.title': '快捷键速查',
-  'shortcuts.close': '关闭快捷键弹窗',
   'shortcuts.focusSearch': '聚焦 OmniBar 搜索 / 命令面板',
   'shortcuts.slashSearch': '快速聚焦搜索（非输入状态下）',
   'shortcuts.toggleZen': '切换 Zen 专注模式',

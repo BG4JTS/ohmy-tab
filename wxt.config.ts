@@ -1,8 +1,15 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { extname, join } from 'node:path';
 import tailwindcss from '@tailwindcss/vite';
 import type { Plugin } from 'vite';
 import { defineConfig } from 'wxt';
+
+const IS_STORE_BUILD = process.env.OMT_BUILD_PROFILE === 'store';
+const PKG_VERSION = (
+  JSON.parse(readFileSync(join(process.cwd(), 'package.json'), 'utf8')) as {
+    version: string;
+  }
+).version;
 
 const SAFE_DEFAULT_PHOSPHOR_WEIGHTS = new Set(['regular', 'bold', 'fill', 'duotone']);
 
@@ -226,19 +233,23 @@ export default defineConfig({
   srcDir: 'src',
   modules: ['@wxt-dev/module-react'],
   manifest: {
-    name: 'OhMyTab',
-    short_name: 'OhMyTab',
-    description:
-      'Lightweight, open-source New Tab for Chrome & Edge with Multi-Paradigm Themes & Material Design 3.',
+    default_locale: 'en',
+    name: '__MSG_extName__',
+    short_name: '__MSG_extShortName__',
+    description: '__MSG_extDescription__',
+    homepage_url: 'https://bg4jts.github.io/ohmy-tab/',
     permissions: ['storage', 'unlimitedStorage'],
     optional_permissions: ['bookmarks', 'topSites', 'favicon'],
     optional_host_permissions: ['https://*/*'],
     sandbox: {
-      pages: ['pack-sandbox.html', 'widget-sandbox.html'],
+      pages: IS_STORE_BUILD
+        ? ['pack-sandbox.html']
+        : ['pack-sandbox.html', 'widget-sandbox.html'],
     },
     content_security_policy: {
-      sandbox:
-        "sandbox allow-scripts allow-forms allow-popups allow-modals; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:; child-src 'self' blob: data:; frame-src 'self' blob: data:; worker-src 'self' blob:;",
+      sandbox: IS_STORE_BUILD
+        ? "sandbox allow-scripts allow-forms allow-popups allow-modals; script-src 'self' 'unsafe-inline' blob:; child-src 'self' blob: data:; frame-src 'self' blob: data:; worker-src 'self' blob:;"
+        : "sandbox allow-scripts allow-forms allow-popups allow-modals; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:; child-src 'self' blob: data:; frame-src 'self' blob: data:; worker-src 'self' blob:;",
     },
     icons: {
       16: 'icon/16.png',
@@ -248,12 +259,23 @@ export default defineConfig({
     },
   },
   vite: () => ({
+    define: {
+      __OMT_STORE_BUILD__: JSON.stringify(IS_STORE_BUILD),
+      __OMT_VERSION__: JSON.stringify(PKG_VERSION),
+    },
     plugins: [tailwindcss(), prunePhosphorWeights(), pureMaterialColorUtilities()],
     build: {
       target: 'esnext',
     },
   }),
   hooks: {
+    'build:done': (wxt) => {
+      if (!IS_STORE_BUILD) return;
+      const widgetSandboxPath = join(wxt.config.outDir, 'widget-sandbox.html');
+      if (existsSync(widgetSandboxPath)) {
+        rmSync(widgetSandboxPath, { force: true });
+      }
+    },
     'vite:build:extendConfig': (_entrypoints, viteConfig) => {
       // Only apply vendor chunk splitting to multi-page HTML builds (e.g. newtab),
       // never to IIFE library builds (dev-reload background or content scripts)

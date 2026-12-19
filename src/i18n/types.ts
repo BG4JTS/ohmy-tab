@@ -1,6 +1,7 @@
 import type { EN_CORE } from './locales/en-US/core';
 import type { EN_DEBUG } from './locales/en-US/debug';
 import type { EN_DESKTOP } from './locales/en-US/desktop';
+import type { EN_HELP } from './locales/en-US/help';
 import type { EN_STORE } from './locales/en-US/store';
 import type { EN_STUDIO } from './locales/en-US/studio';
 import type { EN_STYLE_EDITOR } from './locales/en-US/style-editor';
@@ -16,6 +17,7 @@ export const I18N_NAMESPACES = [
   'store',
   'widgets',
   'debug',
+  'help',
 ] as const;
 
 export type I18nNamespace = (typeof I18N_NAMESPACES)[number];
@@ -29,6 +31,7 @@ export interface NamespaceMessagesMap {
   store: typeof EN_STORE;
   widgets: typeof EN_WIDGETS;
   debug: typeof EN_DEBUG;
+  help: typeof EN_HELP;
 }
 
 export type ExactNamespaceDict<T extends Record<string, string>> = {
@@ -54,7 +57,8 @@ export type AllMessages = NamespaceMessagesMap['core'] &
   NamespaceMessagesMap['wallpaper'] &
   NamespaceMessagesMap['store'] &
   NamespaceMessagesMap['widgets'] &
-  NamespaceMessagesMap['debug'];
+  NamespaceMessagesMap['debug'] &
+  NamespaceMessagesMap['help'];
 
 export type MessageKey = keyof AllMessages & string;
 

@@ -14,7 +14,8 @@ covers:
 ## 1. Build System (`wxt.config.ts`)
 
 - Targets Chromium MV3 for both Chrome (`pnpm build` -> `.output/chrome-mv3`) and MS Edge (`pnpm build:edge` -> `.output/edge-mv3`).
-- Declares `manifest.permissions: ['storage', 'unlimitedStorage']`, `optional_permissions: ['bookmarks', 'topSites', 'favicon']`, and `sandbox.pages: ['pack-sandbox.html', 'widget-sandbox.html']` with strict null-origin CSP.
+- Supports dual-profile builds via `OMT_BUILD_PROFILE=store | full` (`__OMT_STORE_BUILD__`). `store` builds (`pnpm build:store` / `pnpm build:edge:store`) remove `'unsafe-eval'` from `content_security_policy.sandbox`, exclude `widget-sandbox.html`, and gate JS sandbox execution paths for store compliance.
+- Declares `manifest.permissions: ['storage', 'unlimitedStorage']`, `optional_permissions: ['bookmarks', 'topSites', 'favicon']`, `default_locale: 'en'` (`public/_locales/{en,zh_CN}/messages.json`), and `sandbox.pages: ['pack-sandbox.html', 'widget-sandbox.html']` (full profile) with strict null-origin CSP.
 - **Custom Vite Plugin (`scanUsedPhosphorWeights` + `prunePhosphorDefModule`)**: Statically scans `src/` for `@phosphor-icons/react` imports and strips unused icon weights at build time to keep bundle size within budget.
 
 ## 2. Quality Gate Ladder (`pnpm gate` & `pnpm gate:visual`)

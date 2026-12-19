@@ -11,7 +11,14 @@ import {
   Sliders,
   Sparkle,
 } from '@phosphor-icons/react';
-import { type CSSProperties, lazy, type ReactNode, Suspense, useState } from 'react';
+import {
+  type CSSProperties,
+  lazy,
+  type ReactNode,
+  Suspense,
+  useEffect,
+  useState,
+} from 'react';
 import { resolveShortcutBinding } from '@/commands/shortcut-matcher';
 import { useI18n } from '@/i18n/use-i18n';
 import {
@@ -29,6 +36,7 @@ export interface FloatingDockProps {
   editDesktop: boolean;
   showcaseActive?: boolean;
   stylePickerActive?: boolean;
+  hasWhatsNew?: boolean;
   onOpenGallery: () => void;
   onSetEditDesktop: (editing: boolean) => void;
   onToggleShowcase?: () => void;
@@ -48,6 +56,7 @@ export function FloatingDock({
   editDesktop,
   showcaseActive = false,
   stylePickerActive = false,
+  hasWhatsNew = false,
   onOpenGallery,
   onSetEditDesktop,
   onToggleShowcase,
@@ -65,6 +74,16 @@ export function FloatingDock({
   const toggleZenMode = useSettingsStore((s) => s.toggleZenMode);
 
   const [revealed, setRevealed] = useState(false);
+  const [forceRevealed, setForceRevealed] = useState(false);
+
+  useEffect(() => {
+    const onForceReveal = (event: Event) => {
+      const detail = (event as CustomEvent<{ active?: boolean } | undefined>).detail;
+      setForceRevealed(Boolean(detail?.active));
+    };
+    window.addEventListener('omt:dock-force-reveal', onForceReveal);
+    return () => window.removeEventListener('omt:dock-force-reveal', onForceReveal);
+  }, []);
 
   if (dock.visibility === 'hidden' || dock.items.length === 0) {
     return null;
@@ -216,12 +235,23 @@ export function FloatingDock({
             )
           : null;
       case 'shortcuts':
-        return iconBtn(
-          id,
-          t('app.shortcuts'),
-          <Keyboard size={sz} aria-hidden="true" />,
-          onOpenShortcuts,
-          { cmdId: 'shortcuts.openModal' },
+        return (
+          <span key={id} className="relative inline-flex">
+            {iconBtn(
+              id,
+              t('app.help'),
+              <Keyboard size={sz} aria-hidden="true" />,
+              onOpenShortcuts,
+              { cmdId: 'shortcuts.openModal' },
+            )}
+            {hasWhatsNew ? (
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute top-0.5 right-0.5 h-1.5 w-1.5 rounded-full"
+                style={{ backgroundColor: 'var(--omt-primary)' }}
+              />
+            ) : null}
+          </span>
         );
       case 'studio':
         return iconBtn(
@@ -235,7 +265,8 @@ export function FloatingDock({
   };
 
   const isAutoHide = dock.visibility === 'auto-hide';
-  const showDock = !isAutoHide || revealed || editDesktop || stylePickerActive;
+  const showDock =
+    !isAutoHide || revealed || forceRevealed || editDesktop || stylePickerActive;
 
   return (
     <aside

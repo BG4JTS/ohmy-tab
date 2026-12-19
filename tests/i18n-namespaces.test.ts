@@ -170,8 +170,8 @@ describe('i18n Fine-Grained Namespace Runtime & Hook', () => {
     expect(translateRuntime('zh-CN', 'styleEditor.testKey')).toBe('English Fallback');
   });
 
-  it('maintains 100% key parity across all 8 namespaces in test helpers', () => {
-    expect(I18N_NAMESPACES).toHaveLength(8);
+  it('maintains 100% key parity across all 9 namespaces in test helpers', () => {
+    expect(I18N_NAMESPACES).toHaveLength(9);
     preloadI18nSync();
     for (const ns of I18N_NAMESPACES) {
       const enKeys = Object.keys(ALL_TEST_MESSAGES['en-US'][ns]).sort();

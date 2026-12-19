@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "version": "0.3.0",
-  "releasedAt": "2026-12-13T00:00:00.000Z",
+  "version": "1.0.0",
+  "releasedAt": "2026-12-19T00:00:00.000Z",
   "releaseUrl": "https://github.com/BG4JTS/ohmy-tab/releases",
   "minRegistrySchemaVersion": 2,
   "changelog": {
-    "en": "Wallpaper Engine 2.0, local dynamic packs, and Sandboxed Widget Marketplace v2.",
-    "zh": "壁纸引擎 2.0、本地动态壁纸包与微前端沙箱组件市场 v2。"
+    "en": "OhMyTab v1.0.0 GA: Multi-paradigm themes (Zen Bento, Material Design 3, Terminal Mono), 3-layer CSS studio, Wallpaper Engine 3.0 with native .pkg WebGL2, declarative widgets, onboarding & help center, and Store-Safe MV3 compliance.",
+    "zh": "OhMyTab v1.0.0 正式版：Zen Bento / Material Design 3 / Terminal Mono 多范式主题、三层样式工作室、原生 .pkg WebGL2 壁纸引擎 3.0、声明式小组件、入门引导与帮助中心，以及商店安全双轨 MV3 合规构建。"
   }
 }

@@ -15,7 +15,6 @@ export const EN_DESKTOP = {
 
   // Shortcuts Modal
   'shortcuts.title': 'Keyboard Shortcuts',
-  'shortcuts.close': 'Close shortcuts',
   'shortcuts.focusSearch': 'Focus OmniBar search / commands',
   'shortcuts.slashSearch': 'Quick focus search (when not typing)',
   'shortcuts.toggleZen': 'Toggle Zen Focus Mode',

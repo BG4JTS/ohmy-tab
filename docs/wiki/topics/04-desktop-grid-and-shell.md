@@ -9,6 +9,8 @@ covers:
 - src/components/*.tsx
 - src/components/studio/**
 - src/components/store/**
+- src/components/onboarding/**
+- src/components/help/**
 
 ---
 
@@ -45,7 +47,9 @@ Lazy-loaded modal (`Alt+A`) with category rail (`StoreCategoryRail.tsx`) and 3 m
 
 - `WallpaperBackdrop.tsx` & `LiveCanvasBackdrop.tsx`: Full-bleed background renderer (DPR-aware Canvas animations + image/video/pack layers).
 - `BgmPlayer.tsx`: Lazy ambient audio player popover (Portal-backed).
-- `ShortcutsModal.tsx`: Keyboard shortcut reference dialog (`?`).
+- `ShortcutsModal.tsx`: Thin compatibility wrapper opening `HelpCenterModal` on the `shortcuts` tab (`?`).
+- `src/components/onboarding/`: Lazy 3-step `OnboardingModal.tsx` (live paradigm/mode/preset setup), `OnboardingTourOverlay.tsx` (`data-omt-part` spotlight tour via `PortalOverlay`), and `onboarding-steps.ts`.
+- `src/components/help/`: Lazy 4-tab `HelpCenterModal.tsx` (`QuickStartTab.tsx`, `ShortcutsTab.tsx`, `FaqPrivacyTab.tsx`, `FeedbackAboutTab.tsx`) with safe-style recovery, real-time optional permission revocation, sanitized feedback preview/export, and manual update checking.
 
 ## 5. Common Modification Recipes
 

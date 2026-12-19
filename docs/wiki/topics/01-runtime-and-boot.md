@@ -6,6 +6,7 @@ summary: Zero-FOUC <16ms cold-start sequence, NewTabApp shell, global keyboard s
 covers:
 
 - public/boot.js
+- src/env.d.ts
 - src/commands/**
 - src/entrypoints/**
 - src/i18n/**
@@ -42,7 +43,7 @@ sequenceDiagram
 - **Critical-path eager components** (`src/entrypoints/newtab/NewTabApp.tsx`):
   - `WallpaperBackdrop`, `ClockWidget` (hero clock), `OmniBarWidget`, and bottom dock controls.
 - **Strictly lazy-loaded via `React.lazy()`** (verified by `FORBIDDEN_COLD_PRELOADS` in `scripts/quality-gate.mjs`):
-  - `DesktopGrid`, `BgmPlayer`, `ThemeStudioDrawer`, `ShortcutsModal`, `WidgetGalleryModal`, `WallpaperGalleryModal`, `WallpaperPreviewBar`, `DebugInspector`.
+  - `DesktopGrid`, `BgmPlayer`, `ThemeStudioDrawer`, `HelpCenterModal`, `OnboardingModal`, `OnboardingTourOverlay`, `ShortcutsModal`, `WidgetGalleryModal`, `WallpaperGalleryModal`, `WallpaperPreviewBar`, `DebugInspector`.
 - **High-frequency leaf isolation**: Per-second clock ticks live inside `ClockWidget` / `ClockDesktopWidget`, never in `NewTabApp` or Zustand stores.
 
 ## 3. Global Keyboard Shortcuts (`src/entrypoints/newtab/NewTabApp.tsx`)
@@ -62,13 +63,15 @@ sequenceDiagram
 
 - **i18n (`src/i18n/`)**:
   - `registry.ts`: Single source of truth `LOCALE_REGISTRY`, `SUPPORTED_LOCALES`, `LOCALE_PREFERENCES`, and BCP-47 fallback chain resolution (`matchBcp47Locale`, `getLocaleFallbackChain`).
-  - `types.ts`: 8-namespace union (`I18nNamespace`: `core`, `desktop`, `studio`, `style-editor`, `wallpaper`, `store`, `widgets`, `debug`), compile-time placeholder inference (`ExtractPlaceholderKeys<T>`, `MessageParams<T>`), and `NoParamMessageKey`.
+  - `types.ts`: 9-namespace union (`I18nNamespace`: `core`, `desktop`, `studio`, `style-editor`, `wallpaper`, `store`, `widgets`, `debug`, `help`), compile-time placeholder inference (`ExtractPlaceholderKeys<T>`, `MessageParams<T>`), and `NoParamMessageKey`.
   - `core.ts`: Locale resolution (`auto` | `en-US` | `zh-CN`), L1 persistence (`omt:l1:locale`), ICU plural formatting (`{count, plural, ...}`), and lightweight `Intl` helpers.
   - `locales/{en-US,zh-CN}/*.ts`: 8 isomorphic domain-scoped dictionaries (`en-US` is the compile-time source of truth; target locales enforce parity via `satisfies ExactNamespaceDict<...>`).
   - `runtime.ts` & `use-i18n.ts`: Fine-grained `(locale, namespace)` lazy loader with in-flight deduplication and React hook `useI18n(namespaces?)` returning `{ t, locale, resolvedLocale, formatNumber, formatRelativeTime, formatDateTime }`.
   - `test-helpers.ts`: Synchronous/async preload utilities for Vitest (never imported by production code).
 - **Utilities (`src/utils/`)**:
-  - `browser-permissions.ts`: Wraps `wxt/browser` `permissions.contains/request/remove` for `optional_permissions` (`bookmarks`, `topSites`, `favicon`, dynamic origin access).
+  - `browser-permissions.ts`: Wraps `wxt/browser` `permissions.contains/request/remove/getAll` for `optional_permissions` (`bookmarks`, `topSites`, `favicon`, dynamic origin access).
+  - `onboarding-storage.ts`: Manages local non-synced onboarding state (`omt:l1:onboarding`), silent migration for upgrading users, and What's New version tracking.
+  - `feedback-builder.ts`: Builds strictly allowlisted Markdown environment summaries, clamped GitHub Issue URLs (`<= 1800` chars), and downloadable sanitized diagnostics JSON.
   - `safe-math.ts`: CSP-safe arithmetic parser/evaluator used by OmniBar `=` calculator (zero `eval`/`Function`).
   - `ambient-audio.ts`: Web Audio API procedural ambient sound generator for `BgmPlayer`.
   - `wallpaper-services.ts`: Helpers for wallpaper URL resolution and image fetching.

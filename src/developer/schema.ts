@@ -68,6 +68,16 @@ export function evaluateSandboxPolicy(
   developer: DeveloperOptions,
   sourceKind: 'local-pack' | 'remote',
 ): SandboxPolicyDecision {
+  if (typeof __OMT_STORE_BUILD__ !== 'undefined' && __OMT_STORE_BUILD__) {
+    return {
+      allowed: false,
+      reason: 'Developer JS Sandbox is not available in the Store build.',
+      tier: 'disabled',
+      effectiveStorageRpc: false,
+      effectiveNetworkProxy: false,
+    };
+  }
+
   if (!developer.enabled || developer.securityLevel === 'disabled') {
     return {
       allowed: false,

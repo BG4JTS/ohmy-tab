@@ -24,6 +24,8 @@ import { useStyleEditorStore } from '@/stores/use-style-editor-store';
 import { Badge, Button, Dialog, Surface } from '@/ui';
 
 const DEV_UNLOCK_TAPS = 7;
+const IS_STORE_BUILD =
+  typeof __OMT_STORE_BUILD__ !== 'undefined' && __OMT_STORE_BUILD__;
 
 export function DotfilesTab() {
   const { t } = useI18n('studio');
@@ -116,7 +118,7 @@ export function DotfilesTab() {
   };
 
   const handleVersionTap = () => {
-    if (developerEnabled) return;
+    if (IS_STORE_BUILD || developerEnabled) return;
     const next = devTapCount + 1;
     if (next >= DEV_UNLOCK_TAPS) {
       setDevTapCount(0);
@@ -271,7 +273,7 @@ export function DotfilesTab() {
               {t('studio.debug.openInspector')}
             </Button>
           ) : null}
-          {developerEnabled ? (
+          {!IS_STORE_BUILD && developerEnabled ? (
             <Button
               variant="secondary"
               size="sm"
@@ -306,6 +308,18 @@ export function DotfilesTab() {
           style={{ color: 'var(--omt-on-surface-variant)' }}
         >
           {t('studio.devUnlock.version', { version })}
+        </button>
+        <button
+          type="button"
+          onClick={() =>
+            window.dispatchEvent(
+              new CustomEvent('omt:open-help', { detail: { tab: 'feedback' } }),
+            )
+          }
+          className="omt-focus-ring cursor-pointer rounded-md px-2 py-0.5 text-[11px] opacity-70 transition-opacity hover:opacity-100 hover:underline"
+          style={{ color: 'var(--omt-on-surface-variant)' }}
+        >
+          {t('studio.devUnlock.feedbackLink')}
         </button>
         {developerEnabled ? (
           <Badge tone="primary" size="sm">

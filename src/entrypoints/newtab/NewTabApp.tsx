@@ -15,7 +15,13 @@ import { OmniBarWidget } from '@/widgets/omnibar/OmniBarWidget';
 
 const LazyDesktopGrid = lazy(() => import('@/components/DesktopGrid'));
 const LazyThemeStudioDrawer = lazy(() => import('@/components/ThemeStudioDrawer'));
-const LazyShortcutsModal = lazy(() => import('@/components/ShortcutsModal'));
+const LazyHelpCenterModal = lazy(() => import('@/components/help/HelpCenterModal'));
+const LazyOnboardingModal = lazy(
+  () => import('@/components/onboarding/OnboardingModal'),
+);
+const LazyOnboardingTourOverlay = lazy(
+  () => import('@/components/onboarding/OnboardingTourOverlay'),
+);
 const LazyWidgetGalleryModal = lazy(() => import('@/components/WidgetGalleryModal'));
 const LazyWallpaperGalleryModal = lazy(
   () => import('@/components/wallpaper/WallpaperGalleryModal'),
@@ -197,6 +203,7 @@ export function NewTabApp() {
             editDesktop={shell.editDesktop}
             showcaseActive={showcaseActive}
             stylePickerActive={shell.pickerActive}
+            hasWhatsNew={shell.hasWhatsNew}
             onOpenGallery={() => shell.setGalleryOpen(true)}
             onSetEditDesktop={shell.setEditDesktop}
             onToggleShowcase={() =>
@@ -204,7 +211,7 @@ export function NewTabApp() {
             }
             onToggleStylePicker={shell.toggleStylePicker}
             onOpenWallpaper={() => shell.setWallpaperOpen(true)}
-            onOpenShortcuts={() => shell.setShortcutsOpen(true)}
+            onOpenShortcuts={() => shell.openHelp('quickstart')}
             onOpenStudio={() => shell.setStudioOpen(true)}
           />
         </LazySlot>
@@ -261,9 +268,28 @@ export function NewTabApp() {
           />
         </LazySlot>
       ) : null}
-      {shell.shortcutsOpen ? (
-        <LazySlot>
-          <LazyShortcutsModal onClose={() => shell.setShortcutsOpen(false)} />
+      {shell.helpTab ? (
+        <LazySlot onError={() => shell.setHelpTab(null)}>
+          <LazyHelpCenterModal
+            initialTab={shell.helpTab}
+            hasWhatsNew={shell.hasWhatsNew}
+            onClose={() => shell.setHelpTab(null)}
+            onStartOnboarding={() => shell.setOnboardingOpen(true)}
+            onStartTour={() => shell.setTourActive(true)}
+          />
+        </LazySlot>
+      ) : null}
+      {shell.onboardingOpen ? (
+        <LazySlot onError={() => shell.setOnboardingOpen(false)}>
+          <LazyOnboardingModal
+            onClose={() => shell.setOnboardingOpen(false)}
+            onStartTour={() => shell.setTourActive(true)}
+          />
+        </LazySlot>
+      ) : null}
+      {shell.tourActive ? (
+        <LazySlot onError={() => shell.setTourActive(false)}>
+          <LazyOnboardingTourOverlay onClose={() => shell.setTourActive(false)} />
         </LazySlot>
       ) : null}
       {shell.blueprintEditor ? (

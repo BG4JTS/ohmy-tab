@@ -6,6 +6,8 @@ on:
     paths:
       - "registry/**"
       - "package.json"
+      - "PRIVACY.md"
+      - "TERMS.md"
       - ".github/workflows/deploy-pages.yml"
   workflow_run:
     workflows: ["Sync Bing Daily Wallpaper Registry"]
@@ -72,6 +74,8 @@ jobs:
               '    <li><a href=\"./registry/version.json\">/registry/version.json</a> &mdash; Extension Update Check Manifest</li>',
               '    <li><a href=\"./registry/bing-daily.json\">/registry/bing-daily.json</a> &mdash; Bing Daily 8-Day Wallpaper Mirror</li>',
               '    <li><a href=\"./registry/wallpapers-curated.json\">/registry/wallpapers-curated.json</a> &mdash; Curated Wallpapers</li>',
+              '    <li><a href=\"./privacy.html\">/privacy.html</a> &mdash; Privacy Policy</li>',
+              '    <li><a href=\"./terms.html\">/terms.html</a> &mdash; Terms of Use &amp; Disclaimer</li>',
               '  </ul>',
               '  <h2>Hosted Sandbox Widgets</h2>',
               '  <ul>',
@@ -82,6 +86,36 @@ jobs:
             ].join('\n');
 
             fs.writeFileSync(path.join('_site', 'index.html'), html + '\n');
+
+            if (fs.existsSync('PRIVACY.md')) {
+              const md = fs.readFileSync('PRIVACY.md', 'utf8');
+              const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+              const renderDoc = (title, body) => [
+                '<!doctype html>',
+                '<html lang=\"en\">',
+                '<head>',
+                '  <meta charset=\"utf-8\" />',
+                '  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />',
+                '  <title>' + title + '</title>',
+                '  <style>',
+                '    :root{color-scheme:light dark;--bg:#fafaf9;--fg:#18181b;--muted:#52525b;--card:#ffffff;--border:#e4e4e7}',
+                '    @media(prefers-color-scheme:dark){:root{--bg:#09090b;--fg:#f4f4f5;--muted:#a1a1aa;--card:#18181b;--border:#27272a}}',
+                '    body{font-family:system-ui,-apple-system,sans-serif;max-width:780px;margin:40px auto;padding:0 20px;background:var(--bg);color:var(--fg);line-height:1.65}',
+                '    pre{white-space:pre-wrap;font-family:inherit;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:24px;font-size:14px}',
+                '    a{color:inherit}',
+                '  </style>',
+                '</head>',
+                '<body>',
+                '  <p><a href=\"./\">&larr; OhMyTab Static Services</a></p>',
+                '  <pre>' + esc(body) + '</pre>',
+                '</body>',
+                '</html>',
+              ].join('\n') + '\n';
+              fs.writeFileSync(path.join('_site', 'privacy.html'), renderDoc('OhMyTab Privacy Policy', md));
+              if (fs.existsSync('TERMS.md')) {
+                fs.writeFileSync(path.join('_site', 'terms.html'), renderDoc('OhMyTab Terms of Use & Disclaimer', fs.readFileSync('TERMS.md', 'utf8')));
+              }
+            }
           "
 
       - name: Setup Pages

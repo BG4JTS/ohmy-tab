@@ -11,7 +11,7 @@ export const EN_CORE = {
   'app.exitZenFocus': 'Exit Focus',
   'app.showcase': 'Wallpaper Showcase',
   'app.stylePicker': 'Click-to-Style',
-  'app.shortcuts': 'Shortcuts',
+  'app.help': 'Help & Shortcuts',
   'app.paradigm.zen-bento': 'Zen Bento Default',
   'app.paradigm.material-you-m3': 'Google Material Design 3 (HCT Dynamic Tonal)',
   'app.paradigm.terminal-mono': 'Terminal Mono (Hacker Grid)',
@@ -57,6 +57,9 @@ export const EN_CORE = {
   'omnibar.cmd.focus': 'Toggle Zen Focus mode',
   'omnibar.cmd.studio': 'Open Theme Studio',
   'omnibar.cmd.shortcuts': 'Show Keyboard Shortcuts',
+  'omnibar.cmd.help': 'Open Help Center',
+  'omnibar.cmd.tour': 'Start 30s Guided Tour',
+  'omnibar.cmd.feedback': 'Feedback & Sanitized Diagnostics',
   'omnibar.cmd.debug': 'Toggle Debug Mode',
   'omnibar.cmd.switchLang': 'Switch language to {language}',
 

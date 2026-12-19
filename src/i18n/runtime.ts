@@ -24,6 +24,7 @@ const NAMESPACE_LOADERS: Record<
     store: () => import('./locales/en-US/store').then((m) => m.EN_STORE),
     widgets: () => import('./locales/en-US/widgets').then((m) => m.EN_WIDGETS),
     debug: () => import('./locales/en-US/debug').then((m) => m.EN_DEBUG),
+    help: () => import('./locales/en-US/help').then((m) => m.EN_HELP),
   },
   'zh-CN': {
     core: () => import('./locales/zh-CN/core').then((m) => m.ZH_CORE),
@@ -35,6 +36,7 @@ const NAMESPACE_LOADERS: Record<
     store: () => import('./locales/zh-CN/store').then((m) => m.ZH_STORE),
     widgets: () => import('./locales/zh-CN/widgets').then((m) => m.ZH_WIDGETS),
     debug: () => import('./locales/zh-CN/debug').then((m) => m.ZH_DEBUG),
+    help: () => import('./locales/zh-CN/help').then((m) => m.ZH_HELP),
   },
 };
 

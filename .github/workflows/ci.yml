@@ -38,6 +38,9 @@ jobs:
       - name: Gate 6 - Design Hygiene Static Audit
         run: pnpm audit:hygiene
 
+      - name: i18n Audit Gate
+        run: pnpm audit:i18n
+
       - name: Gate 10 - LLM Repo Wiki Freshness & Coverage Audit
         run: pnpm audit:wiki
 
@@ -54,6 +57,12 @@ jobs:
 
       - name: Gate 5 - Bundle Size & Zero-Sensitive-Permission Audit
         run: pnpm audit:budget
+
+      - name: Store-Safe Build & Compliance Audit
+        run: |
+          pnpm build:store
+          pnpm build:edge:store
+          pnpm audit:budget:store
 
       - name: Upload Chromium MV3 Extension Artifact
         uses: actions/upload-artifact@v4

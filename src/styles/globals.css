@@ -58,6 +58,7 @@
   --omt-z-popover: 40;
   --omt-z-modal: 50;
   --omt-z-inspector: 60;
+  --omt-scrim: rgba(0, 0, 0, 0.52);
 
   font-family: var(--omt-font-family);
   color-scheme: dark;

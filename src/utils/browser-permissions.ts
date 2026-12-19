@@ -10,6 +10,8 @@ export interface BrowserBookmarkEntry {
 interface ChromePermissionsApi {
   contains: (perms: { permissions?: string[]; origins?: string[] }) => Promise<boolean>;
   request: (perms: { permissions?: string[]; origins?: string[] }) => Promise<boolean>;
+  remove?: (perms: { permissions?: string[]; origins?: string[] }) => Promise<boolean>;
+  getAll?: () => Promise<{ permissions?: string[]; origins?: string[] }>;
 }
 
 interface ChromeBookmarkNode {
@@ -81,6 +83,47 @@ export async function requestOptionalOriginPermission(
     return await api.request({ origins: [originPattern] });
   } catch {
     return false;
+  }
+}
+
+export async function removeOptionalPermission(
+  permission: OptionalPermissionName,
+): Promise<boolean> {
+  const api = getChromeApi()?.permissions;
+  if (!api?.remove) return false;
+  try {
+    return await api.remove({ permissions: [permission] });
+  } catch {
+    return false;
+  }
+}
+
+export async function removeOptionalOriginPermission(
+  originPattern: string,
+): Promise<boolean> {
+  const api = getChromeApi()?.permissions;
+  if (!api?.remove) return false;
+  try {
+    return await api.remove({ origins: [originPattern] });
+  } catch {
+    return false;
+  }
+}
+
+export async function getAllGrantedPermissions(): Promise<{
+  permissions: string[];
+  origins: string[];
+}> {
+  const api = getChromeApi()?.permissions;
+  if (!api?.getAll) return { permissions: [], origins: [] };
+  try {
+    const res = await api.getAll();
+    return {
+      permissions: Array.isArray(res?.permissions) ? res.permissions : [],
+      origins: Array.isArray(res?.origins) ? res.origins : [],
+    };
+  } catch {
+    return { permissions: [], origins: [] };
   }
 }
 

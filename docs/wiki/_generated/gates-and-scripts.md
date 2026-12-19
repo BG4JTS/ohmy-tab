@@ -9,8 +9,12 @@
 | `pnpm dev:edge` | `wxt -b edge` |
 | `pnpm build` | `wxt build` |
 | `pnpm build:edge` | `wxt build -b edge` |
+| `pnpm build:store` | `node -e "import('node:child_process').then(c=>c.execSync('wxt build',{stdio:'inherit',env:{...process.env,OMT_BUILD_PROFILE:'store'}}))"` |
+| `pnpm build:edge:store` | `node -e "import('node:child_process').then(c=>c.execSync('wxt build -b edge',{stdio:'inherit',env:{...process.env,OMT_BUILD_PROFILE:'store'}}))"` |
 | `pnpm zip` | `wxt zip` |
 | `pnpm zip:edge` | `wxt zip -b edge` |
+| `pnpm zip:store` | `node -e "import('node:child_process').then(c=>c.execSync('wxt zip',{stdio:'inherit',env:{...process.env,OMT_BUILD_PROFILE:'store'}}))"` |
+| `pnpm zip:edge:store` | `node -e "import('node:child_process').then(c=>c.execSync('wxt zip -b edge',{stdio:'inherit',env:{...process.env,OMT_BUILD_PROFILE:'store'}}))"` |
 | `pnpm check` | `biome check .` |
 | `pnpm lint` | `biome lint .` |
 | `pnpm format` | `biome format --write .` |
@@ -19,6 +23,7 @@
 | `pnpm test:run` | `vitest run` |
 | `pnpm test:coverage` | `vitest run --coverage` |
 | `pnpm audit:budget` | `node scripts/quality-gate.mjs` |
+| `pnpm audit:budget:store` | `node scripts/quality-gate.mjs --profile=store` |
 | `pnpm audit:hygiene` | `node scripts/design-hygiene-gate.mjs` |
 | `pnpm audit:i18n` | `node scripts/i18n-audit-gate.mjs` |
 | `pnpm audit:wiki` | `node scripts/wiki-audit-gate.mjs` |
@@ -33,11 +38,12 @@
 
 | Constant | Value |
 | :--- | :--- |
+| `MAX_EXT_DESCRIPTION_CHARS` | `132` |
 | `MAX_BOOT_JS_RAW_KB` | `1.5` |
 | `MAX_ENTRY_JS_GZIP_KB` | `32` |
 | `MAX_SINGLE_JS_CHUNK_GZIP_KB` | `80` |
-| `MAX_TOTAL_CODE_GZIP_KB` | `400` |
-| `MAX_TOTAL_BUNDLE_GZIP_KB` | `415` |
+| `MAX_TOTAL_CODE_GZIP_KB` | `435` |
+| `MAX_TOTAL_BUNDLE_GZIP_KB` | `450` |
 | `MAX_COMPONENT_LINES` | `400` |
 
 ## Forbidden Cold-Start Preload Chunks
@@ -62,3 +68,8 @@
 - `VisualStyleInspector`
 - `ProCssStudio`
 - `style-recipes`
+- `OnboardingModal`
+- `OnboardingTourOverlay`
+- `HelpCenterModal`
+- `FaqPrivacyTab`
+- `FeedbackAboutTab`

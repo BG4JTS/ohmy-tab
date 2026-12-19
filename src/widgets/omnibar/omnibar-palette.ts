@@ -98,6 +98,30 @@ export function buildPaletteCommands({
       run: () => onOpenShortcuts?.(),
     },
     {
+      id: 'help',
+      keywords: 'help center faq privacy guide 帮助 文档 隐私',
+      label: t('omnibar.cmd.help'),
+      run: () =>
+        window.dispatchEvent(
+          new CustomEvent('omt:open-help', { detail: { tab: 'quickstart' } }),
+        ),
+    },
+    {
+      id: 'tour',
+      keywords: 'tour onboarding guide walkthrough 导览 引导',
+      label: t('omnibar.cmd.tour'),
+      run: () => window.dispatchEvent(new CustomEvent('omt:start-tour')),
+    },
+    {
+      id: 'feedback',
+      keywords: 'feedback bug issue diagnostics 反馈 诊断 问题',
+      label: t('omnibar.cmd.feedback'),
+      run: () =>
+        window.dispatchEvent(
+          new CustomEvent('omt:open-help', { detail: { tab: 'feedback' } }),
+        ),
+    },
+    {
       id: 'debug',
       keywords: 'debug inspector dev diagnostics 调试 诊断 开发者',
       label: t('omnibar.cmd.debug'),

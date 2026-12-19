@@ -18,7 +18,11 @@ import { resolveDeclarativeSpecById } from '@/widgets/declarative/core-blueprint
 import { DeclarativeWidgetHost } from '@/widgets/declarative/DeclarativeWidgetHost';
 import { resolveLocaleText } from '@/widgets/declarative/schema';
 
-const LazyWidgetSandboxHost = lazy(() => import('@/widgets/sandbox/WidgetSandboxHost'));
+const IS_STORE_BUILD =
+  typeof __OMT_STORE_BUILD__ !== 'undefined' && __OMT_STORE_BUILD__;
+const LazyWidgetSandboxHost = IS_STORE_BUILD
+  ? null
+  : lazy(() => import('@/widgets/sandbox/WidgetSandboxHost'));
 
 const TILE_CLASS: Record<DesktopTileSize, string> = {
   '1x1': 'omt-tile-1x1',
@@ -223,22 +227,41 @@ export function DesktopGrid({
                     editMode={editMode}
                   />
                 ) : item.kind === 'sandbox-js' ? (
-                  <Suspense
-                    fallback={
-                      <div
-                        className="omt-card h-full animate-pulse p-5"
-                        aria-hidden="true"
+                  LazyWidgetSandboxHost ? (
+                    <Suspense
+                      fallback={
+                        <div
+                          className="omt-card h-full animate-pulse p-5"
+                          aria-hidden="true"
+                        />
+                      }
+                    >
+                      <LazyWidgetSandboxHost
+                        manifest={item.manifest}
+                        instanceId={item.id}
+                        size={item.size}
+                        editMode={editMode}
+                        instanceConfig={item.instanceConfig}
                       />
-                    }
-                  >
-                    <LazyWidgetSandboxHost
-                      manifest={item.manifest}
-                      instanceId={item.id}
-                      size={item.size}
-                      editMode={editMode}
-                      instanceConfig={item.instanceConfig}
-                    />
-                  </Suspense>
+                    </Suspense>
+                  ) : (
+                    <div
+                      className="omt-card flex h-full flex-col items-center justify-center gap-1.5 p-4 text-center text-xs"
+                      style={{ color: 'var(--omt-on-surface-variant)' }}
+                    >
+                      <p
+                        className="font-semibold"
+                        style={{ color: 'var(--omt-on-surface)' }}
+                      >
+                        {itemLabel}
+                      </p>
+                      <p>
+                        {resolvedLocale === 'zh-CN'
+                          ? 'JS 沙箱组件需使用 GitHub 完整版。'
+                          : 'JS sandbox widgets require the full GitHub build.'}
+                      </p>
+                    </div>
+                  )
                 ) : (
                   <DeclarativeWidgetHost
                     itemId={item.id}

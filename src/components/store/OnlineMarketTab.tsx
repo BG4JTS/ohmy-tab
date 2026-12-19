@@ -62,6 +62,8 @@ export function OnlineMarketTab({
 }: OnlineMarketTabProps) {
   const { resolvedLocale } = useI18n('store');
   const isZh = resolvedLocale === 'zh-CN';
+  const isStoreBuild =
+    typeof __OMT_STORE_BUILD__ !== 'undefined' && __OMT_STORE_BUILD__;
 
   const registryBaseUrl = useSettingsStore((s) => s.registryBaseUrl);
   const federatedUrls = useSettingsStore((s) => s.ecosystem.federatedCatalogUrls);
@@ -127,16 +129,18 @@ export function OnlineMarketTab({
     return title.includes(needle) || desc.includes(needle) || spec.id.includes(needle);
   });
 
-  const sandboxWidgets = (result?.catalog.widgets ?? []).filter((w) => {
-    if (categoryFilter !== 'all' && w.category !== categoryFilter) return false;
-    if (!needle) return true;
-    return (
-      w.name.en.toLowerCase().includes(needle) ||
-      w.name.zh.toLowerCase().includes(needle) ||
-      w.description.en.toLowerCase().includes(needle) ||
-      w.description.zh.toLowerCase().includes(needle)
-    );
-  });
+  const sandboxWidgets = isStoreBuild
+    ? []
+    : (result?.catalog.widgets ?? []).filter((w) => {
+        if (categoryFilter !== 'all' && w.category !== categoryFilter) return false;
+        if (!needle) return true;
+        return (
+          w.name.en.toLowerCase().includes(needle) ||
+          w.name.zh.toLowerCase().includes(needle) ||
+          w.description.en.toLowerCase().includes(needle) ||
+          w.description.zh.toLowerCase().includes(needle)
+        );
+      });
 
   const handleSandboxInstall = (
     manifest: SandboxedWidgetManifest,
@@ -185,27 +189,33 @@ export function OnlineMarketTab({
             </Badge>
           ) : null}
 
-          <Button
-            size="sm"
-            pill
-            variant={customMode === 'local-pack' ? 'primary' : 'secondary'}
-            onClick={() =>
-              setCustomMode((cur) => (cur === 'local-pack' ? 'none' : 'local-pack'))
-            }
-          >
-            <Package size={13} aria-hidden="true" />
-            <span>{isZh ? '+ 本地 JS 包' : '+ Local Pack'}</span>
-          </Button>
+          {!isStoreBuild ? (
+            <>
+              <Button
+                size="sm"
+                pill
+                variant={customMode === 'local-pack' ? 'primary' : 'secondary'}
+                onClick={() =>
+                  setCustomMode((cur) => (cur === 'local-pack' ? 'none' : 'local-pack'))
+                }
+              >
+                <Package size={13} aria-hidden="true" />
+                <span>{isZh ? '+ 本地 JS 包' : '+ Local Pack'}</span>
+              </Button>
 
-          <Button
-            size="sm"
-            pill
-            variant={customMode === 'json' ? 'primary' : 'secondary'}
-            onClick={() => setCustomMode((cur) => (cur === 'json' ? 'none' : 'json'))}
-          >
-            <Code size={13} aria-hidden="true" />
-            <span>+ Manifest</span>
-          </Button>
+              <Button
+                size="sm"
+                pill
+                variant={customMode === 'json' ? 'primary' : 'secondary'}
+                onClick={() =>
+                  setCustomMode((cur) => (cur === 'json' ? 'none' : 'json'))
+                }
+              >
+                <Code size={13} aria-hidden="true" />
+                <span>+ Manifest</span>
+              </Button>
+            </>
+          ) : null}
 
           <IconButton
             size="sm"
@@ -220,7 +230,7 @@ export function OnlineMarketTab({
         </div>
       </div>
 
-      {customMode !== 'none' ? (
+      {!isStoreBuild && customMode !== 'none' ? (
         <Suspense fallback={null}>
           <LazyCustomOnlineInstaller
             mode={customMode}

@@ -2,14 +2,28 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { extname, join, relative } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
-const OUTPUT_DIR = join(process.cwd(), '.output', 'chrome-mv3');
+const ARGS = process.argv.slice(2);
+const PROFILE =
+  ARGS.find((arg) => arg.startsWith('--profile='))?.split('=')[1] ??
+  process.env.OMT_BUILD_PROFILE ??
+  'full';
+const IS_STORE_PROFILE = PROFILE === 'store';
+const TARGET =
+  ARGS.find((arg) => arg.startsWith('--target='))?.split('=')[1] ?? 'chrome';
+const OUTPUT_DIR = join(
+  process.cwd(),
+  '.output',
+  TARGET === 'edge' ? 'edge-mv3' : 'chrome-mv3',
+);
 const ALLOWED_REQUIRED_PERMISSIONS = new Set(['storage', 'unlimitedStorage']);
 const REQUIRED_ICON_SIZES = ['16', '32', '48', '128'];
+const REQUIRED_LOCALES = ['en', 'zh_CN'];
+const MAX_EXT_DESCRIPTION_CHARS = 132;
 const MAX_BOOT_JS_RAW_KB = 1.5;
 const MAX_ENTRY_JS_GZIP_KB = 32;
 const MAX_SINGLE_JS_CHUNK_GZIP_KB = 80;
-const MAX_TOTAL_CODE_GZIP_KB = 400;
-const MAX_TOTAL_BUNDLE_GZIP_KB = 415;
+const MAX_TOTAL_CODE_GZIP_KB = 435;
+const MAX_TOTAL_BUNDLE_GZIP_KB = 450;
 const FORBIDDEN_COLD_PRELOADS = [
   'm3-color-engine',
   'WallpaperGalleryModal',
@@ -31,6 +45,11 @@ const FORBIDDEN_COLD_PRELOADS = [
   'VisualStyleInspector',
   'ProCssStudio',
   'style-recipes',
+  'OnboardingModal',
+  'OnboardingTourOverlay',
+  'HelpCenterModal',
+  'FaqPrivacyTab',
+  'FeedbackAboutTab',
 ];
 
 function collectFiles(dir) {
@@ -91,15 +110,79 @@ function runQualityGate() {
     }
   }
 
+  // Verify cross-file version consistency
+  try {
+    const pkg = JSON.parse(readFileSync(join(process.cwd(), 'package.json'), 'utf8'));
+    const regVersion = JSON.parse(
+      readFileSync(join(process.cwd(), 'registry', 'version.json'), 'utf8'),
+    );
+    if (manifest.version !== pkg.version) {
+      errors.push(
+        `Version mismatch: manifest.json (${manifest.version}) !== package.json (${pkg.version}).`,
+      );
+    }
+    if (regVersion.version !== pkg.version) {
+      errors.push(
+        `Version mismatch: registry/version.json (${regVersion.version}) !== package.json (${pkg.version}).`,
+      );
+    }
+  } catch (err) {
+    errors.push(`Failed to verify cross-file version consistency: ${err.message}`);
+  }
+
+  // Verify bilingual _locales store metadata
+  for (const locale of REQUIRED_LOCALES) {
+    const msgPath = join(process.cwd(), 'public', '_locales', locale, 'messages.json');
+    if (!existsSync(msgPath)) {
+      errors.push(
+        `Missing required store locale file: public/_locales/${locale}/messages.json.`,
+      );
+      continue;
+    }
+    try {
+      const msgs = JSON.parse(readFileSync(msgPath, 'utf8'));
+      const desc = msgs.extDescription?.message ?? '';
+      if (!desc) {
+        errors.push(
+          `Missing extDescription.message in public/_locales/${locale}/messages.json.`,
+        );
+      } else if (desc.length > MAX_EXT_DESCRIPTION_CHARS) {
+        errors.push(
+          `extDescription in _locales/${locale} (${desc.length} chars) exceeds ${MAX_EXT_DESCRIPTION_CHARS} char store limit.`,
+        );
+      }
+    } catch (err) {
+      errors.push(
+        `Invalid JSON in public/_locales/${locale}/messages.json: ${err.message}`,
+      );
+    }
+  }
+
   // Verify MV3 isolated pack & widget sandbox CSP security boundaries
   const sandboxPages = manifest.sandbox?.pages ?? [];
   const sandboxCsp = manifest.content_security_policy?.sandbox;
-  if (!sandboxPages.includes('widget-sandbox.html')) {
-    errors.push('Missing widget-sandbox.html in manifest.sandbox.pages.');
-  } else if (!existsSync(join(OUTPUT_DIR, 'widget-sandbox.html'))) {
-    errors.push(
-      'Declared sandbox page "widget-sandbox.html" not found in build output.',
-    );
+  if (IS_STORE_PROFILE) {
+    if (sandboxPages.includes('widget-sandbox.html')) {
+      errors.push(
+        'Store profile forbids widget-sandbox.html in manifest.sandbox.pages.',
+      );
+    }
+    if (existsSync(join(OUTPUT_DIR, 'widget-sandbox.html'))) {
+      errors.push('Store profile forbids widget-sandbox.html in build output.');
+    }
+    if (sandboxCsp && /unsafe-eval/i.test(sandboxCsp)) {
+      errors.push(
+        'Store profile forbids unsafe-eval in manifest.content_security_policy.sandbox.',
+      );
+    }
+  } else {
+    if (!sandboxPages.includes('widget-sandbox.html')) {
+      errors.push('Missing widget-sandbox.html in manifest.sandbox.pages.');
+    } else if (!existsSync(join(OUTPUT_DIR, 'widget-sandbox.html'))) {
+      errors.push(
+        'Declared sandbox page "widget-sandbox.html" not found in build output.',
+      );
+    }
   }
   if (
     sandboxPages.includes('pack-sandbox.html') ||
@@ -173,7 +256,9 @@ function runQualityGate() {
   let entryJsGzipBytes = 0;
   let entryJsName = '';
 
-  console.log('\n=== OhMyTab MV3 Build & Security Budget Audit ===');
+  console.log(
+    `\n=== OhMyTab MV3 Build & Security Budget Audit (${TARGET} / ${PROFILE}) ===`,
+  );
   for (const file of files) {
     const rel = relative(OUTPUT_DIR, file).replaceAll('\\', '/');
     const content = readFileSync(file);

@@ -10,7 +10,7 @@ export const ZH_CORE = {
   'app.exitZenFocus': '退出专注',
   'app.showcase': '沉浸壁纸展示',
   'app.stylePicker': '点击元素调样式',
-  'app.shortcuts': '快捷键',
+  'app.help': '帮助与快捷键',
   'app.paradigm.zen-bento': 'Zen Bento 默认范式',
   'app.paradigm.material-you-m3': 'Google Material Design 3（HCT 动态色调）',
   'app.paradigm.terminal-mono': 'Terminal Mono（极客终端网格）',
@@ -56,6 +56,9 @@ export const ZH_CORE = {
   'omnibar.cmd.focus': '切换 Zen 专注模式',
   'omnibar.cmd.studio': '打开主题工坊',
   'omnibar.cmd.shortcuts': '查看快捷键速查表',
+  'omnibar.cmd.help': '打开帮助中心',
+  'omnibar.cmd.tour': '启动 30 秒界面导览',
+  'omnibar.cmd.feedback': '反馈与脱敏诊断',
   'omnibar.cmd.debug': '切换开发者调试模式',
   'omnibar.cmd.switchLang': '切换界面语言为 {language}',
 

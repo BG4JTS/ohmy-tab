@@ -12,11 +12,12 @@
 | `omt:cache:registry-catalog:v3` | `src/marketplace/registry-client.ts` |
 | `omt:cache:version-check:v1` | `src/marketplace/update-checker.ts` |
 | `omt:l1:locale` | `src/i18n/core.ts` |
+| `omt:l1:onboarding` | `src/utils/onboarding-storage.ts` |
 | `omt:l1:search-history` | `src/widgets/omnibar/omnibar-history.ts` |
-| `omt:l1:theme-snapshot` | `public/boot.js`, `src/themes/types.ts` |
+| `omt:l1:theme-snapshot` | `public/boot.js`, `src/themes/types.ts`, `src/utils/onboarding-storage.ts` |
 | `omt:l2:custom-declarative-specs` | `src/widgets/declarative/core-blueprints.ts` |
 | `omt:l2:decl-kv:` | `src/components/debug/DebugSandboxTab.tsx`, `src/widgets/declarative/data-pipeline.ts` |
-| `omt:l2:settings` | `src/stores/use-settings-store.ts` |
+| `omt:l2:settings` | `src/stores/use-settings-store.ts`, `src/utils/onboarding-storage.ts` |
 
 ## Built-in Widget Registry (`src/widgets/registry.ts`)
 

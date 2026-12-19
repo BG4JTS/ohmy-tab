@@ -123,4 +123,5 @@ export const ZH_STUDIO = {
   'studio.dock.item.shortcuts': '快捷键设置',
   'studio.dock.item.studio': '主题工坊',
   'studio.resetDefaults': '恢复全部默认设置',
+  'studio.devUnlock.feedbackLink': '帮助与反馈',
 } as const satisfies ExactNamespaceDict<typeof EN_STUDIO>;

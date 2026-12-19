@@ -1,6 +1,7 @@
 import { EN_CORE } from './locales/en-US/core';
 import { EN_DEBUG } from './locales/en-US/debug';
 import { EN_DESKTOP } from './locales/en-US/desktop';
+import { EN_HELP } from './locales/en-US/help';
 import { EN_STORE } from './locales/en-US/store';
 import { EN_STUDIO } from './locales/en-US/studio';
 import { EN_STYLE_EDITOR } from './locales/en-US/style-editor';
@@ -9,6 +10,7 @@ import { EN_WIDGETS } from './locales/en-US/widgets';
 import { ZH_CORE } from './locales/zh-CN/core';
 import { ZH_DEBUG } from './locales/zh-CN/debug';
 import { ZH_DESKTOP } from './locales/zh-CN/desktop';
+import { ZH_HELP } from './locales/zh-CN/help';
 import { ZH_STORE } from './locales/zh-CN/store';
 import { ZH_STUDIO } from './locales/zh-CN/studio';
 import { ZH_STYLE_EDITOR } from './locales/zh-CN/style-editor';
@@ -36,6 +38,7 @@ export const ALL_TEST_MESSAGES: Record<
     store: EN_STORE,
     widgets: EN_WIDGETS,
     debug: EN_DEBUG,
+    help: EN_HELP,
   },
   'zh-CN': {
     core: ZH_CORE,
@@ -46,6 +49,7 @@ export const ALL_TEST_MESSAGES: Record<
     store: ZH_STORE,
     widgets: ZH_WIDGETS,
     debug: ZH_DEBUG,
+    help: ZH_HELP,
   },
 };
 

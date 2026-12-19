@@ -69,9 +69,9 @@ export function getExtensionVersion(): string {
       return manifestVersion;
     }
   } catch {
-    // Fallback to static package version in non-extension contexts
+    // Fallback to build-time package version in non-extension contexts
   }
-  return '0.4.0';
+  return typeof __OMT_VERSION__ !== 'undefined' ? __OMT_VERSION__ : '1.0.0';
 }
 
 export function inspectLocalStorageEntries(): LocalStorageEntryInfo[] {

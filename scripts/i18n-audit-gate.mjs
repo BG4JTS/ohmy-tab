@@ -14,6 +14,7 @@ const EXPECTED_NAMESPACES = [
   'store',
   'widgets',
   'debug',
+  'help',
 ];
 
 const MAX_CORE_KEYS = 80;

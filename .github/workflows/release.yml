@@ -42,17 +42,24 @@ jobs:
       - name: Run Full Quality Gate (Gates 1-7 & 10)
         run: pnpm gate
 
-      - name: Package Chrome & MS Edge MV3 Zips
+      - name: Verify Store-Safe Build & Compliance
         run: |
-          pnpm zip
-          pnpm zip:edge
+          pnpm build:store
+          pnpm audit:budget:store
 
-      - name: Collect Release Artifacts & Checksums
+      - name: Package Store & Full MV3 Zips (Chrome & MS Edge)
         shell: bash
         run: |
           mkdir -p release-assets
-          cp .output/*-chrome.zip release-assets/
-          cp .output/*-edge.zip release-assets/
+          pnpm zip
+          pnpm zip:edge
+          cp .output/*-chrome.zip release-assets/ohmytab-${GITHUB_REF_NAME#v}-chrome-full.zip
+          cp .output/*-edge.zip release-assets/ohmytab-${GITHUB_REF_NAME#v}-edge-full.zip
+          rm -f .output/*.zip
+          pnpm zip:store
+          pnpm zip:edge:store
+          cp .output/*-chrome.zip release-assets/ohmytab-${GITHUB_REF_NAME#v}-chrome-store.zip
+          cp .output/*-edge.zip release-assets/ohmytab-${GITHUB_REF_NAME#v}-edge-store.zip
           (cd release-assets && sha256sum *.zip > SHA256SUMS.txt)
           ls -lh release-assets/
 
