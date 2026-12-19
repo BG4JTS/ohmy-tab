@@ -1,6 +1,7 @@
 {
   "name": "ohmy-tab",
   "version": "1.0.0",
+  "packageManager": "pnpm@12.11.2",
   "private": true,
   "description": "Ultra-lightweight, open-source New Tab extension for Chrome & MS Edge featuring Multi-Paradigm Themes & Google Material Design 3.",
   "license": "GPL-3.0-or-later",
