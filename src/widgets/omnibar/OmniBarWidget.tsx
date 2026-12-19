@@ -1,10 +1,4 @@
-import {
-  ArrowRight,
-  Calculator,
-  CaretDown,
-  Command,
-  MagnifyingGlass,
-} from '@phosphor-icons/react';
+import { ArrowRight, CaretDown, MagnifyingGlass, X } from '@phosphor-icons/react';
 import {
   type FormEvent,
   type KeyboardEvent,
@@ -13,32 +7,32 @@ import {
   useCallback,
   useEffect,
   useId,
-  useMemo,
   useRef,
   useState,
 } from 'react';
+import {
+  matchShortcutEvent,
+  resolveShortcutBinding,
+} from '@/commands/shortcut-matcher';
 import { useI18n } from '@/i18n/use-i18n';
 import {
   DEFAULT_SEARCH_ENGINES,
-  isSafeHttpUrl,
   type SearchEngineId,
 } from '@/schemas/dotfiles-defaults';
 import { useSettingsStore } from '@/stores/use-settings-store';
 import { Button } from '@/ui/Button';
 import { IconButton } from '@/ui/IconButton';
-import { evaluateSafeMath } from '@/utils/safe-math';
-import {
-  buildPaletteCommands,
-  buildSearchTargetUrl,
-  matchOmniSuggestionLinks,
-  type PaletteCommand,
-} from './omnibar-utils';
+import type { OmniBarRuntimeHandle } from './OmniBarRuntime';
+import { buildSearchTargetUrl } from './omnibar-utils';
 
 const LazyOmniBarEnginePopover = lazy(() =>
   import('./OmniBarDropdown').then((m) => ({ default: m.OmniBarEnginePopover })),
 );
-const LazyOmniBarSuggestionsPopover = lazy(() =>
-  import('./OmniBarDropdown').then((m) => ({ default: m.OmniBarSuggestionsPopover })),
+const LazyOmniBarModeIcon = lazy(() =>
+  import('./OmniBarDropdown').then((m) => ({ default: m.OmniBarModeIcon })),
+);
+const LazyOmniBarRuntime = lazy(() =>
+  import('./OmniBarRuntime').then((m) => ({ default: m.OmniBarRuntime })),
 );
 
 export { buildSearchTargetUrl };
@@ -58,30 +52,29 @@ export function OmniBarWidget({
 }: OmniBarWidgetProps) {
   const { t } = useI18n();
   const inputId = useId();
+  const listboxId = useId();
   const defaultEngine = useSettingsStore((s) => s.defaultEngine);
   const searchEngines = useSettingsStore((s) => s.searchEngines);
-  const quickLinks = useSettingsStore((s) => s.quickLinks);
-  const desktopItems = useSettingsStore((s) => s.layout.desktopItems);
   const setDefaultEngine = useSettingsStore((s) => s.setDefaultEngine);
-  const setParadigm = useSettingsStore((s) => s.setParadigm);
-  const setColorMode = useSettingsStore((s) => s.setColorMode);
-  const toggleZenMode = useSettingsStore((s) => s.toggleZenMode);
-  const setLocale = useSettingsStore((s) => s.setLocale);
 
   const [overrideEngine, setOverrideEngine] = useState<SearchEngineId | null>(null);
   const [query, setQuery] = useState('');
-  const [selectedIndex, setSelectedIndex] = useState(-1);
-  const [copiedMath, setCopiedMath] = useState(false);
   const [engineMenuOpen, setEngineMenuOpen] = useState(false);
-  const [dropdownDismissed, setDropdownDismissed] = useState(false);
+  const [isFocused, setIsFocused] = useState(false);
+  const [isComposing, setIsComposing] = useState(false);
+  const [runtimeActivated, setRuntimeActivated] = useState(false);
 
   const formRef = useRef<HTMLFormElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const engineTriggerRef = useRef<HTMLButtonElement>(null);
+  const runtimeHandleRef = useRef<OmniBarRuntimeHandle | null>(null);
 
   const engines = searchEngines.length > 0 ? searchEngines : DEFAULT_SEARCH_ENGINES;
   const activeEngineId = overrideEngine ?? defaultEngine;
   const activeEngine = engines.find((item) => item.id === activeEngineId) ?? engines[0];
+  const trimmed = query.trim();
+  const isMathMode = trimmed.startsWith('=');
+  const isCommandMode = trimmed.startsWith('>');
 
   useEffect(() => {
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
@@ -91,11 +84,17 @@ export function OmniBarWidget({
         target?.tagName === 'TEXTAREA' ||
         target?.isContentEditable;
 
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+      const overrides = useSettingsStore.getState().shortcuts;
+      if (
+        matchShortcutEvent(event, resolveShortcutBinding('search.focus', overrides))
+      ) {
         event.preventDefault();
         inputRef.current?.focus();
         inputRef.current?.select();
-      } else if (!isEditable && event.key === '/') {
+      } else if (
+        !isEditable &&
+        matchShortcutEvent(event, resolveShortcutBinding('search.slash', overrides))
+      ) {
         event.preventDefault();
         inputRef.current?.focus();
       }
@@ -105,135 +104,62 @@ export function OmniBarWidget({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  const trimmed = query.trim();
-  const isMathMode = trimmed.startsWith('=');
-  const isCommandMode = trimmed.startsWith('>');
-
-  const mathResult = useMemo(() => {
-    if (!isMathMode) return null;
-    return evaluateSafeMath(trimmed.slice(1));
-  }, [isMathMode, trimmed]);
-
-  const commands = useMemo(
-    () =>
-      buildPaletteCommands({
-        t,
-        setParadigm,
-        setColorMode,
-        toggleZenMode,
-        setLocale,
-        onOpenStore,
-        onOpenStudio,
-        onOpenShortcuts,
-        onToggleDebug,
-      }),
-    [
-      t,
-      setParadigm,
-      setColorMode,
-      toggleZenMode,
-      setLocale,
-      onOpenStore,
-      onOpenStudio,
-      onOpenShortcuts,
-      onToggleDebug,
-    ],
+  const handleInputChange = useCallback(
+    (nextValue: string) => {
+      setRuntimeActivated(true);
+      runtimeHandleRef.current?.onInputChanged();
+      const prefixMatch = nextValue.match(/^([a-z0-9]{1,8})\s(.*)$/i);
+      if (prefixMatch && !nextValue.startsWith('=') && !nextValue.startsWith('>')) {
+        const candidatePrefix = prefixMatch[1]?.toLowerCase();
+        const matchedEngine = engines.find(
+          (item) => item.prefix.toLowerCase() === candidatePrefix,
+        );
+        if (matchedEngine) {
+          setOverrideEngine(matchedEngine.id);
+          setQuery(prefixMatch[2] ?? '');
+          return;
+        }
+      }
+      setQuery(nextValue);
+    },
+    [engines],
   );
 
-  const matchedCommands = useMemo(() => {
-    if (!isCommandMode) return [];
-    const filter = trimmed.slice(1).trim().toLowerCase();
-    if (!filter) return commands;
-    return commands.filter(
-      (cmd) =>
-        cmd.keywords.includes(filter) || cmd.label.toLowerCase().includes(filter),
-    );
-  }, [isCommandMode, trimmed, commands]);
-
-  const matchedLinks = useMemo(() => {
-    if (!trimmed || isMathMode || isCommandMode || isSafeHttpUrl(trimmed)) return [];
-    return matchOmniSuggestionLinks(trimmed, quickLinks, desktopItems);
-  }, [trimmed, isMathMode, isCommandMode, quickLinks, desktopItems]);
-
-  const handleInputChange = (nextValue: string) => {
-    setCopiedMath(false);
-    setSelectedIndex(-1);
-    setDropdownDismissed(false);
-    const prefixMatch = nextValue.match(/^([a-z0-9]{1,8})\s(.*)$/i);
-    if (prefixMatch && !nextValue.startsWith('=') && !nextValue.startsWith('>')) {
-      const candidatePrefix = prefixMatch[1]?.toLowerCase();
-      const remainder = prefixMatch[2] ?? '';
-      const matchedEngine = engines.find(
-        (item) => item.prefix.toLowerCase() === candidatePrefix,
-      );
-      if (matchedEngine) {
-        setOverrideEngine(matchedEngine.id);
-        setQuery(remainder);
+  const handleKeyDown = useCallback(
+    (event: KeyboardEvent<HTMLInputElement>) => {
+      if (runtimeHandleRef.current) {
+        runtimeHandleRef.current.handleKeyDown(event);
         return;
       }
-    }
-    setQuery(nextValue);
-  };
-
-  const copyMathToClipboard = useCallback(async (value: string) => {
-    try {
-      await navigator.clipboard?.writeText(value);
-      setCopiedMath(true);
-    } catch {
-      // Ignore clipboard permission errors in restricted contexts
-    }
-  }, []);
-
-  const executeCommand = useCallback((cmd: PaletteCommand) => {
-    cmd.run();
-    setQuery('');
-    setSelectedIndex(-1);
-  }, []);
-
-  const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    const listLength = isCommandMode ? matchedCommands.length : matchedLinks.length;
-    if (event.key === 'ArrowDown' && listLength > 0) {
-      event.preventDefault();
-      setSelectedIndex((prev) => (prev + 1) % listLength);
-    } else if (event.key === 'ArrowUp' && listLength > 0) {
-      event.preventDefault();
-      setSelectedIndex((prev) => (prev <= 0 ? listLength - 1 : prev - 1));
-    } else if (event.key === 'Escape') {
-      setQuery('');
-      setSelectedIndex(-1);
-      setEngineMenuOpen(false);
-    }
-  };
-
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!trimmed) return;
-
-    if (isMathMode && mathResult !== null) {
-      void copyMathToClipboard(mathResult);
-      return;
-    }
-
-    if (isCommandMode) {
-      const chosen = matchedCommands[Math.max(selectedIndex, 0)];
-      if (chosen) {
-        executeCommand(chosen);
+      if (event.nativeEvent.isComposing || isComposing || event.keyCode === 229) return;
+      if (event.key === 'Escape') {
+        setQuery('');
+        setOverrideEngine(null);
+        setEngineMenuOpen(false);
       }
-      return;
-    }
+    },
+    [isComposing],
+  );
 
-    if (selectedIndex >= 0 && matchedLinks[selectedIndex]) {
-      window.location.assign(matchedLinks[selectedIndex].url);
-      return;
-    }
+  const handleSubmit = useCallback(
+    (event: FormEvent<HTMLFormElement>) => {
+      if (runtimeHandleRef.current) {
+        runtimeHandleRef.current.handleSubmit(event);
+        return;
+      }
+      event.preventDefault();
+      if (!trimmed) return;
+      window.location.assign(
+        buildSearchTargetUrl(query, activeEngine?.id ?? 'google', engines),
+      );
+    },
+    [trimmed, query, activeEngine?.id, engines],
+  );
 
-    const targetUrl = buildSearchTargetUrl(
-      query,
-      activeEngine?.id ?? 'google',
-      engines,
-    );
-    window.location.assign(targetUrl);
-  };
+  const handleClearInput = useCallback(() => {
+    setQuery('');
+    inputRef.current?.focus();
+  }, []);
 
   const selectEngine = useCallback(
     (nextId: SearchEngineId) => {
@@ -245,12 +171,6 @@ export function OmniBarWidget({
     [setDefaultEngine],
   );
 
-  const showDropdown =
-    !dropdownDismissed &&
-    ((isMathMode && mathResult !== null) ||
-      (isCommandMode && matchedCommands.length > 0) ||
-      matchedLinks.length > 0);
-
   return (
     <div
       data-omt-part="omnibar-wrap"
@@ -261,7 +181,7 @@ export function OmniBarWidget({
         data-omt-part="omnibar"
         onSubmit={handleSubmit}
         aria-label={t('omnibar.formLabel')}
-        className="omt-omnibar flex items-center gap-2.5 px-3 py-2.5 shadow-lg"
+        className="omt-omnibar flex items-center gap-2 px-3 py-2.5 shadow-lg"
       >
         <div className="relative shrink-0">
           <Button
@@ -281,11 +201,20 @@ export function OmniBarWidget({
               engine: activeEngine?.label ?? 'Google',
             })}
             className="px-3 py-1.5 font-semibold"
+            style={
+              overrideEngine && !isMathMode && !isCommandMode
+                ? { borderColor: 'var(--omt-primary)' }
+                : undefined
+            }
           >
-            {isMathMode ? (
-              <Calculator size={15} weight="duotone" aria-hidden="true" />
-            ) : isCommandMode ? (
-              <Command size={15} weight="duotone" aria-hidden="true" />
+            {isMathMode || isCommandMode ? (
+              <Suspense
+                fallback={
+                  <MagnifyingGlass size={15} weight="bold" aria-hidden="true" />
+                }
+              >
+                <LazyOmniBarModeIcon mode={isMathMode ? 'math' : 'command'} />
+              </Suspense>
             ) : (
               <MagnifyingGlass size={15} weight="bold" aria-hidden="true" />
             )}
@@ -323,23 +252,50 @@ export function OmniBarWidget({
         <label htmlFor={inputId} className="sr-only">
           {t('omnibar.inputLabel')}
         </label>
-        <input
-          ref={inputRef}
-          id={inputId}
-          data-omt-part="omnibar-input"
-          type="text"
-          value={query}
-          onChange={(e) => handleInputChange(e.target.value)}
-          onFocus={() => setDropdownDismissed(false)}
-          onKeyDown={handleKeyDown}
-          placeholder={t('omnibar.placeholder', {
-            engine: activeEngine?.label ?? 'Google',
-          })}
-          autoComplete="off"
-          spellCheck={false}
-          className="min-w-0 flex-1 bg-transparent px-1 text-[15px] outline-none placeholder:opacity-55"
-          style={{ color: 'var(--omt-on-surface)' }}
-        />
+
+        <div className="relative flex min-w-0 flex-1 items-center overflow-hidden">
+          <input
+            ref={inputRef}
+            id={inputId}
+            data-omt-part="omnibar-input"
+            type="text"
+            aria-autocomplete="both"
+            value={query}
+            onChange={(e) => handleInputChange(e.target.value)}
+            onFocus={() => {
+              setRuntimeActivated(true);
+              setIsFocused(true);
+              runtimeHandleRef.current?.onFocusChanged(true);
+            }}
+            onBlur={() => {
+              setIsFocused(false);
+              runtimeHandleRef.current?.onFocusChanged(false);
+            }}
+            onCompositionStart={() => setIsComposing(true)}
+            onCompositionEnd={() => setIsComposing(false)}
+            onKeyDown={handleKeyDown}
+            placeholder={t('omnibar.placeholder', {
+              engine: activeEngine?.label ?? 'Google',
+            })}
+            autoComplete="off"
+            spellCheck={false}
+            className="relative min-w-0 flex-1 bg-transparent px-1 text-[15px] outline-none placeholder:opacity-55"
+            style={{ color: 'var(--omt-on-surface)' }}
+          />
+        </div>
+
+        {query.length > 0 ? (
+          <IconButton
+            type="button"
+            variant="ghost"
+            size="sm"
+            pill
+            aria-label={t('omnibar.clearInput')}
+            onClick={handleClearInput}
+          >
+            <X size={14} weight="bold" aria-hidden="true" />
+          </IconButton>
+        ) : null}
 
         <IconButton
           type="submit"
@@ -361,21 +317,27 @@ export function OmniBarWidget({
         </IconButton>
       </form>
 
-      {showDropdown ? (
+      {runtimeActivated ? (
         <Suspense fallback={null}>
-          <LazyOmniBarSuggestionsPopover
-            open={showDropdown}
-            onClose={() => setDropdownDismissed(true)}
-            anchorRef={formRef}
-            isMathMode={isMathMode}
-            isCommandMode={isCommandMode}
-            mathResult={mathResult}
-            copiedMath={copiedMath}
-            onCopyMath={(val) => void copyMathToClipboard(val)}
-            matchedCommands={matchedCommands}
-            onExecuteCommand={executeCommand}
-            matchedLinks={matchedLinks}
-            selectedIndex={selectedIndex}
+          <LazyOmniBarRuntime
+            handleRef={runtimeHandleRef}
+            formRef={formRef}
+            inputRef={inputRef}
+            listboxId={listboxId}
+            query={query}
+            setQuery={setQuery}
+            engines={engines}
+            activeEngineId={activeEngine?.id ?? 'google'}
+            overrideEngine={overrideEngine}
+            setOverrideEngine={setOverrideEngine}
+            engineMenuOpen={engineMenuOpen}
+            setEngineMenuOpen={setEngineMenuOpen}
+            isFocused={isFocused}
+            isComposing={isComposing}
+            onOpenStudio={onOpenStudio}
+            onOpenShortcuts={onOpenShortcuts}
+            onOpenStore={onOpenStore}
+            onToggleDebug={onToggleDebug}
           />
         </Suspense>
       ) : null}

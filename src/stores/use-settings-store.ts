@@ -6,9 +6,12 @@ import {
   DEFAULT_BGM_CONFIG,
   DEFAULT_DESKTOP_ITEMS,
   DEFAULT_DEVELOPER_OPTIONS,
+  DEFAULT_DOCK_CONFIG,
   DEFAULT_DOTFILES,
   DEFAULT_ECOSYSTEM_ENDPOINTS,
+  DEFAULT_OMNIBAR_CONFIG,
   DEFAULT_WALLPAPER_CONFIG,
+  DEFAULT_WALLPAPER_MODE_LINK,
   DEFAULT_WALLPAPER_SHOWCASE,
   type DesktopItem,
   type DeveloperOptions,
@@ -16,6 +19,8 @@ import {
   type EcosystemEndpoints,
   mapLegacyWidgetIdToCore,
   type OhMyTabDotfiles,
+  type OmniBarConfig,
+  type ShortcutOverrides,
   type WallpaperConfig,
   type WidgetId,
 } from '@/schemas/dotfiles-defaults';
@@ -60,6 +65,8 @@ export interface SettingsState
     DesktopWidgetSlice {
   developer: DeveloperOptions;
   ecosystem: EcosystemEndpoints;
+  omnibar: OmniBarConfig;
+  shortcuts: ShortcutOverrides;
   setLocale: (locale: LocalePreference) => void;
   applyWorkspacePreset: (patch: {
     theme: Partial<DotfilesThemeConfig>;
@@ -96,6 +103,30 @@ function mergeWallpaperWithDefaults(
       ...DEFAULT_WALLPAPER_SHOWCASE,
       ...(rawWallpaper?.showcase ?? {}),
     },
+    modeLink: {
+      ...DEFAULT_WALLPAPER_MODE_LINK,
+      ...(rawWallpaper?.modeLink ?? {}),
+      ...(rawWallpaper?.modeLink?.light
+        ? {
+            light: {
+              ...rawWallpaper.modeLink.light,
+              ...(rawWallpaper.modeLink.light.packProperties
+                ? { packProperties: { ...rawWallpaper.modeLink.light.packProperties } }
+                : {}),
+            },
+          }
+        : {}),
+      ...(rawWallpaper?.modeLink?.dark
+        ? {
+            dark: {
+              ...rawWallpaper.modeLink.dark,
+              ...(rawWallpaper.modeLink.dark.packProperties
+                ? { packProperties: { ...rawWallpaper.modeLink.dark.packProperties } }
+                : {}),
+            },
+          }
+        : {}),
+    },
   };
 }
 
@@ -121,6 +152,18 @@ function mergeEcosystemWithDefaults(
   };
 }
 
+function mergeDockWithDefaults(
+  rawDock: Partial<OhMyTabDotfiles['layout']['dock']> | undefined,
+) {
+  return {
+    ...DEFAULT_DOCK_CONFIG,
+    ...(rawDock ?? {}),
+    items: Array.isArray(rawDock?.items)
+      ? [...rawDock.items]
+      : [...DEFAULT_DOCK_CONFIG.items],
+  };
+}
+
 function extractDotfiles(state: SettingsState): OhMyTabDotfiles {
   return {
     version: 2,
@@ -133,6 +176,7 @@ function extractDotfiles(state: SettingsState): OhMyTabDotfiles {
     ecosystem: state.ecosystem,
     defaultEngine: state.defaultEngine,
     searchEngines: state.searchEngines,
+    omnibar: state.omnibar,
     clock: state.clock,
     quickLinkGroups: state.quickLinkGroups,
     quickLinks: state.quickLinks,
@@ -144,6 +188,7 @@ function extractDotfiles(state: SettingsState): OhMyTabDotfiles {
     worldClocks: state.worldClocks,
     weather: state.weather,
     layout: state.layout,
+    shortcuts: state.shortcuts,
   };
 }
 
@@ -210,6 +255,12 @@ export const useSettingsStore = create<SettingsState>()(
           bgm: { ...DEFAULT_BGM_CONFIG, ...data.bgm },
           developer: mergeDeveloperWithDefaults(data.developer),
           ecosystem: mergeEcosystemWithDefaults(data.ecosystem),
+          omnibar: { ...DEFAULT_OMNIBAR_CONFIG, ...(data.omnibar ?? {}) },
+          shortcuts: { ...(data.shortcuts ?? {}) },
+          layout: {
+            ...data.layout,
+            dock: mergeDockWithDefaults(data.layout.dock),
+          },
         });
       },
 
@@ -224,6 +275,8 @@ export const useSettingsStore = create<SettingsState>()(
           bgm: { ...DEFAULT_BGM_CONFIG },
           developer: mergeDeveloperWithDefaults(DEFAULT_DEVELOPER_OPTIONS),
           ecosystem: mergeEcosystemWithDefaults(DEFAULT_ECOSYSTEM_ENDPOINTS),
+          omnibar: { ...DEFAULT_OMNIBAR_CONFIG },
+          shortcuts: {},
         });
       },
     }),
@@ -262,10 +315,20 @@ export const useSettingsStore = create<SettingsState>()(
           ecosystem: mergeEcosystemWithDefaults(
             raw.ecosystem as Partial<EcosystemEndpoints> | undefined,
           ),
+          omnibar: {
+            ...DEFAULT_OMNIBAR_CONFIG,
+            ...((raw.omnibar as Partial<OmniBarConfig> | undefined) ?? {}),
+          },
+          shortcuts: { ...(raw.shortcuts as OhMyTabDotfiles['shortcuts']) },
           layout: {
             zenMode: rawLayout?.zenMode ?? DEFAULT_DOTFILES.layout.zenMode,
             useFavicons: rawLayout?.useFavicons ?? DEFAULT_DOTFILES.layout.useFavicons,
             desktopItems,
+            dock: mergeDockWithDefaults(rawLayout?.dock),
+            showOmniBar: rawLayout?.showOmniBar ?? true,
+            showFooter: rawLayout?.showFooter ?? true,
+            footerText:
+              typeof rawLayout?.footerText === 'string' ? rawLayout.footerText : '',
           },
         };
       },
@@ -312,11 +375,12 @@ export function applyExternalStorageSnapshot(rawJson: string): boolean {
       : prev.ecosystem;
     const nextLayout = incoming.layout
       ? {
-          zenMode: incoming.layout.zenMode ?? prev.layout.zenMode,
-          useFavicons: incoming.layout.useFavicons ?? prev.layout.useFavicons,
+          ...prev.layout,
+          ...incoming.layout,
           desktopItems: Array.isArray(incoming.layout.desktopItems)
             ? incoming.layout.desktopItems
             : prev.layout.desktopItems,
+          dock: incoming.layout.dock ?? prev.layout.dock ?? DEFAULT_DOCK_CONFIG,
         }
       : prev.layout;
 
@@ -326,6 +390,10 @@ export function applyExternalStorageSnapshot(rawJson: string): boolean {
       wallpaper: nextWallpaper,
       developer: nextDeveloper,
       ecosystem: nextEcosystem,
+      omnibar: incoming.omnibar
+        ? { ...DEFAULT_OMNIBAR_CONFIG, ...prev.omnibar, ...incoming.omnibar }
+        : prev.omnibar,
+      shortcuts: incoming.shortcuts ?? prev.shortcuts,
       layout: nextLayout,
     });
 

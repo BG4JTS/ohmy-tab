@@ -12,6 +12,9 @@ export const ZH_DESKTOP = {
   'context.tileSize': '小组件尺寸',
   'context.editDesktop': '编辑桌面布局',
   'context.remove': '从桌面移除',
+  'context.canvasMenu': '桌面画布快捷菜单',
+  'context.editSection': '编辑此页面区块',
+  'context.showDock': '恢复已隐藏的页面区块',
 
   // Shortcuts Modal
   'shortcuts.title': '快捷键速查',
@@ -26,9 +29,24 @@ export const ZH_DESKTOP = {
   'shortcuts.toggleStylePicker': '切换点击元素样式拾取器',
   'shortcuts.toggleSafeStyle': '切换安全样式恢复模式',
   'shortcuts.openStudio': '打开主题与布局工坊',
+  'shortcuts.openGallery': '打开组件与应用商店',
+  'shortcuts.openWallpaper': '打开壁纸中心',
+  'shortcuts.openProCss': '切换 Pro CSS 工作室',
   'shortcuts.toggleDebug': '切换开发者调试模式',
   'shortcuts.openHelp': '显示快捷键速查表',
   'shortcuts.closeModal': '关闭当前抽屉或弹窗',
+  'shortcuts.recordHint':
+    '点击任意快捷键徽章即可录制新组合键；按 Backspace 取消绑定，按 Esc 取消录制。',
+  'shortcuts.clickToRecord': '点击录制快捷键',
+  'shortcuts.pressKeys': '请按下按键...',
+  'shortcuts.unbound': '未绑定',
+  'shortcuts.unbind': '取消绑定',
+  'shortcuts.resetOne': '恢复默认',
+  'shortcuts.resetAll': '全部重置',
+  'shortcuts.reservedWarning': '{keys} 为浏览器保留快捷键，不可覆盖绑定。',
+  'shortcuts.conflictWarning': '{keys} 已被「{action}」占用。',
+  'shortcuts.overwrite': '覆盖绑定',
+  'shortcuts.cancel': '取消',
 
   // Background Music Player
   'bgm.label': '背景音乐',

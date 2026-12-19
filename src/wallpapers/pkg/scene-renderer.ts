@@ -1,6 +1,9 @@
+import { ParticleEmitterSystem, parseParticleJson } from './scene-particles';
 import {
   SCENE_EFFECT_ID,
   SCENE_LAYER_FRAG,
+  SCENE_PARTICLE_FRAG,
+  SCENE_PARTICLE_VERT,
   SCENE_QUAD_VERT,
   type SceneEffectType,
 } from './scene-shaders';
@@ -12,6 +15,26 @@ import {
 } from './tex-decoder';
 
 export type SceneBlendMode = 'normal' | 'additive' | 'translucent';
+
+export interface ResolvedSceneLayerAsset {
+  texPath: string;
+  blendMode?: SceneBlendMode;
+  shader?: string;
+  combos?: Record<string, number>;
+  width?: number;
+  height?: number;
+  cropOffset?: [number, number];
+}
+
+export interface SceneParticleSpec {
+  id: string;
+  name?: string;
+  particlePath: string;
+  origin: [number, number];
+  scale: [number, number];
+  parallaxDepth: [number, number];
+  visible: boolean;
+}
 
 export interface SceneLayerEffect {
   type: SceneEffectType;
@@ -43,6 +66,7 @@ export interface ParsedSceneDocument {
   parallaxEnabled: boolean;
   parallaxAmount: number;
   layers: SceneLayerSpec[];
+  particles?: SceneParticleSpec[];
 }
 
 interface GpuLayer {
@@ -54,6 +78,189 @@ interface GpuLayer {
   sprites: TexSpriteFrame[];
   videoEl: HTMLVideoElement | null;
   videoUrl: string | null;
+}
+
+interface GpuParticleLayer {
+  spec: SceneParticleSpec;
+  system: ParticleEmitterSystem;
+}
+
+interface ExtTextureCompressionBptc {
+  COMPRESSED_RGBA_BPTC_UNORM_EXT: number;
+}
+
+const textDecoder = new TextDecoder('utf-8');
+
+function normalizeAssetPath(raw: string): string {
+  let out = raw.replaceAll('\\', '/').trim();
+  while (out.startsWith('/') || out.startsWith('./')) {
+    out = out.startsWith('/') ? out.slice(1) : out.slice(2);
+  }
+  return out;
+}
+
+function buildCaseInsensitiveLookup(
+  files: ReadonlyMap<string, Uint8Array>,
+): Map<string, string> {
+  const map = new Map<string, string>();
+  for (const key of files.keys()) {
+    map.set(normalizeAssetPath(key).toLowerCase(), key);
+  }
+  return map;
+}
+
+function findFileKey(
+  lookup: ReadonlyMap<string, string>,
+  candidates: string[],
+): string | null {
+  for (const cand of candidates) {
+    const norm = normalizeAssetPath(cand).toLowerCase();
+    const hit = lookup.get(norm);
+    if (hit) return hit;
+  }
+  return null;
+}
+
+function parseJsonEntry(
+  files: ReadonlyMap<string, Uint8Array>,
+  key: string,
+): Record<string, unknown> | null {
+  const bytes = files.get(key);
+  if (!bytes) return null;
+  try {
+    const parsed = JSON.parse(textDecoder.decode(bytes));
+    return parsed && typeof parsed === 'object'
+      ? (parsed as Record<string, unknown>)
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+function normalizeBlendMode(raw: unknown): SceneBlendMode | undefined {
+  if (typeof raw !== 'string') return undefined;
+  const lower = raw.toLowerCase();
+  if (lower === 'additive') return 'additive';
+  if (lower === 'translucent') return 'translucent';
+  if (lower === 'normal') return 'normal';
+  return undefined;
+}
+
+function resolveTexCandidate(
+  texRef: string,
+  lookup: ReadonlyMap<string, string>,
+): string | null {
+  const norm = normalizeAssetPath(texRef);
+  const withoutExt = norm.replace(/\.tex$/i, '');
+  const candidates = [
+    norm,
+    `${withoutExt}.tex`,
+    `materials/${norm}`,
+    `materials/${withoutExt}.tex`,
+  ];
+  return findFileKey(lookup, candidates);
+}
+
+/**
+ * Resolves a Wallpaper Engine `scene.json` layer reference through the 3-tier asset chain:
+ * `models/*.json` -> `materials/*.json` -> `passes[0].textures[0]` -> `materials/*.tex`,
+ * while also supporting direct `materials/*.json` or direct `*.tex` references.
+ */
+export function resolveSceneLayerAsset(
+  refPath: string,
+  files: ReadonlyMap<string, Uint8Array>,
+): ResolvedSceneLayerAsset | null {
+  const norm = normalizeAssetPath(refPath);
+  if (!norm) return null;
+  const lookup = buildCaseInsensitiveLookup(files);
+
+  // Direct `.tex` passthrough
+  if (norm.toLowerCase().endsWith('.tex')) {
+    const directTex = resolveTexCandidate(norm, lookup);
+    return directTex ? { texPath: directTex } : null;
+  }
+
+  let materialRef: string | null = null;
+  let width: number | undefined;
+  let height: number | undefined;
+  let cropOffset: [number, number] | undefined;
+
+  // Tier 1: `models/*.json`
+  const modelKey = findFileKey(lookup, [
+    norm,
+    `${norm}.json`,
+    `models/${norm}`,
+    `models/${norm}.json`,
+  ]);
+  if (modelKey) {
+    const modelJson = parseJsonEntry(files, modelKey);
+    if (modelJson) {
+      if (typeof modelJson.material === 'string') {
+        materialRef = modelJson.material;
+      }
+      if (typeof modelJson.width === 'number' && modelJson.width > 0) {
+        width = modelJson.width;
+      }
+      if (typeof modelJson.height === 'number' && modelJson.height > 0) {
+        height = modelJson.height;
+      }
+      if (typeof modelJson.cropoffset === 'string') {
+        cropOffset = parseVec2(modelJson.cropoffset, [0, 0]);
+      }
+    }
+  }
+
+  // Tier 2: `materials/*.json`
+  const matTarget = materialRef ?? norm;
+  const matKey = findFileKey(lookup, [
+    matTarget,
+    `${matTarget}.json`,
+    `materials/${matTarget}`,
+    `materials/${matTarget}.json`,
+  ]);
+  if (matKey) {
+    const matJson = parseJsonEntry(files, matKey);
+    if (matJson && Array.isArray(matJson.passes) && matJson.passes.length > 0) {
+      const firstPass = matJson.passes[0] as Record<string, unknown> | undefined;
+      const textures = Array.isArray(firstPass?.textures) ? firstPass.textures : [];
+      const firstTex = textures.find(
+        (t): t is string => typeof t === 'string' && t.trim().length > 0,
+      );
+      const blendMode = normalizeBlendMode(firstPass?.blending);
+      const shader =
+        typeof firstPass?.shader === 'string' ? firstPass.shader : undefined;
+      let combos: Record<string, number> | undefined;
+      if (firstPass?.combos && typeof firstPass.combos === 'object') {
+        combos = {};
+        for (const [k, v] of Object.entries(
+          firstPass.combos as Record<string, unknown>,
+        )) {
+          if (typeof v === 'number') combos[k] = v;
+        }
+      }
+      if (firstTex) {
+        const texKey = resolveTexCandidate(firstTex, lookup);
+        if (texKey) {
+          return {
+            texPath: texKey,
+            blendMode,
+            shader,
+            combos,
+            width,
+            height,
+            cropOffset,
+          };
+        }
+      }
+    }
+  }
+
+  // Fallback: direct texture lookup without `.tex` extension
+  const fallbackTex = resolveTexCandidate(norm, lookup);
+  if (fallbackTex) {
+    return { texPath: fallbackTex, width, height, cropOffset };
+  }
+  return null;
 }
 
 function parseVec2(raw: unknown, fallback: [number, number]): [number, number] {
@@ -111,10 +318,25 @@ export function parseSceneJson(rawJson: unknown): ParsedSceneDocument {
 
   const rawObjects = Array.isArray(root.objects) ? root.objects : [];
   const layers: SceneLayerSpec[] = [];
+  const particles: SceneParticleSpec[] = [];
 
   for (let i = 0; i < rawObjects.length; i += 1) {
     const obj = rawObjects[i] as Record<string, unknown> | null;
     if (!obj || typeof obj !== 'object') continue;
+
+    if (typeof obj.particle === 'string' && obj.particle.trim().length > 0) {
+      particles.push({
+        id: String(obj.id ?? `particle-${i}`),
+        name: typeof obj.name === 'string' ? obj.name : undefined,
+        particlePath: obj.particle,
+        origin: parseVec2(obj.origin, [ortho[0] / 2, ortho[1] / 2]),
+        scale: parseVec2(obj.scale, [1, 1]),
+        parallaxDepth: parseVec2(obj.parallaxDepth, [0, 0]),
+        visible: obj.visible !== false,
+      });
+      continue;
+    }
+
     const imageRef =
       typeof obj.image === 'string'
         ? obj.image
@@ -164,7 +386,7 @@ export function parseSceneJson(rawJson: unknown): ParsedSceneDocument {
     });
   }
 
-  return { ortho, clearColor, parallaxEnabled, parallaxAmount, layers };
+  return { ortho, clearColor, parallaxEnabled, parallaxAmount, layers, particles };
 }
 
 function compileShader(
@@ -216,15 +438,23 @@ export class WebGl2SceneRenderer {
   private program: WebGLProgram;
   private vao: WebGLVertexArrayObject;
   private vbo: WebGLBuffer;
+  private particleProgram: WebGLProgram;
+  private particleVao: WebGLVertexArrayObject;
+  private particleVbo: WebGLBuffer;
   private s3tc: WEBGL_compressed_texture_s3tc | null;
+  private bptc: ExtTextureCompressionBptc | null;
   private scene: ParsedSceneDocument;
   private layers: GpuLayer[] = [];
+  private particleLayers: GpuParticleLayer[] = [];
   private rafId: number | null = null;
   private paused = false;
+  private disposed = false;
   private startTime = performance.now();
+  private lastFrameTime = 0;
   private pointerTarget = { nx: 0.5, ny: 0.5 };
   private pointerCurrent = { nx: 0.5, ny: 0.5 };
   private audioLevel = 0;
+  private audioSpectrum: readonly number[] = [];
 
   constructor(
     canvas: HTMLCanvasElement,
@@ -242,13 +472,23 @@ export class WebGl2SceneRenderer {
     this.gl = gl;
     this.scene = scene;
     this.s3tc = gl.getExtension('WEBGL_compressed_texture_s3tc');
+    this.bptc = gl.getExtension(
+      'EXT_texture_compression_bptc',
+    ) as ExtTextureCompressionBptc | null;
     this.program = createProgram(gl, SCENE_QUAD_VERT, SCENE_LAYER_FRAG);
+    this.particleProgram = createProgram(gl, SCENE_PARTICLE_VERT, SCENE_PARTICLE_FRAG);
 
     const vao = gl.createVertexArray();
     const vbo = gl.createBuffer();
-    if (!vao || !vbo) throw new Error('Failed to allocate WebGL2 quad geometry.');
+    const particleVao = gl.createVertexArray();
+    const particleVbo = gl.createBuffer();
+    if (!vao || !vbo || !particleVao || !particleVbo) {
+      throw new Error('Failed to allocate WebGL2 geometry.');
+    }
     this.vao = vao;
     this.vbo = vbo;
+    this.particleVao = particleVao;
+    this.particleVbo = particleVbo;
 
     gl.bindVertexArray(vao);
     gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
@@ -259,9 +499,15 @@ export class WebGl2SceneRenderer {
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 16, 0);
     gl.enableVertexAttribArray(1);
     gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 16, 8);
+
+    gl.bindVertexArray(particleVao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, particleVbo);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 16, 0);
     gl.bindVertexArray(null);
 
     this.uploadLayers(files);
+    this.initParticles(files);
   }
 
   private uploadDecodedTex(decoded: DecodedTex): {
@@ -294,6 +540,32 @@ export class WebGl2SceneRenderer {
     }
 
     if (decoded.kind === 'compressed') {
+      if (decoded.compression === 'bc7') {
+        if (this.bptc) {
+          gl.compressedTexImage2D(
+            gl.TEXTURE_2D,
+            0,
+            this.bptc.COMPRESSED_RGBA_BPTC_UNORM_EXT,
+            decoded.width,
+            decoded.height,
+            0,
+            decoded.data,
+          );
+        } else {
+          gl.texImage2D(
+            gl.TEXTURE_2D,
+            0,
+            gl.RGBA,
+            1,
+            1,
+            0,
+            gl.RGBA,
+            gl.UNSIGNED_BYTE,
+            new Uint8Array([0, 0, 0, 255]),
+          );
+        }
+        return { texture, videoEl: null, videoUrl: null };
+      }
       if (this.s3tc) {
         const fmt =
           decoded.compression === 'dxt1'
@@ -342,7 +614,7 @@ export class WebGl2SceneRenderer {
       0,
       gl.RGBA,
       gl.UNSIGNED_BYTE,
-      new Uint8Array([0, 0, 0, 255]),
+      new Uint8Array([0, 0, 0, 0]),
     );
     if (decoded.isVideo && typeof document !== 'undefined') {
       const blob = new Blob([decoded.data.slice()], { type: decoded.mimeType });
@@ -355,19 +627,50 @@ export class WebGl2SceneRenderer {
       void videoEl.play().catch(() => {});
       return { texture, videoEl, videoUrl };
     }
+    if (!decoded.isVideo && typeof createImageBitmap === 'function') {
+      const blob = new Blob([decoded.data.slice()], { type: decoded.mimeType });
+      void createImageBitmap(blob)
+        .then((bitmap) => {
+          if (this.disposed) {
+            bitmap.close();
+            return;
+          }
+          gl.bindTexture(gl.TEXTURE_2D, texture);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bitmap);
+          bitmap.close();
+        })
+        .catch(() => {});
+    }
     return { texture, videoEl: null, videoUrl: null };
   }
 
   private uploadLayers(files: ReadonlyMap<string, Uint8Array>): void {
-    for (const spec of this.scene.layers) {
-      const raw = files.get(spec.texPath) ?? files.get(spec.texPath.toLowerCase());
+    const lookup = buildCaseInsensitiveLookup(files);
+    for (const rawSpec of this.scene.layers) {
+      const resolved = resolveSceneLayerAsset(rawSpec.texPath, files);
+      const texKey =
+        resolved?.texPath ?? findFileKey(lookup, [rawSpec.texPath]) ?? null;
+      if (!texKey) continue;
+      const raw = files.get(texKey);
       if (!raw) continue;
+      const spec: SceneLayerSpec = {
+        ...rawSpec,
+        texPath: texKey,
+        blendMode: resolved?.blendMode ?? rawSpec.blendMode,
+        size:
+          resolved?.width && resolved?.height && rawSpec.size === this.scene.ortho
+            ? [resolved.width, resolved.height]
+            : rawSpec.size,
+      };
       try {
         const decoded = decodeTexBinary(raw);
         const uploaded = this.uploadDecodedTex(decoded);
         let maskTexture: WebGLTexture | null = null;
         if (spec.effect?.maskPath) {
-          const maskRaw = files.get(spec.effect.maskPath);
+          const maskResolved = resolveSceneLayerAsset(spec.effect.maskPath, files);
+          const maskKey =
+            maskResolved?.texPath ?? findFileKey(lookup, [spec.effect.maskPath]);
+          const maskRaw = maskKey ? files.get(maskKey) : undefined;
           if (maskRaw) {
             maskTexture = this.uploadDecodedTex(decodeTexBinary(maskRaw)).texture;
           }
@@ -388,12 +691,35 @@ export class WebGl2SceneRenderer {
     }
   }
 
+  private initParticles(files: ReadonlyMap<string, Uint8Array>): void {
+    const specs = this.scene.particles ?? [];
+    if (specs.length === 0) return;
+    const lookup = buildCaseInsensitiveLookup(files);
+    for (const spec of specs) {
+      const key = findFileKey(lookup, [
+        spec.particlePath,
+        `${spec.particlePath}.json`,
+        `particles/${spec.particlePath}`,
+        `particles/${spec.particlePath}.json`,
+      ]);
+      const json = key ? parseJsonEntry(files, key) : null;
+      if (!json) continue;
+      const cfg = parseParticleJson(json);
+      cfg.origin = spec.origin;
+      this.particleLayers.push({
+        spec,
+        system: new ParticleEmitterSystem(cfg),
+      });
+    }
+  }
+
   setPointer(nx: number, ny: number): void {
     this.pointerTarget.nx = Math.max(0, Math.min(1, nx));
     this.pointerTarget.ny = Math.max(0, Math.min(1, ny));
   }
 
   setAudioSpectrum(spectrum: readonly number[]): void {
+    this.audioSpectrum = spectrum;
     if (spectrum.length === 0) {
       this.audioLevel = 0;
       return;
@@ -574,20 +900,68 @@ export class WebGl2SceneRenderer {
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }
 
+    if (this.particleLayers.length > 0) {
+      const dt =
+        this.lastFrameTime > 0
+          ? Math.max(0.001, Math.min(0.1, elapsedSec - this.lastFrameTime))
+          : 0.016;
+      const parallaxScale = this.scene.parallaxEnabled
+        ? this.scene.parallaxAmount * 48
+        : 0;
+      // biome-ignore lint/correctness/useHookAtTopLevel: WebGL2 gl.useProgram is not a React hook
+      gl.useProgram(this.particleProgram);
+      gl.bindVertexArray(this.particleVao);
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+      gl.uniform2f(
+        gl.getUniformLocation(this.particleProgram, 'u_ortho'),
+        this.scene.ortho[0],
+        this.scene.ortho[1],
+      );
+
+      for (const pLayer of this.particleLayers) {
+        if (!pLayer.spec.visible) continue;
+        pLayer.system.step(dt, this.audioSpectrum);
+        if (pLayer.system.particles.length === 0) continue;
+        const vertexData = pLayer.system.packVertexBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, this.particleVbo);
+        gl.bufferData(gl.ARRAY_BUFFER, vertexData, gl.DYNAMIC_DRAW);
+        gl.uniform2f(
+          gl.getUniformLocation(this.particleProgram, 'u_parallax'),
+          px * pLayer.spec.parallaxDepth[0] * parallaxScale,
+          py * pLayer.spec.parallaxDepth[1] * parallaxScale,
+        );
+        const [r, g, b] = pLayer.system.config.color;
+        gl.uniform3f(gl.getUniformLocation(this.particleProgram, 'u_color'), r, g, b);
+        gl.drawArrays(gl.POINTS, 0, pLayer.system.particles.length);
+      }
+    }
+
+    this.lastFrameTime = elapsedSec;
     gl.bindVertexArray(null);
   }
 
   dispose(): void {
+    if (this.disposed) return;
+    this.disposed = true;
     this.setPaused(true);
     const gl = this.gl;
     for (const layer of this.layers) {
       gl.deleteTexture(layer.texture);
       if (layer.maskTexture) gl.deleteTexture(layer.maskTexture);
+      if (layer.videoEl) {
+        layer.videoEl.pause();
+        layer.videoEl.removeAttribute('src');
+        layer.videoEl.load();
+      }
       if (layer.videoUrl) URL.revokeObjectURL(layer.videoUrl);
     }
     this.layers = [];
+    this.particleLayers = [];
     gl.deleteBuffer(this.vbo);
     gl.deleteVertexArray(this.vao);
     gl.deleteProgram(this.program);
+    gl.deleteBuffer(this.particleVbo);
+    gl.deleteVertexArray(this.particleVao);
+    gl.deleteProgram(this.particleProgram);
   }
 }

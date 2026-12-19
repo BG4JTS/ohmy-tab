@@ -1,6 +1,25 @@
 import { decompressLz4Block } from './lz4-decompress';
 
-export type TexPixelFormat = 'rgba8888' | 'dxt5' | 'dxt3' | 'dxt1' | 'rg88' | 'r8';
+export type TexPixelFormat =
+  | 'rgba8888'
+  | 'dxt5'
+  | 'dxt3'
+  | 'dxt1'
+  | 'bc7'
+  | 'rg88'
+  | 'r8'
+  | 'rgba16f'
+  | 'rg16f'
+  | 'r16f'
+  | 'rgba32f';
+
+export type TexCompressionFormat = 'dxt1' | 'dxt3' | 'dxt5' | 'bc7';
+
+export interface TexMipImage {
+  width: number;
+  height: number;
+  data: Uint8Array;
+}
 
 export interface TexSpriteFrame {
   imageId: number;
@@ -21,17 +40,23 @@ export interface DecodedTexEmbedded {
   imageHeight: number;
   isVideo: boolean;
   sprites: TexSpriteFrame[];
+  gifWidth?: number;
+  gifHeight?: number;
+  images?: TexMipImage[];
 }
 
 export interface DecodedTexCompressed {
   kind: 'compressed';
-  compression: 'dxt1' | 'dxt3' | 'dxt5';
+  compression: TexCompressionFormat;
   data: Uint8Array;
   width: number;
   height: number;
   imageWidth: number;
   imageHeight: number;
   sprites: TexSpriteFrame[];
+  gifWidth?: number;
+  gifHeight?: number;
+  images?: TexMipImage[];
 }
 
 export interface DecodedTexRgba {
@@ -42,6 +67,9 @@ export interface DecodedTexRgba {
   imageWidth: number;
   imageHeight: number;
   sprites: TexSpriteFrame[];
+  gifWidth?: number;
+  gifHeight?: number;
+  images?: TexMipImage[];
 }
 
 export type DecodedTex = DecodedTexEmbedded | DecodedTexCompressed | DecodedTexRgba;
@@ -53,6 +81,21 @@ const FORMAT_MAP: Record<number, TexPixelFormat> = {
   7: 'dxt1',
   8: 'rg88',
   9: 'r8',
+  10: 'rgba16f',
+  11: 'r16f',
+  12: 'rg16f',
+  15: 'rgba32f',
+  16: 'bc7',
+};
+
+const FREE_IMAGE_MIME_MAP: Record<number, string> = {
+  0: 'image/bmp',
+  2: 'image/jpeg',
+  13: 'image/png',
+  18: 'image/tiff',
+  25: 'image/gif',
+  35: 'image/webp',
+  1000: 'video/mp4',
 };
 
 function readNullTermMagic(
@@ -71,6 +114,27 @@ function readNullTermMagic(
 }
 
 function detectEmbeddedMime(data: Uint8Array): string | null {
+  if (data.length >= 2) {
+    // BMP (`BM`)
+    if (data[0] === 0x42 && data[1] === 0x4d && data.length >= 14) {
+      return 'image/bmp';
+    }
+  }
+  if (data.length >= 12) {
+    // WebP (`RIFF....WEBP`)
+    if (
+      data[0] === 0x52 &&
+      data[1] === 0x49 &&
+      data[2] === 0x46 &&
+      data[3] === 0x46 &&
+      data[8] === 0x57 &&
+      data[9] === 0x45 &&
+      data[10] === 0x42 &&
+      data[11] === 0x50
+    ) {
+      return 'image/webp';
+    }
+  }
   if (data.length >= 8) {
     // PNG
     if (data[0] === 0x89 && data[1] === 0x50 && data[2] === 0x4e && data[3] === 0x47) {
@@ -226,11 +290,24 @@ export function decodeDxtToRgba(
   return out;
 }
 
+function halfToFloat(h: number): number {
+  const s = (h & 0x8000) >> 15;
+  const e = (h & 0x7c00) >> 10;
+  const f = h & 0x03ff;
+  if (e === 0) return (s ? -1 : 1) * 2 ** -14 * (f / 1024);
+  if (e === 0x1f) return f ? 0 : (s ? -1 : 1) * 65504;
+  return (s ? -1 : 1) * 2 ** (e - 15) * (1 + f / 1024);
+}
+
+function floatToByte(v: number): number {
+  return Math.max(0, Math.min(255, Math.round(v * 255)));
+}
+
 function expandRawToRgba(
   src: Uint8Array,
   width: number,
   height: number,
-  format: 'rgba8888' | 'rg88' | 'r8',
+  format: 'rgba8888' | 'rg88' | 'r8' | 'rgba16f' | 'rg16f' | 'r16f' | 'rgba32f',
 ): Uint8ClampedArray {
   const count = width * height;
   const out = new Uint8ClampedArray(count * 4);
@@ -249,13 +326,53 @@ function expandRawToRgba(
     }
     return out;
   }
-  // r8
-  for (let i = 0; i < count; i += 1) {
-    const v = src[i] ?? 0;
-    out[i * 4] = v;
-    out[i * 4 + 1] = v;
-    out[i * 4 + 2] = v;
-    out[i * 4 + 3] = 255;
+  if (format === 'r8') {
+    for (let i = 0; i < count; i += 1) {
+      const v = src[i] ?? 0;
+      out[i * 4] = v;
+      out[i * 4 + 1] = v;
+      out[i * 4 + 2] = v;
+      out[i * 4 + 3] = 255;
+    }
+    return out;
+  }
+  const view = new DataView(src.buffer, src.byteOffset, src.byteLength);
+  if (format === 'rgba16f') {
+    for (let i = 0; i < count && i * 8 + 8 <= src.byteLength; i += 1) {
+      out[i * 4] = floatToByte(halfToFloat(view.getUint16(i * 8, true)));
+      out[i * 4 + 1] = floatToByte(halfToFloat(view.getUint16(i * 8 + 2, true)));
+      out[i * 4 + 2] = floatToByte(halfToFloat(view.getUint16(i * 8 + 4, true)));
+      out[i * 4 + 3] = floatToByte(halfToFloat(view.getUint16(i * 8 + 6, true)));
+    }
+    return out;
+  }
+  if (format === 'rg16f') {
+    for (let i = 0; i < count && i * 4 + 4 <= src.byteLength; i += 1) {
+      const r = floatToByte(halfToFloat(view.getUint16(i * 4, true)));
+      const g = floatToByte(halfToFloat(view.getUint16(i * 4 + 2, true)));
+      out[i * 4] = r;
+      out[i * 4 + 1] = g;
+      out[i * 4 + 2] = 0;
+      out[i * 4 + 3] = 255;
+    }
+    return out;
+  }
+  if (format === 'r16f') {
+    for (let i = 0; i < count && i * 2 + 2 <= src.byteLength; i += 1) {
+      const v = floatToByte(halfToFloat(view.getUint16(i * 2, true)));
+      out[i * 4] = v;
+      out[i * 4 + 1] = v;
+      out[i * 4 + 2] = v;
+      out[i * 4 + 3] = 255;
+    }
+    return out;
+  }
+  // rgba32f
+  for (let i = 0; i < count && i * 16 + 16 <= src.byteLength; i += 1) {
+    out[i * 4] = floatToByte(view.getFloat32(i * 16, true));
+    out[i * 4 + 1] = floatToByte(view.getFloat32(i * 16 + 4, true));
+    out[i * 4 + 2] = floatToByte(view.getFloat32(i * 16 + 8, true));
+    out[i * 4 + 3] = floatToByte(view.getFloat32(i * 16 + 12, true));
   }
   return out;
 }
@@ -316,9 +433,7 @@ export function decodeTexBinary(input: ArrayBuffer | Uint8Array): DecodedTex {
     cursor += 4;
   }
 
-  let topMipData: Uint8Array | null = null;
-  let topWidth = texWidth;
-  let topHeight = texHeight;
+  const images: TexMipImage[] = [];
 
   for (let imgIdx = 0; imgIdx < Math.max(1, imageCount); imgIdx += 1) {
     if (cursor + 4 > bytes.byteLength) break;
@@ -336,9 +451,15 @@ export function decodeTexBinary(input: ArrayBuffer | Uint8Array): DecodedTex {
       let isLz4 = false;
       let decompressedSize = 0;
       if (texbVer >= 2) {
+        if (cursor + 8 > bytes.byteLength) {
+          throw new Error('Truncated TEXB LZ4 mipmap header.');
+        }
         isLz4 = view.getUint32(cursor, true) === 1;
         decompressedSize = view.getUint32(cursor + 4, true);
         cursor += 8;
+      }
+      if (cursor + 4 > bytes.byteLength) {
+        throw new Error('Truncated TEXB mipmap length.');
       }
       const byteLength = view.getUint32(cursor, true);
       cursor += 4;
@@ -349,49 +470,81 @@ export function decodeTexBinary(input: ArrayBuffer | Uint8Array): DecodedTex {
       const rawSlice = bytes.subarray(cursor, cursor + byteLength);
       cursor += byteLength;
 
-      if (imgIdx === 0 && m === 0) {
-        topWidth = w || texWidth;
-        topHeight = h || texHeight;
-        topMipData = isLz4
+      if (m === 0) {
+        const mipData = isLz4
           ? decompressLz4Block(rawSlice, decompressedSize)
           : rawSlice.slice();
+        images.push({
+          width: w || texWidth,
+          height: h || texHeight,
+          data: mipData,
+        });
       }
     }
   }
 
-  // 4. Optional TEXS sprite sheet trailer
+  // 4. Optional TEXS sprite sheet trailer (TEXS0001 / TEXS0002 / TEXS0003)
   const sprites: TexSpriteFrame[] = [];
+  let gifWidth: number | undefined;
+  let gifHeight: number | undefined;
   if (cursor + 12 <= bytes.byteLength) {
     const maybeTexs = readNullTermMagic(bytes, cursor);
     if (maybeTexs.magic.startsWith('TEXS')) {
+      const texsVer = Number.parseInt(maybeTexs.magic.slice(4), 10) || 1;
       let sc = maybeTexs.next;
       if (sc + 4 <= bytes.byteLength) {
         const frameCount = Math.min(512, view.getUint32(sc, true));
         sc += 4;
+        if (texsVer >= 3 && sc + 8 <= bytes.byteLength) {
+          gifWidth = view.getUint32(sc, true);
+          gifHeight = view.getUint32(sc + 4, true);
+          sc += 8;
+        }
+        const remaining = bytes.byteLength - sc;
+        const useAffineFrame =
+          texsVer >= 3 && frameCount > 0 && remaining >= frameCount * 32;
+        const stride = useAffineFrame ? 32 : 24;
         for (let i = 0; i < frameCount; i += 1) {
-          if (sc + 24 > bytes.byteLength) break;
-          sprites.push({
-            imageId: view.getUint32(sc, true),
-            frametime: view.getFloat32(sc + 4, true),
-            x: view.getFloat32(sc + 8, true),
-            y: view.getFloat32(sc + 12, true),
-            width: view.getFloat32(sc + 16, true),
-            height: view.getFloat32(sc + 20, true),
-          });
-          sc += 24;
+          if (sc + stride > bytes.byteLength) break;
+          const imageId = view.getUint32(sc, true);
+          const frametime = view.getFloat32(sc + 4, true);
+          const x = view.getFloat32(sc + 8, true);
+          const y = view.getFloat32(sc + 12, true);
+          let width: number;
+          let height: number;
+          if (useAffineFrame) {
+            const widthX = view.getFloat32(sc + 16, true);
+            const widthY = view.getFloat32(sc + 20, true);
+            const heightX = view.getFloat32(sc + 24, true);
+            const heightY = view.getFloat32(sc + 28, true);
+            width = Math.hypot(widthX, widthY) || Math.abs(widthX);
+            height = Math.hypot(heightX, heightY) || Math.abs(heightY);
+          } else {
+            width = view.getFloat32(sc + 16, true);
+            height = view.getFloat32(sc + 20, true);
+          }
+          sprites.push({ imageId, frametime, x, y, width, height });
+          sc += stride;
         }
       }
     }
   }
 
-  if (!topMipData) {
+  const primary = images[0];
+  if (!primary) {
     throw new Error('TEX binary contained no readable mipmap data.');
   }
+  const topMipData = primary.data;
+  const topWidth = primary.width;
+  const topHeight = primary.height;
 
-  // Path 1: Embedded MP4 / PNG / JPEG / GIF passthrough
+  // Path 1: Embedded MP4 / PNG / JPEG / GIF / WebP / BMP passthrough
   const detectedMime = detectEmbeddedMime(topMipData);
-  if (isVideoMp4 || detectedMime || freeImageFormat >= 0) {
-    const mimeType = detectedMime ?? (isVideoMp4 ? 'video/mp4' : 'image/png');
+  const freeImageMime =
+    freeImageFormat >= 0 ? FREE_IMAGE_MIME_MAP[freeImageFormat] : undefined;
+  if (isVideoMp4 || detectedMime || freeImageMime) {
+    const mimeType =
+      detectedMime ?? freeImageMime ?? (isVideoMp4 ? 'video/mp4' : 'image/png');
     return {
       kind: 'embedded',
       mimeType,
@@ -402,11 +555,19 @@ export function decodeTexBinary(input: ArrayBuffer | Uint8Array): DecodedTex {
       imageHeight,
       isVideo: isVideoMp4 || mimeType === 'video/mp4',
       sprites,
+      gifWidth,
+      gifHeight,
+      images,
     };
   }
 
-  // Path 2: S3TC DXT1 / DXT3 / DXT5 direct GPU upload
-  if (pixelFormat === 'dxt1' || pixelFormat === 'dxt3' || pixelFormat === 'dxt5') {
+  // Path 2: S3TC DXT1 / DXT3 / DXT5 / BC7 direct GPU upload
+  if (
+    pixelFormat === 'dxt1' ||
+    pixelFormat === 'dxt3' ||
+    pixelFormat === 'dxt5' ||
+    pixelFormat === 'bc7'
+  ) {
     return {
       kind: 'compressed',
       compression: pixelFormat,
@@ -416,10 +577,13 @@ export function decodeTexBinary(input: ArrayBuffer | Uint8Array): DecodedTex {
       imageWidth,
       imageHeight,
       sprites,
+      gifWidth,
+      gifHeight,
+      images,
     };
   }
 
-  // Path 3: Raw RGBA8888 / RG88 / R8
+  // Path 3: Raw RGBA8888 / RG88 / R8 / Float formats
   return {
     kind: 'rgba',
     rgba: expandRawToRgba(topMipData, topWidth, topHeight, pixelFormat),
@@ -428,6 +592,9 @@ export function decodeTexBinary(input: ArrayBuffer | Uint8Array): DecodedTex {
     imageWidth,
     imageHeight,
     sprites,
+    gifWidth,
+    gifHeight,
+    images,
   };
 }
 
@@ -441,7 +608,7 @@ export function decodeTexToRgba(
   if (decoded.kind === 'rgba') {
     return { rgba: decoded.rgba, width: decoded.width, height: decoded.height };
   }
-  if (decoded.kind === 'compressed') {
+  if (decoded.kind === 'compressed' && decoded.compression !== 'bc7') {
     return {
       rgba: decodeDxtToRgba(
         decoded.data,

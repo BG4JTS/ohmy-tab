@@ -1,6 +1,8 @@
 import type { BingMarket, BingResolution } from '@/schemas/dotfiles-defaults';
+import { hasOptionalOriginPermission } from '@/utils/browser-permissions';
 import {
   fetchSafeJson,
+  isExtensionPermissionsAvailable,
   probeConnectivity,
   resolveMirrorUrl,
   resolvePreferredBingHost,
@@ -152,6 +154,24 @@ function writeCache(key: string, items: WallpaperItem[]): void {
     localStorage.setItem(key, JSON.stringify({ fetchedAt: Date.now(), items }));
   } catch {
     // Ignore quota errors
+  }
+}
+
+export function clearBingGalleryCache(): void {
+  if (typeof localStorage === 'undefined') return;
+  try {
+    const keysToRemove: string[] = [];
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const k = localStorage.key(i);
+      if (k?.startsWith(BING_GALLERY_CACHE_PREFIX)) {
+        keysToRemove.push(k);
+      }
+    }
+    for (const k of keysToRemove) {
+      localStorage.removeItem(k);
+    }
+  } catch {
+    // Ignore storage errors
   }
 }
 
@@ -458,6 +478,17 @@ export async function fetchBingGallery(
   let baseItems = readCache(cacheKey);
   let fromCache = Boolean(baseItems);
   let usedFallback = false;
+  let requiresPermissionOrigin: string | undefined;
+
+  const hasExtPermissions = isExtensionPermissionsAvailable();
+  const preferredHost = resolvePreferredBingHost(null);
+  const preferredOriginPattern = `${preferredHost}/*`;
+  const hasOfficialOriginPerm = hasExtPermissions
+    ? await hasOptionalOriginPermission(preferredOriginPattern)
+    : true;
+  if (hasExtPermissions && !hasOfficialOriginPerm) {
+    requiresPermissionOrigin = preferredOriginPattern;
+  }
 
   if (!baseItems) {
     // 1. Optional registry mirror (CN mirror preferred)
@@ -477,21 +508,33 @@ export async function fetchBingGallery(
   }
 
   if (!baseItems) {
-    // 2. Official cn.bing.com / www.bing.com HPImageArchive (CN priority)
+    // 2. Official cn.bing.com / www.bing.com HPImageArchive (requires optional host permission in extension runtime)
     const profile = await probeConnectivity({ fetchImpl: options?.fetchImpl }).catch(
       () => null,
     );
     const primaryHost = resolvePreferredBingHost(profile);
-    const official = await fetchOfficialBingArchive(
-      primaryHost,
-      market,
-      resolution,
-      query.imageProxyBaseUrl,
-      options?.fetchImpl,
-    );
-    if (official) {
-      baseItems = official;
-      writeCache(cacheKey, official);
+    const primaryOriginPattern = `${primaryHost}/*`;
+    const canFetchOfficial = hasExtPermissions
+      ? primaryOriginPattern === preferredOriginPattern
+        ? hasOfficialOriginPerm
+        : await hasOptionalOriginPermission(primaryOriginPattern)
+      : true;
+
+    if (canFetchOfficial) {
+      requiresPermissionOrigin = undefined;
+      const official = await fetchOfficialBingArchive(
+        primaryHost,
+        market,
+        resolution,
+        query.imageProxyBaseUrl,
+        options?.fetchImpl,
+      );
+      if (official) {
+        baseItems = official;
+        writeCache(cacheKey, official);
+      }
+    } else {
+      requiresPermissionOrigin = primaryOriginPattern;
     }
   }
 
@@ -530,7 +573,12 @@ export async function fetchBingGallery(
   if (mode === 'date' && normalizedDate) {
     const exactInRecent = baseItems.filter((item) => item.bingDate === normalizedDate);
     if (exactInRecent.length > 0) {
-      return { items: exactInRecent, fromCache, usedFallback };
+      return {
+        items: exactInRecent,
+        fromCache,
+        usedFallback,
+        requiresPermissionOrigin,
+      };
     }
   }
 
@@ -546,16 +594,16 @@ export async function fetchBingGallery(
     const combined = [...prevYearItems, ...baseItems];
     const matched = filterBingOnThisDay(combined);
     if (matched.length > 0) {
-      return { items: matched, fromCache, usedFallback };
+      return { items: matched, fromCache, usedFallback, requiresPermissionOrigin };
     }
   }
 
   if (mode === 'random') {
     const picked = pickRandomBingItem(baseItems);
     if (picked) {
-      return { items: [picked], fromCache, usedFallback };
+      return { items: [picked], fromCache, usedFallback, requiresPermissionOrigin };
     }
   }
 
-  return { items: baseItems, fromCache, usedFallback };
+  return { items: baseItems, fromCache, usedFallback, requiresPermissionOrigin };
 }

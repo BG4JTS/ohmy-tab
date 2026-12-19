@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { CustomizeTab } from '@/components/studio/CustomizeTab';
 import { CssDeclarationsEditor } from '@/components/style-editor/CssDeclarationsEditor';
 import { ElementPickerOverlay } from '@/components/style-editor/ElementPickerOverlay';
@@ -144,5 +144,79 @@ describe('Style Editor UI Components & Undo/Redo Store (C3–C5)', () => {
       target: { value: '[data-omt-part="dock"] {\n}', selectionStart: 25 },
     });
     expect(screen.getByText('No issues')).toBeTruthy();
+  });
+
+  it('closes ProCssStudio and VisualStyleInspector via Close button without drag capture swallowing click', () => {
+    const captureSpy = vi.fn();
+    useStyleEditorStore.setState({ proCssOpen: true });
+    const { unmount } = render(<ProCssStudio />);
+
+    const proCloseBtn = screen.getByRole('button', { name: 'Close' });
+    const proHeader = proCloseBtn.closest('div')?.parentElement as HTMLElement;
+    proHeader.setPointerCapture = captureSpy;
+
+    fireEvent.pointerDown(proCloseBtn, { button: 0, pointerId: 1 });
+    fireEvent.pointerUp(proCloseBtn, { button: 0, pointerId: 1 });
+    fireEvent.click(proCloseBtn);
+
+    expect(captureSpy).not.toHaveBeenCalled();
+    expect(useStyleEditorStore.getState().proCssOpen).toBe(false);
+    unmount();
+
+    useStyleEditorStore.setState({
+      inspectorOpen: true,
+      selectedTarget: {
+        part: 'dock',
+        breadcrumb: ['dock'],
+      },
+    });
+    render(<VisualStyleInspector />);
+
+    const inspCloseBtn = screen.getByRole('button', { name: 'Close' });
+    const inspHeader = inspCloseBtn.closest('div')?.parentElement as HTMLElement;
+    inspHeader.setPointerCapture = captureSpy;
+
+    fireEvent.pointerDown(inspCloseBtn, { button: 0, pointerId: 2 });
+    fireEvent.pointerUp(inspCloseBtn, { button: 0, pointerId: 2 });
+    fireEvent.click(inspCloseBtn);
+
+    expect(captureSpy).not.toHaveBeenCalled();
+    expect(useStyleEditorStore.getState().inspectorOpen).toBe(false);
+  });
+
+  it('switches VisualStyleInspector to Content & Structure tab to edit page slots (footer, omnibar, dock)', () => {
+    useStyleEditorStore.getState().selectPickedTarget(
+      {
+        part: 'footer',
+        breadcrumb: ['canvas', 'footer'],
+      },
+      'content',
+    );
+    const { rerender } = render(<VisualStyleInspector />);
+
+    const footerInput = screen.getByLabelText('Custom Footer Text');
+    fireEvent.change(footerInput, { target: { value: 'My Custom Workspace' } });
+    expect(useSettingsStore.getState().layout.footerText).toBe('My Custom Workspace');
+
+    const footerSwitch = screen.getByRole('switch', { name: 'Show Footer' });
+    fireEvent.click(footerSwitch);
+    expect(useSettingsStore.getState().layout.showFooter).toBe(false);
+
+    act(() => {
+      useStyleEditorStore.getState().selectPickedTarget(
+        {
+          part: 'omnibar',
+          breadcrumb: ['canvas', 'omnibar-wrap', 'omnibar'],
+        },
+        'content',
+      );
+    });
+    rerender(<VisualStyleInspector />);
+
+    const omniSwitch = screen.getByRole('switch', {
+      name: 'Show Search Bar (OmniBar)',
+    });
+    fireEvent.click(omniSwitch);
+    expect(useSettingsStore.getState().layout.showOmniBar).toBe(false);
   });
 });

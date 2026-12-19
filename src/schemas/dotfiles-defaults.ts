@@ -9,6 +9,27 @@ import type { ThemeConfig, ThemeCssVar } from '@/themes/types';
 
 export type SearchEngineId = string;
 
+export type OmniBarSuggestProvider =
+  | 'auto'
+  | 'google'
+  | 'bing'
+  | 'duckduckgo'
+  | 'baidu';
+
+export interface OmniBarConfig {
+  suggestionsEnabled: boolean;
+  suggestProvider: OmniBarSuggestProvider;
+  historyEnabled: boolean;
+  openInNewTab: boolean;
+}
+
+export const DEFAULT_OMNIBAR_CONFIG: OmniBarConfig = {
+  suggestionsEnabled: true,
+  suggestProvider: 'auto',
+  historyEnabled: true,
+  openInNewTab: false,
+};
+
 export interface SearchEnginePreset {
   id: string;
   label: string;
@@ -160,6 +181,42 @@ export const DEFAULT_WALLPAPER_SHOWCASE: WallpaperShowcaseConfig = {
   exitOnKeyPress: true,
 };
 
+export interface WallpaperSceneBinding {
+  source: WallpaperSource;
+  presetId?: string;
+  bingIndex?: number;
+  onlineCategory?: OnlineWallpaperCategory;
+  customUrl?: string;
+  liveId?: LiveWallpaperId;
+  activeLocalId?: string;
+  packId?: string;
+  packProperties?: WidgetInstanceConfig;
+  onlineTitle?: string;
+  onlineAuthor?: string;
+  onlineDominantColor?: string;
+  blur?: number;
+  dim?: number;
+  brightness?: number;
+  contrast?: number;
+  saturate?: number;
+  vignette?: number;
+  surfaceOpacity?: number;
+}
+
+export interface WallpaperModeLinkConfig {
+  enabled: boolean;
+  syncAdjustments: boolean;
+  autoExtractM3OnSwitch: boolean;
+  light?: WallpaperSceneBinding;
+  dark?: WallpaperSceneBinding;
+}
+
+export const DEFAULT_WALLPAPER_MODE_LINK: WallpaperModeLinkConfig = {
+  enabled: false,
+  syncAdjustments: true,
+  autoExtractM3OnSwitch: false,
+};
+
 export type PrimitiveConfigValue = string | number | boolean;
 export type WidgetInstanceConfig = Record<string, PrimitiveConfigValue>;
 
@@ -177,7 +234,7 @@ export interface WallpaperConfig {
   packId?: string;
   packProperties?: WidgetInstanceConfig;
   packPointerBridge?: boolean;
-  packAudioSource?: 'off' | 'bgm';
+  packAudioSource?: 'off' | 'bgm' | 'mic';
   weAudioSensitivity?: number;
   weAudioSmoothing?: number;
   weFpsLimit?: number;
@@ -204,6 +261,7 @@ export interface WallpaperConfig {
   surfaceOpacity?: number;
   autoExtractM3: boolean;
   showcase?: WallpaperShowcaseConfig;
+  modeLink?: WallpaperModeLinkConfig;
 }
 
 export const DEFAULT_WALLPAPER_CONFIG: WallpaperConfig = {
@@ -239,6 +297,7 @@ export const DEFAULT_WALLPAPER_CONFIG: WallpaperConfig = {
   surfaceOpacity: 1,
   autoExtractM3: true,
   showcase: { ...DEFAULT_WALLPAPER_SHOWCASE },
+  modeLink: { ...DEFAULT_WALLPAPER_MODE_LINK },
 };
 
 export type BgmSource = 'ambient' | 'local' | 'url';
@@ -396,10 +455,84 @@ export type DesktopItem =
   | DesktopDeclarativeWidgetItem
   | DesktopSandboxJsWidgetItem;
 
+export const COMMAND_IDS = [
+  'search.focus',
+  'search.slash',
+  'view.toggleZen',
+  'view.toggleShowcase',
+  'desktop.openGallery',
+  'desktop.toggleEdit',
+  'theme.toggleM3',
+  'style.togglePicker',
+  'style.openProCss',
+  'style.toggleSafeMode',
+  'studio.open',
+  'wallpaper.openCenter',
+  'shortcuts.openModal',
+  'debug.toggleInspector',
+] as const;
+
+export type CommandId = (typeof COMMAND_IDS)[number];
+
+export type ShortcutOverrides = Partial<Record<CommandId, string | null>>;
+
+export const DEFAULT_SHORTCUT_BINDINGS: Record<CommandId, string> = {
+  'search.focus': 'Ctrl+K',
+  'search.slash': '/',
+  'view.toggleZen': 'Alt+Z',
+  'view.toggleShowcase': 'Alt+W',
+  'desktop.openGallery': 'Alt+A',
+  'desktop.toggleEdit': 'Alt+L',
+  'theme.toggleM3': 'Alt+M',
+  'style.togglePicker': 'Alt+E',
+  'style.openProCss': 'Alt+Shift+C',
+  'style.toggleSafeMode': 'Alt+Shift+0',
+  'studio.open': 'Alt+,',
+  'wallpaper.openCenter': 'Alt+B',
+  'shortcuts.openModal': '?',
+  'debug.toggleInspector': 'Alt+Shift+D',
+};
+
+export const DOCK_ITEM_IDS = [
+  'gallery',
+  'editLayout',
+  'bgm',
+  'zenMode',
+  'toggleM3',
+  'showcase',
+  'wallpaper',
+  'stylePicker',
+  'shortcuts',
+  'studio',
+] as const;
+
+export type DockItemId = (typeof DOCK_ITEM_IDS)[number];
+export type DockVisibility = 'always' | 'auto-hide' | 'hidden';
+export type DockPosition = 'bottom-center' | 'bottom-left' | 'bottom-right';
+export type DockDensity = 'compact' | 'comfortable';
+
+export interface DockConfig {
+  visibility: DockVisibility;
+  position: DockPosition;
+  density: DockDensity;
+  items: DockItemId[];
+}
+
+export const DEFAULT_DOCK_CONFIG: DockConfig = {
+  visibility: 'always',
+  position: 'bottom-center',
+  density: 'comfortable',
+  items: [...DOCK_ITEM_IDS],
+};
+
 export interface LayoutConfig {
   zenMode: boolean;
   useFavicons: boolean;
   desktopItems: DesktopItem[];
+  dock?: DockConfig;
+  showOmniBar?: boolean;
+  showFooter?: boolean;
+  footerText?: string;
 }
 
 export interface OhMyTabDotfiles {
@@ -411,8 +544,10 @@ export interface OhMyTabDotfiles {
   bgm: BgmConfig;
   developer?: DeveloperOptions;
   ecosystem?: EcosystemEndpoints;
+  shortcuts?: ShortcutOverrides;
   defaultEngine: SearchEngineId;
   searchEngines: SearchEnginePreset[];
+  omnibar?: OmniBarConfig;
   clock: ClockSettings;
   quickLinkGroups: QuickLinkGroup[];
   quickLinks: QuickLinkItem[];
@@ -666,6 +801,7 @@ export const DEFAULT_DOTFILES: OhMyTabDotfiles = {
     ...DEFAULT_WALLPAPER_CONFIG,
     focalPoint: { x: 50, y: 50 },
     showcase: { ...DEFAULT_WALLPAPER_SHOWCASE },
+    modeLink: { ...DEFAULT_WALLPAPER_MODE_LINK },
   },
   bgm: { ...DEFAULT_BGM_CONFIG },
   developer: { ...DEFAULT_DEVELOPER_OPTIONS },
@@ -676,6 +812,7 @@ export const DEFAULT_DOTFILES: OhMyTabDotfiles = {
   },
   defaultEngine: 'google',
   searchEngines: DEFAULT_SEARCH_ENGINES,
+  omnibar: { ...DEFAULT_OMNIBAR_CONFIG },
   clock: {
     use24Hour: true,
     showSeconds: false,
@@ -701,7 +838,12 @@ export const DEFAULT_DOTFILES: OhMyTabDotfiles = {
     zenMode: false,
     useFavicons: false,
     desktopItems: DEFAULT_DESKTOP_ITEMS,
+    dock: { ...DEFAULT_DOCK_CONFIG, items: [...DEFAULT_DOCK_CONFIG.items] },
+    showOmniBar: true,
+    showFooter: true,
+    footerText: '',
   },
+  shortcuts: {},
 };
 
 export function mapLegacyWidgetIdToCore(widgetId: WidgetId): string {

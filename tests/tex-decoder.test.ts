@@ -158,4 +158,163 @@ describe('LZ4 Block Decompressor & TEX Binary Decoder', () => {
     const converted = decodeTexToRgba(decoded);
     expect(converted?.rgba[0]).toBe(255);
   });
+
+  it('detects FreeImageFormat mappings (JPEG/WebP/BMP) and non-embedded TEXB0004 DXT5', () => {
+    // WebP magic: RIFF....WEBP
+    const fakeWebp = new Uint8Array([
+      0x52, 0x49, 0x46, 0x46, 0x10, 0x00, 0x00, 0x00, 0x57, 0x45, 0x42, 0x50,
+    ]);
+    const webpTex = concatBytes([
+      cstr('TEXV0005'),
+      cstr('TEXI0001'),
+      u32(0),
+      u32(0),
+      u32(64),
+      u32(64),
+      u32(64),
+      u32(64),
+      u32(0),
+      cstr('TEXB0003'),
+      u32(1),
+      i32(35), // FIF_WEBP
+      u32(1),
+      u32(64),
+      u32(64),
+      u32(0),
+      u32(0),
+      u32(fakeWebp.length),
+      fakeWebp,
+    ]);
+    const decodedWebp = decodeTexBinary(webpTex);
+    expect(decodedWebp.kind).toBe('embedded');
+    if (decodedWebp.kind === 'embedded') {
+      expect(decodedWebp.mimeType).toBe('image/webp');
+      expect(decodedWebp.isVideo).toBe(false);
+    }
+
+    // FreeImageFormat JPEG without magic bytes still maps via enum
+    const opaqueJpeg = new Uint8Array([0x01, 0x02, 0x03, 0x04]);
+    const jpegTex = concatBytes([
+      cstr('TEXV0005'),
+      cstr('TEXI0001'),
+      u32(0),
+      u32(0),
+      u32(8),
+      u32(8),
+      u32(8),
+      u32(8),
+      u32(0),
+      cstr('TEXB0003'),
+      u32(1),
+      i32(2), // FIF_JPEG
+      u32(1),
+      u32(8),
+      u32(8),
+      u32(0),
+      u32(0),
+      u32(opaqueJpeg.length),
+      opaqueJpeg,
+    ]);
+    const decodedJpeg = decodeTexBinary(jpegTex);
+    expect(decodedJpeg.kind).toBe('embedded');
+    if (decodedJpeg.kind === 'embedded') {
+      expect(decodedJpeg.mimeType).toBe('image/jpeg');
+    }
+
+    // TEXB0004 non-embedded DXT5 compressed mipmap (freeImageFormat = -1, isVideoMp4 = 0)
+    const dxt5Block = new Uint8Array(16);
+    const texb4Dxt5 = concatBytes([
+      cstr('TEXV0005'),
+      cstr('TEXI0001'),
+      u32(4), // DXT5
+      u32(0),
+      u32(4),
+      u32(4),
+      u32(4),
+      u32(4),
+      u32(0),
+      cstr('TEXB0004'),
+      u32(1),
+      i32(-1),
+      u32(0),
+      u32(1),
+      u32(4),
+      u32(4),
+      u32(0),
+      u32(0),
+      u32(dxt5Block.length),
+      dxt5Block,
+    ]);
+    const decodedDxt5 = decodeTexBinary(texb4Dxt5);
+    expect(decodedDxt5.kind).toBe('compressed');
+    if (decodedDxt5.kind === 'compressed') {
+      expect(decodedDxt5.compression).toBe('dxt5');
+    }
+  });
+
+  it('decodes multi-image TEX (imageCount > 1) and TEXS0003 sprite trailer', () => {
+    const f32 = (val: number): Uint8Array => {
+      const b = new Uint8Array(4);
+      new DataView(b.buffer).setFloat32(0, val, true);
+      return b;
+    };
+    const img0 = new Uint8Array([255, 0, 0, 255]);
+    const img1 = new Uint8Array([0, 255, 0, 255]);
+    const tex = concatBytes([
+      cstr('TEXV0005'),
+      cstr('TEXI0001'),
+      u32(0), // RGBA8888
+      u32(0),
+      u32(1),
+      u32(1),
+      u32(1),
+      u32(1),
+      u32(0),
+      cstr('TEXB0002'),
+      u32(2), // imageCount = 2
+      // image 0
+      u32(1),
+      u32(1),
+      u32(1),
+      u32(0),
+      u32(0),
+      u32(img0.length),
+      img0,
+      // image 1
+      u32(1),
+      u32(1),
+      u32(1),
+      u32(0),
+      u32(0),
+      u32(img1.length),
+      img1,
+      // TEXS0003 trailer
+      cstr('TEXS0003'),
+      u32(1), // frameCount
+      u32(256), // gifWidth
+      u32(128), // gifHeight
+      u32(1), // imageId
+      f32(0.05), // frametime
+      f32(10), // x
+      f32(20), // y
+      f32(64), // widthX
+      f32(0), // widthY
+      f32(0), // heightX
+      f32(32), // heightY
+    ]);
+
+    const decoded = decodeTexBinary(tex);
+    expect(decoded.images).toHaveLength(2);
+    expect(decoded.gifWidth).toBe(256);
+    expect(decoded.gifHeight).toBe(128);
+    expect(decoded.sprites).toHaveLength(1);
+    expect(decoded.sprites[0]).toEqual({
+      imageId: 1,
+      frametime: expect.closeTo(0.05, 5),
+      x: 10,
+      y: 20,
+      width: 64,
+      height: 32,
+    });
+  });
 });

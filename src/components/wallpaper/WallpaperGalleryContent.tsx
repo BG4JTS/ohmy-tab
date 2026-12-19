@@ -266,9 +266,13 @@ export function WallpaperGalleryContent({
               aria-hidden="true"
               style={{ color: 'var(--omt-primary)' }}
             />
-            {isZh
-              ? '当前展示精选榜。按需授权 Wallhaven 域权限即可解锁全站实时 4K 搜索。'
-              : 'Showing curated list. Grant optional Wallhaven origin access for live 4K search.'}
+            {section === 'bing'
+              ? isZh
+                ? '当前使用备用镜像源。按需授权 Bing 官方域权限即可直连官方 8 日 4K 每日图。'
+                : 'Using fallback mirror. Grant optional Bing origin access for direct official 8-day 4K feed.'
+              : isZh
+                ? '当前展示精选榜。按需授权 Wallhaven 域权限即可解锁全站实时 4K 搜索。'
+                : 'Showing curated list. Grant optional Wallhaven origin access for live 4K search.'}
           </span>
           <Button
             size="sm"

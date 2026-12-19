@@ -1,9 +1,17 @@
 import { isSafeHttpUrl } from '@/schemas/dotfiles-defaults';
+import { hasOptionalOriginPermission } from '@/utils/browser-permissions';
 import {
   type SafeFetchOptions,
   safeFetch,
   validateSafeFetchUrl,
 } from '@/utils/safe-fetch';
+
+export function isExtensionPermissionsAvailable(): boolean {
+  return Boolean(
+    (globalThis as unknown as { chrome?: { permissions?: unknown } }).chrome
+      ?.permissions,
+  );
+}
 
 export const NETWORK_PROBE_CACHE_KEY = 'omt:cache:network-profile:v1';
 export const NETWORK_PROBE_TTL_MS = 30 * 60 * 1000; // 30 minutes
@@ -78,12 +86,52 @@ export function clearNetworkProbeCache(): void {
   }
 }
 
+function probeImageEndpoint(
+  url: string,
+  timeoutMs: number,
+): Promise<{ ok: boolean; latencyMs: number }> {
+  const started = Date.now();
+  if (typeof Image === 'undefined') {
+    return Promise.resolve({ ok: false, latencyMs: 0 });
+  }
+  return new Promise((resolve) => {
+    const img = new Image();
+    let settled = false;
+    const finish = (ok: boolean) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      img.onload = null;
+      img.onerror = null;
+      resolve({ ok, latencyMs: Date.now() - started });
+    };
+    const timer = setTimeout(() => finish(false), timeoutMs);
+    img.onload = () => finish(true);
+    img.onerror = () => finish(false);
+    img.referrerPolicy = 'no-referrer';
+    img.src = url;
+  });
+}
+
 async function probeEndpoint(
   url: string,
   fetchImpl?: typeof fetch,
   timeoutMs = NETWORK_PROBE_TIMEOUT_MS,
 ): Promise<{ ok: boolean; latencyMs: number }> {
   const started = Date.now();
+  // Avoid triggering CORS console errors in extension contexts when host permission
+  // has not been granted yet; use a CORS-free Image load probe instead.
+  if (!fetchImpl && isExtensionPermissionsAvailable()) {
+    try {
+      const originPattern = `${new URL(url).origin}/*`;
+      const hasPerm = await hasOptionalOriginPermission(originPattern);
+      if (!hasPerm) {
+        return probeImageEndpoint(url, timeoutMs);
+      }
+    } catch {
+      return { ok: false, latencyMs: Date.now() - started };
+    }
+  }
   try {
     const res = await safeFetch(
       { url, method: 'HEAD', timeoutMs },

@@ -1,21 +1,24 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef } from 'react';
 import {
   buildBackdropFilterStyle,
   getBackdropFitStyles,
-  resolveOnlineBackdropUrl,
 } from '@/components/wallpaper/backdrop-utils';
+import {
+  useBackdropMediaLoaders,
+  useResolvedSystemMode,
+} from '@/components/wallpaper/use-backdrop-media';
 import { useSettingsStore } from '@/stores/use-settings-store';
 import { useWallpaperPreviewStore } from '@/stores/use-wallpaper-preview-store';
-import { resolveColorMode } from '@/themes/apply-theme';
 import {
   getWallpaperDimColor,
   LIVE_WALLPAPER_BACKGROUNDS,
   TERMINAL_MONO_GRID_CSS,
 } from '@/themes/live-wallpapers';
 import { WALLPAPER_PRESETS } from '@/themes/presets';
+import { resolveEffectiveWallpaper } from '@/wallpapers/mode-link';
 
 const LazyLiveCanvasBackdrop = lazy(() => import('./LiveCanvasBackdrop'));
-const LazyPackSandboxBackdrop = lazy(() => import('./wallpaper/PackSandboxBackdrop'));
+const LazyPackBackdropRouter = lazy(() => import('./wallpaper/PackBackdropRouter'));
 const LazyManagedBackdropVideo = lazy(() =>
   import('./wallpaper/ManagedBackdropVideo').then((m) => ({
     default: m.ManagedBackdropVideo,
@@ -24,10 +27,33 @@ const LazyManagedBackdropVideo = lazy(() =>
 
 export function WallpaperBackdrop() {
   const paradigm = useSettingsStore((s) => s.theme.paradigm);
-  const wallpaper = useSettingsStore((s) => s.wallpaper);
+  const rawWallpaper = useSettingsStore((s) => s.wallpaper);
   const colorMode = useSettingsStore((s) => s.theme.mode);
   const updateWallpaper = useSettingsStore((s) => s.updateWallpaper);
+  const setSeedColor = useSettingsStore((s) => s.setSeedColor);
   const preview = useWallpaperPreviewStore((s) => s.preview);
+
+  const themeResolvedMode = useResolvedSystemMode(colorMode);
+  const wallpaper = resolveEffectiveWallpaper(rawWallpaper, themeResolvedMode);
+
+  const lastModeRef = useRef(themeResolvedMode);
+  useEffect(() => {
+    if (lastModeRef.current === themeResolvedMode) return;
+    lastModeRef.current = themeResolvedMode;
+    if (
+      rawWallpaper.modeLink?.enabled &&
+      rawWallpaper.modeLink.autoExtractM3OnSwitch &&
+      wallpaper.onlineDominantColor
+    ) {
+      setSeedColor(wallpaper.onlineDominantColor);
+    }
+  }, [
+    themeResolvedMode,
+    rawWallpaper.modeLink?.enabled,
+    rawWallpaper.modeLink?.autoExtractM3OnSwitch,
+    wallpaper.onlineDominantColor,
+    setSeedColor,
+  ]);
 
   const source = preview ? preview.source : wallpaper.source;
   const presetId = preview?.presetId ?? wallpaper.presetId;
@@ -78,102 +104,25 @@ export function WallpaperBackdrop() {
     };
   }, [rotation, updateWallpaper]);
 
-  const [localMedia, setLocalMedia] = useState<{
-    url: string;
-    isVideo: boolean;
-  } | null>(null);
-  const [bingUrl, setBingUrl] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (source !== 'local') {
-      setLocalMedia(null);
-      return;
-    }
-    let cancelled = false;
-    let createdUrl: string | null = null;
-
-    const refresh = async () => {
-      const { loadLibraryWallpaperBlob, loadLocalWallpaper } = await import(
-        '@/storage/wallpaper-db'
-      );
-      const blob = effectiveLocalId
-        ? ((await loadLibraryWallpaperBlob(effectiveLocalId)) ??
-          (await loadLocalWallpaper()))
-        : await loadLocalWallpaper();
-      if (cancelled) return;
-      if (
-        blob &&
-        typeof URL !== 'undefined' &&
-        typeof URL.createObjectURL === 'function'
-      ) {
-        createdUrl = URL.createObjectURL(blob);
-        setLocalMedia({ url: createdUrl, isVideo: blob.type.startsWith('video/') });
-      } else {
-        setLocalMedia(null);
-      }
-    };
-
-    void refresh();
-    const onWallpaperUpdated = () => {
-      if (createdUrl) {
-        URL.revokeObjectURL(createdUrl);
-        createdUrl = null;
-      }
-      void refresh();
-    };
-    window.addEventListener('omt:wallpaper-updated', onWallpaperUpdated);
-    return () => {
-      cancelled = true;
-      window.removeEventListener('omt:wallpaper-updated', onWallpaperUpdated);
-      if (createdUrl) URL.revokeObjectURL(createdUrl);
-    };
-  }, [source, effectiveLocalId]);
-
-  useEffect(() => {
-    if (source !== 'bing' && source !== 'online') {
-      setBingUrl(null);
-      return;
-    }
-    let cancelled = false;
-    let blobUrlToRevoke: string | null = null;
-
-    void resolveOnlineBackdropUrl({
-      source,
-      bingIndex,
-      bingMarket,
-      onlineCategory: wallpaper.onlineCategory,
-      customUrl: wallpaper.customUrl,
-      imageProxyBaseUrl,
-    }).then((res) => {
-      if (cancelled) {
-        if (res.blobUrlToRevoke) URL.revokeObjectURL(res.blobUrlToRevoke);
-        return;
-      }
-      blobUrlToRevoke = res.blobUrlToRevoke;
-      setBingUrl(res.url);
-    });
-
-    return () => {
-      cancelled = true;
-      if (blobUrlToRevoke) URL.revokeObjectURL(blobUrlToRevoke);
-    };
-  }, [
+  const { localMedia, bingUrl } = useBackdropMediaLoaders({
     source,
+    effectiveLocalId,
     bingIndex,
     bingMarket,
-    wallpaper.onlineCategory,
-    wallpaper.customUrl,
+    onlineCategory: wallpaper.onlineCategory,
+    customUrl: wallpaper.customUrl,
     imageProxyBaseUrl,
-  ]);
+  });
 
   if (source === 'none') return null;
 
-  const resolvedMode =
-    darkModeOverride === 'force-dark'
+  const resolvedMode = rawWallpaper.modeLink?.enabled
+    ? themeResolvedMode
+    : darkModeOverride === 'force-dark'
       ? 'dark'
       : darkModeOverride === 'force-light'
         ? 'light'
-        : resolveColorMode(colorMode);
+        : themeResolvedMode;
   const isLight = resolvedMode === 'light';
 
   if (!preview && paradigm === 'material-you-m3' && source === 'preset') {
@@ -240,7 +189,7 @@ export function WallpaperBackdrop() {
     if (source === 'pack' && wallpaper.packId) {
       return (
         <Suspense fallback={null}>
-          <LazyPackSandboxBackdrop
+          <LazyPackBackdropRouter
             key={wallpaper.packId}
             packId={wallpaper.packId}
             properties={wallpaper.packProperties ?? {}}

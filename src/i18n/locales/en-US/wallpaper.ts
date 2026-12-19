@@ -60,4 +60,21 @@ export const EN_WALLPAPER = {
   'wallpaper.showcase.mode.mist-fade': 'Mist Fade',
   'wallpaper.showcase.locked': 'Locked',
   'wallpaper.showcase.exit': 'Exit',
+  'studio.wallpaper.modeLink.title': 'Light / Dark Scene Link',
+  'studio.wallpaper.modeLink.desc':
+    'Bind independent wallpapers for Light and Dark modes (auto-switches with System theme).',
+  'studio.wallpaper.modeLink.lightSlot': 'Light Mode Scene',
+  'studio.wallpaper.modeLink.darkSlot': 'Dark Mode Scene',
+  'studio.wallpaper.modeLink.activeNow': 'Active',
+  'studio.wallpaper.modeLink.unbound': 'Not bound (uses default)',
+  'studio.wallpaper.modeLink.captureCurrent': 'Use Current',
+  'studio.wallpaper.modeLink.pickGallery': 'Pick from Gallery',
+  'studio.wallpaper.modeLink.clear': 'Clear',
+  'studio.wallpaper.modeLink.syncAdjustments':
+    'Sync visual grading (blur / dim / brightness / surface opacity)',
+  'studio.wallpaper.modeLink.autoExtractM3':
+    'Auto-update M3 seed color when switching scenes',
+  'wallpaper.gallery.targetModeBanner.light':
+    'Selecting wallpaper for Light Mode scene',
+  'wallpaper.gallery.targetModeBanner.dark': 'Selecting wallpaper for Dark Mode scene',
 } as const;

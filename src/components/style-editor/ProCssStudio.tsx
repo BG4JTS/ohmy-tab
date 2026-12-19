@@ -24,6 +24,7 @@ import {
   detectCssAutocompleteContext,
 } from './CssAutocompleteMenu';
 import { ProCssToolbar } from './ProCssToolbar';
+import { useFloatingDrag } from './use-floating-drag';
 
 export function ProCssStudio() {
   const { t } = useI18n('style-editor');
@@ -44,7 +45,7 @@ export function ProCssStudio() {
   const [showCompiled, setShowCompiled] = useState(false);
 
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
-  const dragOffsetRef = useRef<{ dx: number; dy: number } | null>(null);
+  const dragHandlers = useFloatingDrag(proCssPos, setProCssPos);
 
   const diagnostics = useMemo(
     () => diagnoseCustomCss(theme.customCss),
@@ -109,6 +110,7 @@ export function ProCssStudio() {
       }
       if (e.key === 'Escape') {
         e.preventDefault();
+        e.stopPropagation();
         setCaret(0);
         return;
       }
@@ -151,24 +153,6 @@ export function ProCssStudio() {
     applyStylePack(pack);
   };
 
-  const handleDragStart = (e: React.PointerEvent<HTMLDivElement>) => {
-    e.currentTarget.setPointerCapture(e.pointerId);
-    dragOffsetRef.current = {
-      dx: e.clientX - proCssPos.x,
-      dy: e.clientY - proCssPos.y,
-    };
-  };
-
-  const handleDragMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!dragOffsetRef.current) return;
-    const maxX = Math.max(16, window.innerWidth - 360);
-    const maxY = Math.max(16, window.innerHeight - 120);
-    setProCssPos({
-      x: Math.max(8, Math.min(maxX, e.clientX - dragOffsetRef.current.dx)),
-      y: Math.max(8, Math.min(maxY, e.clientY - dragOffsetRef.current.dy)),
-    });
-  };
-
   if (!proCssOpen || typeof document === 'undefined') return null;
 
   const usedKb = (theme.customCss.length / 1024).toFixed(1);
@@ -188,11 +172,7 @@ export function ProCssStudio() {
       }}
     >
       <div
-        onPointerDown={handleDragStart}
-        onPointerMove={handleDragMove}
-        onPointerUp={() => {
-          dragOffsetRef.current = null;
-        }}
+        {...dragHandlers}
         className="flex cursor-grab items-center justify-between gap-2 select-none active:cursor-grabbing"
       >
         <div className="flex items-center gap-1.5">

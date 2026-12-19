@@ -1,7 +1,7 @@
 export const MAX_PKG_UNPACK_BYTES = 300 * 1024 * 1024; // 300 MB OPFS cap
-export const MAX_PKG_ENTRIES = 4_096;
+export const MAX_PKG_ENTRIES = 16_384;
 
-const PKG_MAGIC_RE = /^PKGV00(0[1-9]|1[0-9]|2[0-2])$/;
+const PKG_MAGIC_RE = /^PKGV\d{4}$/;
 const FORBIDDEN_EXECUTABLE_EXTS = /\.(exe|dll|bat|cmd|msi|sh|ps1|com|scr|vbs)$/i;
 
 export interface PkgEntryMeta {
@@ -39,21 +39,30 @@ export interface PkgOpfsUnpackResult {
 }
 
 /**
- * Sanitizes an archive entry path, blocking path traversal (`../`),
- * root/drive prefixes, null bytes, and dangerous executable extensions.
+ * Sanitizes an archive entry path, normalizing leading `/` and `./` segments while
+ * strictly blocking path traversal (`..`), drive prefixes (`C:`), null bytes,
+ * and dangerous executable extensions.
  */
 export function sanitizePkgEntryPath(rawPath: string): string | null {
-  const normalized = rawPath.replaceAll('\\', '/').trim();
-  if (!normalized || normalized.startsWith('/') || /^[a-zA-Z]:/.test(normalized)) {
+  if (!rawPath || rawPath.includes('\0')) return null;
+  let normalized = rawPath.replaceAll('\\', '/').trim();
+  if (!normalized || /^[a-zA-Z]:/.test(normalized)) {
     return null;
   }
-  const segments = normalized.split('/').filter((s) => s.length > 0);
-  if (segments.length === 0) return null;
-  for (const seg of segments) {
-    if (seg === '.' || seg === '..' || seg.includes('\0')) {
+  while (normalized.startsWith('/') || normalized.startsWith('./')) {
+    normalized = normalized.startsWith('/') ? normalized.slice(1) : normalized.slice(2);
+  }
+  const rawSegments = normalized.split('/').filter((s) => s.length > 0);
+  if (rawSegments.length === 0) return null;
+  const segments: string[] = [];
+  for (const seg of rawSegments) {
+    if (seg === '..' || seg.includes('\0') || /^[a-zA-Z]:/.test(seg)) {
       return null;
     }
+    if (seg === '.') continue;
+    segments.push(seg);
   }
+  if (segments.length === 0) return null;
   const joined = segments.join('/');
   if (FORBIDDEN_EXECUTABLE_EXTS.test(joined)) {
     return null;
@@ -61,64 +70,22 @@ export function sanitizePkgEntryPath(rawPath: string): string | null {
   return joined;
 }
 
-function toUint8Array(input: ArrayBuffer | Uint8Array): Uint8Array {
-  return input instanceof Uint8Array ? input : new Uint8Array(input);
-}
-
-/**
- * Parses a Wallpaper Engine `.pkg` (`PKGV0001`–`PKGV0022`) binary header and entry table
- * without copying file payloads.
- */
-export function parsePkgIndex(input: ArrayBuffer | Uint8Array): PkgIndex {
-  const bytes = toUint8Array(input);
-  if (bytes.byteLength < 16) {
-    throw new Error('PKG file is too small to contain a valid header.');
-  }
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  const decoder = new TextDecoder('utf-8');
-  let cursor = 0;
-
-  const magicLen = view.getUint32(cursor, true);
-  cursor += 4;
-  if (magicLen < 4 || magicLen > 32 || cursor + magicLen + 4 > bytes.byteLength) {
-    throw new Error('Invalid PKG magic length.');
-  }
-  const version = decoder
-    .decode(bytes.subarray(cursor, cursor + magicLen))
-    .replace(/\0+$/, '');
-  cursor += magicLen;
-  if (!PKG_MAGIC_RE.test(version)) {
-    throw new Error(`Unsupported PKG version magic: "${version}".`);
-  }
-
-  const entryCount = view.getUint32(cursor, true);
-  cursor += 4;
-  if (entryCount > MAX_PKG_ENTRIES) {
+function validatePkgMagic(version: string): void {
+  if (PKG_MAGIC_RE.test(version)) return;
+  if (version.startsWith('PKGM')) {
     throw new Error(
-      `PKG entry count (${entryCount}) exceeds limit (${MAX_PKG_ENTRIES}).`,
+      `Unsupported mobile PKG format magic: "${version}". Only desktop PKGV archives are supported.`,
     );
   }
+  throw new Error(`Unsupported PKG version magic: "${version}".`);
+}
 
-  const rawEntries: Array<{ rawPath: string; offset: number; size: number }> = [];
-  for (let i = 0; i < entryCount; i += 1) {
-    if (cursor + 4 > bytes.byteLength) {
-      throw new Error('Truncated PKG entry table (name length).');
-    }
-    const nameLen = view.getUint32(cursor, true);
-    cursor += 4;
-    if (nameLen === 0 || nameLen > 512 || cursor + nameLen + 8 > bytes.byteLength) {
-      throw new Error(`Invalid PKG entry name length at index ${i}.`);
-    }
-    const rawPath = decoder.decode(bytes.subarray(cursor, cursor + nameLen));
-    cursor += nameLen;
-    const offset = view.getUint32(cursor, true);
-    const size = view.getUint32(cursor + 4, true);
-    cursor += 8;
-    rawEntries.push({ rawPath, offset, size });
-  }
-
-  const dataStart = cursor;
-  const payloadAvailable = bytes.byteLength - dataStart;
+function buildPkgIndexFromRawEntries(
+  version: string,
+  dataStart: number,
+  payloadAvailable: number,
+  rawEntries: Array<{ rawPath: string; offset: number; size: number }>,
+): PkgIndex {
   const entries: PkgEntryMeta[] = [];
   const mdlFiles: string[] = [];
   let totalBytes = 0;
@@ -176,6 +143,168 @@ export function parsePkgIndex(input: ArrayBuffer | Uint8Array): PkgIndex {
       skippedExecutables,
     },
   };
+}
+
+function toUint8Array(input: ArrayBuffer | Uint8Array): Uint8Array {
+  return input instanceof Uint8Array ? input : new Uint8Array(input);
+}
+
+/**
+ * Parses a Wallpaper Engine `.pkg` (`PKGV0001`–`PKGV0023+`) binary header and entry table
+ * without copying file payloads.
+ */
+export function parsePkgIndex(input: ArrayBuffer | Uint8Array): PkgIndex {
+  const bytes = toUint8Array(input);
+  if (bytes.byteLength < 16) {
+    throw new Error('PKG file is too small to contain a valid header.');
+  }
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const decoder = new TextDecoder('utf-8');
+  let cursor = 0;
+
+  const magicLen = view.getUint32(cursor, true);
+  cursor += 4;
+  if (magicLen < 4 || magicLen > 32 || cursor + magicLen + 4 > bytes.byteLength) {
+    throw new Error('Invalid PKG magic length.');
+  }
+  const version = decoder
+    .decode(bytes.subarray(cursor, cursor + magicLen))
+    .replace(/\0+$/, '');
+  cursor += magicLen;
+  validatePkgMagic(version);
+
+  const entryCount = view.getUint32(cursor, true);
+  cursor += 4;
+  if (entryCount > MAX_PKG_ENTRIES) {
+    throw new Error(
+      `PKG entry count (${entryCount}) exceeds limit (${MAX_PKG_ENTRIES}).`,
+    );
+  }
+
+  const rawEntries: Array<{ rawPath: string; offset: number; size: number }> = [];
+  for (let i = 0; i < entryCount; i += 1) {
+    if (cursor + 4 > bytes.byteLength) {
+      throw new Error('Truncated PKG entry table (name length).');
+    }
+    const nameLen = view.getUint32(cursor, true);
+    cursor += 4;
+    if (nameLen === 0 || nameLen > 512 || cursor + nameLen + 8 > bytes.byteLength) {
+      throw new Error(`Invalid PKG entry name length at index ${i}.`);
+    }
+    const rawPath = decoder.decode(bytes.subarray(cursor, cursor + nameLen));
+    cursor += nameLen;
+    const offset = view.getUint32(cursor, true);
+    const size = view.getUint32(cursor + 4, true);
+    cursor += 8;
+    rawEntries.push({ rawPath, offset, size });
+  }
+
+  const dataStart = cursor;
+  const payloadAvailable = bytes.byteLength - dataStart;
+  return buildPkgIndexFromRawEntries(version, dataStart, payloadAvailable, rawEntries);
+}
+
+/**
+ * Parses a `.pkg` header and entry table directly from a `Blob` using `Blob.slice`,
+ * avoiding loading the entire archive payload into RAM.
+ */
+export async function parsePkgIndexFromBlob(blob: Blob): Promise<PkgIndex> {
+  if (blob.size < 16) {
+    throw new Error('PKG file is too small to contain a valid header.');
+  }
+  const decoder = new TextDecoder('utf-8');
+  const preambleLen = Math.min(blob.size, 64);
+  const preambleBytes = new Uint8Array(await blob.slice(0, preambleLen).arrayBuffer());
+  const preambleView = new DataView(
+    preambleBytes.buffer,
+    preambleBytes.byteOffset,
+    preambleBytes.byteLength,
+  );
+  let cursor = 0;
+  const magicLen = preambleView.getUint32(cursor, true);
+  cursor += 4;
+  if (
+    magicLen < 4 ||
+    magicLen > 32 ||
+    cursor + magicLen + 4 > preambleBytes.byteLength
+  ) {
+    throw new Error('Invalid PKG magic length.');
+  }
+  const version = decoder
+    .decode(preambleBytes.subarray(cursor, cursor + magicLen))
+    .replace(/\0+$/, '');
+  cursor += magicLen;
+  validatePkgMagic(version);
+
+  const entryCount = preambleView.getUint32(cursor, true);
+  cursor += 4;
+  if (entryCount > MAX_PKG_ENTRIES) {
+    throw new Error(
+      `PKG entry count (${entryCount}) exceeds limit (${MAX_PKG_ENTRIES}).`,
+    );
+  }
+
+  // Read entry table incrementally using bounded slices so large payloads stay on disk.
+  const tableStart = cursor;
+  let windowSize = Math.min(
+    blob.size - tableStart,
+    Math.max(64 * 1024, entryCount * 96),
+  );
+  const rawEntries: Array<{ rawPath: string; offset: number; size: number }> = [];
+
+  while (true) {
+    const tableBytes = new Uint8Array(
+      await blob.slice(tableStart, tableStart + windowSize).arrayBuffer(),
+    );
+    const view = new DataView(
+      tableBytes.buffer,
+      tableBytes.byteOffset,
+      tableBytes.byteLength,
+    );
+    rawEntries.length = 0;
+    let relCursor = 0;
+    let needMore = false;
+
+    for (let i = 0; i < entryCount; i += 1) {
+      if (relCursor + 4 > tableBytes.byteLength) {
+        needMore = true;
+        break;
+      }
+      const nameLen = view.getUint32(relCursor, true);
+      relCursor += 4;
+      if (nameLen === 0 || nameLen > 512) {
+        throw new Error(`Invalid PKG entry name length at index ${i}.`);
+      }
+      if (relCursor + nameLen + 8 > tableBytes.byteLength) {
+        needMore = true;
+        break;
+      }
+      const rawPath = decoder.decode(
+        tableBytes.subarray(relCursor, relCursor + nameLen),
+      );
+      relCursor += nameLen;
+      const offset = view.getUint32(relCursor, true);
+      const size = view.getUint32(relCursor + 4, true);
+      relCursor += 8;
+      rawEntries.push({ rawPath, offset, size });
+    }
+
+    if (!needMore) {
+      const dataStart = tableStart + relCursor;
+      const payloadAvailable = blob.size - dataStart;
+      return buildPkgIndexFromRawEntries(
+        version,
+        dataStart,
+        payloadAvailable,
+        rawEntries,
+      );
+    }
+
+    if (tableStart + windowSize >= blob.size) {
+      throw new Error('Truncated PKG entry table.');
+    }
+    windowSize = Math.min(blob.size - tableStart, windowSize * 2);
+  }
 }
 
 /**
@@ -256,6 +385,62 @@ export async function streamUnpackPkgToOpfs(
         slice.byteOffset + slice.byteLength,
       ) as ArrayBuffer,
     );
+    await writable.close();
+    writtenFiles += 1;
+    onProgress?.(writtenFiles, index.entries.length);
+  }
+
+  return {
+    index,
+    opfsRootPath: `/packs/${safePackId}/`,
+    writtenFiles,
+    totalBytes: index.diagnostics.totalBytes,
+  };
+}
+
+/**
+ * Streams `.pkg` entries from a `Blob` directly into OPFS under `/packs/<packId>/`
+ * via `Blob.slice`, avoiding full-archive `arrayBuffer()` RAM spikes.
+ */
+export async function streamUnpackPkgBlobToOpfs(
+  packId: string,
+  blob: Blob,
+  onProgress?: (completed: number, total: number) => void,
+): Promise<PkgOpfsUnpackResult> {
+  const index = await parsePkgIndexFromBlob(blob);
+
+  if (
+    typeof navigator === 'undefined' ||
+    typeof navigator.storage?.getDirectory !== 'function'
+  ) {
+    return {
+      index,
+      opfsRootPath: null,
+      writtenFiles: 0,
+      totalBytes: index.diagnostics.totalBytes,
+    };
+  }
+
+  const root = await navigator.storage.getDirectory();
+  const packsDir = await root.getDirectoryHandle('packs', { create: true });
+  const safePackId = packId.replace(/[^a-zA-Z0-9_-]/g, '_');
+  const packDir = await packsDir.getDirectoryHandle(safePackId, { create: true });
+
+  let writtenFiles = 0;
+  for (const entry of index.entries) {
+    const segments = entry.path.split('/');
+    let dir = packDir;
+    for (let i = 0; i < segments.length - 1; i += 1) {
+      const seg = segments[i];
+      if (!seg) continue;
+      dir = await dir.getDirectoryHandle(seg, { create: true });
+    }
+    const fileName = segments[segments.length - 1];
+    if (!fileName) continue;
+    const handle = await dir.getFileHandle(fileName, { create: true });
+    const writable = await handle.createWritable();
+    const start = index.dataStart + entry.offset;
+    await writable.write(blob.slice(start, start + entry.size));
     await writable.close();
     writtenFiles += 1;
     onProgress?.(writtenFiles, index.entries.length);

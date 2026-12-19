@@ -1,4 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
+import {
+  matchShortcutEvent,
+  resolveShortcutBinding,
+} from '@/commands/shortcut-matcher';
 import { useDebugStore } from '@/stores/use-debug-store';
 import { useSettingsStore } from '@/stores/use-settings-store';
 import { useStyleEditorStore } from '@/stores/use-style-editor-store';
@@ -95,46 +99,62 @@ export function useNewTabShell() {
         setBlueprintEditor(null);
         setDevSandboxOpen(false);
         useWallpaperPreviewStore.getState().clearPreview();
-        useStyleEditorStore.getState().stopPicker();
+        const styleStore = useStyleEditorStore.getState();
+        styleStore.closeInspector();
+        styleStore.closeProCss();
         return;
       }
 
-      if (event.altKey && event.shiftKey && event.key.toLowerCase() === 'd') {
-        event.preventDefault();
-        toggleDebugMode();
-      } else if (
-        event.altKey &&
-        event.shiftKey &&
-        (event.code === 'Digit0' || event.key === '0' || event.key === ')')
-      ) {
-        event.preventDefault();
-        const nextSafe = !isSafeStyleModeActive();
-        setSafeStyleMode(nextSafe);
-        useStyleEditorStore.getState().refreshSafeMode();
-        applyAndPersistTheme(useSettingsStore.getState().theme);
-      } else if (event.altKey && !event.shiftKey && event.key.toLowerCase() === 'e') {
-        event.preventDefault();
-        toggleStylePicker();
-      } else if (event.altKey && !event.shiftKey && event.key.toLowerCase() === 'z') {
-        event.preventDefault();
-        toggleZenMode();
-      } else if (event.altKey && !event.shiftKey && event.key.toLowerCase() === 'a') {
-        event.preventDefault();
-        setStudioOpen(false);
-        setGalleryOpen((prev) => !prev);
-      } else if (event.altKey && !event.shiftKey && event.key.toLowerCase() === 'l') {
-        event.preventDefault();
-        setEditDesktop((prev) => !prev);
-      } else if (event.altKey && !event.shiftKey && event.key.toLowerCase() === 'm') {
-        event.preventDefault();
-        const cur = useSettingsStore.getState().theme.paradigm;
-        setParadigm(cur === 'material-you-m3' ? 'zen-bento' : 'material-you-m3');
-      } else if (event.altKey && !event.shiftKey && event.key === ',') {
-        event.preventDefault();
-        setStudioOpen((prev) => !prev);
-      } else if (!isEditable && event.key === '?') {
-        event.preventDefault();
-        setShortcutsOpen((prev) => !prev);
+      const overrides = useSettingsStore.getState().shortcuts;
+      const bindings: Array<
+        [Parameters<typeof resolveShortcutBinding>[0], () => void, boolean?]
+      > = [
+        ['debug.toggleInspector', toggleDebugMode],
+        [
+          'style.toggleSafeMode',
+          () => {
+            setSafeStyleMode(!isSafeStyleModeActive());
+            useStyleEditorStore.getState().refreshSafeMode();
+            applyAndPersistTheme(useSettingsStore.getState().theme);
+          },
+        ],
+        ['style.togglePicker', toggleStylePicker],
+        [
+          'style.openProCss',
+          () => {
+            const st = useStyleEditorStore.getState();
+            if (st.proCssOpen) st.closeProCss();
+            else st.openProCss();
+          },
+        ],
+        ['view.toggleZen', toggleZenMode],
+        [
+          'desktop.openGallery',
+          () => {
+            setStudioOpen(false);
+            setGalleryOpen((p) => !p);
+          },
+        ],
+        ['desktop.toggleEdit', () => setEditDesktop((p) => !p)],
+        [
+          'theme.toggleM3',
+          () => {
+            const cur = useSettingsStore.getState().theme.paradigm;
+            setParadigm(cur === 'material-you-m3' ? 'zen-bento' : 'material-you-m3');
+          },
+        ],
+        ['wallpaper.openCenter', () => setWallpaperOpen((p) => !p)],
+        ['studio.open', () => setStudioOpen((p) => !p)],
+        ['shortcuts.openModal', () => setShortcutsOpen((p) => !p), true],
+      ];
+
+      for (const [id, run, skipInInput] of bindings) {
+        if (skipInInput && isEditable) continue;
+        if (matchShortcutEvent(event, resolveShortcutBinding(id, overrides))) {
+          event.preventDefault();
+          run();
+          return;
+        }
       }
     };
 

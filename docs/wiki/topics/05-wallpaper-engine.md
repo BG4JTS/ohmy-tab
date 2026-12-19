@@ -17,15 +17,15 @@ covers:
 
 ## 1. Supported Wallpaper Sources (`WallpaperConfig.source`)
 
-| Source   | Renderer                                        | Backing Data                                                                                                     |
-| :------- | :---------------------------------------------- | :--------------------------------------------------------------------------------------------------------------- |
-| `none`   | Solid `--omt-bg`                                | Theme token only                                                                                                 |
-| `preset` | CSS gradient/art preset                         | `src/themes/studio-presets.ts`                                                                                   |
-| `bing`   | Image layer (`WallpaperBackdrop.tsx`)           | `src/wallpapers/providers/bing-provider.ts`                                                                      |
-| `online` | Image layer                                     | Unsplash / Wallhaven / NASA-Wikimedia / Pexels / Custom HTTPS URL                                                |
-| `live`   | DPR-aware `<canvas>` (`LiveCanvasBackdrop.tsx`) | `src/themes/live-wallpapers.ts` (`aurora`, `starfield`, `rain`, `waves`, `constellation`, `mesh-flow`, `matrix`) |
-| `local`  | Image or `<video>` (`ManagedBackdropVideo.tsx`) | L3 `omt-media-db` / OPFS (`src/storage/wallpaper-db.ts`)                                                         |
-| `pack`   | Isolated iframe (`PackSandboxBackdrop.tsx`)     | Local web/video/scene pack in `pack_files` store rendered via `public/pack-sandbox.html`                         |
+| Source   | Renderer                                                                              | Backing Data                                                                                                                              |
+| :------- | :------------------------------------------------------------------------------------ | :---------------------------------------------------------------------------------------------------------------------------------------- |
+| `none`   | Solid `--omt-bg`                                                                      | Theme token only                                                                                                                          |
+| `preset` | CSS gradient/art preset                                                               | `src/themes/studio-presets.ts`                                                                                                            |
+| `bing`   | Image layer (`WallpaperBackdrop.tsx`)                                                 | `src/wallpapers/providers/bing-provider.ts`                                                                                               |
+| `online` | Image layer                                                                           | Unsplash / Wallhaven / NASA-Wikimedia / Pexels / Custom HTTPS URL                                                                         |
+| `live`   | DPR-aware `<canvas>` (`LiveCanvasBackdrop.tsx`)                                       | `src/themes/live-wallpapers.ts` (`aurora`, `starfield`, `rain`, `waves`, `constellation`, `mesh-flow`, `matrix`)                          |
+| `local`  | Image or `<video>` (`ManagedBackdropVideo.tsx`)                                       | L3 `omt-media-db` / OPFS (`src/storage/wallpaper-db.ts`)                                                                                  |
+| `pack`   | Isolated iframe (`PackSandboxBackdrop.tsx`) or WebGL2 canvas (`PkgSceneBackdrop.tsx`) | Local web pack (`pack_files` via `public/pack-sandbox.html`) or unpacked `.pkg` 2D scene (`packs/<pkgOpfsId>/` via `WebGl2SceneRenderer`) |
 
 ## 2. Online Providers & Rotation (`src/wallpapers/`)
 
@@ -47,7 +47,15 @@ flowchart LR
 
 - **Security Boundary**: `public/pack-sandbox.html` is declared in `manifest.sandbox.pages` with strict MV3 sandbox CSP (NO `allow-same-origin`; `child-src blob:` enabled to frame rewritten local pack HTML).
 - **Interactive Controls**: `PackPropertiesEditor.tsx` & `PackPropertyField.tsx` expose parsed `project.json` properties (color, slider, bool, combo, text) to live-update the running pack.
-- **Gallery & Preview UI (`src/components/wallpaper/`)**: `WallpaperGalleryModal.tsx` (lazy), `WallpaperGalleryContent.tsx`, `WallpaperGridCard.tsx`, `WallpaperLocalSection.tsx`, `LocalPackImportPanel.tsx`, `WallpaperApiKeysPopover.tsx`, `WallpaperPreviewBar.tsx`, `use-wallpaper-actions.ts`.
+- **Native `.pkg` 2D Scene Engine (`src/wallpapers/pkg/`)**:
+  - `pkg-unpacker.ts`: Supports `PKGV\d{4}` archives with `Blob.slice` streaming (`streamUnpackPkgBlobToOpfs`) to OPFS `/packs/<pkgOpfsId>/`, path normalization, and executable filtering.
+  - `tex-decoder.ts`: Decodes `TEXV`/`TEXI`/`TEXB0001–0004`/`TEXS0001–0003` textures (embedded PNG/JPEG/GIF/WebP/BMP/MP4 via `FreeImageFormat` + magic sniffing, S3TC DXT1/3/5 + BC7 GPU upload, raw RGBA/RG/R/float formats, and multi-image sprite sheets).
+  - `scene-renderer.ts` & `scene-particles.ts`: Resolves the 3-tier asset chain (`scene.json` → `models/*.json` → `materials/*.json` → `materials/*.tex`), renders orthographic layers + 12 GLSL effects + 2D particle emitters in `PkgSceneBackdrop.tsx` (lazy-loaded, DPR-aware, pointer parallax, audio spectrum, `visibilitychange` 0% GPU pause).
+- **Light / Dark Mode Scene Linking (`src/wallpapers/mode-link.ts`)**:
+  - `WallpaperConfig.modeLink` binds independent `WallpaperSceneBinding` snapshots (source, media/pack IDs, and optional visual grading) to `light` and `dark` slots, persisted in Dotfiles JSON.
+  - `WallpaperBackdrop.tsx` (`use-backdrop-media.ts`) listens to `prefers-color-scheme: dark` changes for `system` mode, resolves effective settings via `resolveEffectiveWallpaper()`, and optionally syncs M3 seed color on switch.
+  - Configured via `WallpaperModeLinkCard.tsx` (in `WallpaperTab.tsx`) and `WallpaperGalleryModal.tsx` (`targetMode` banner & slot binding).
+- **Gallery & Preview UI (`src/components/wallpaper/`)**: `WallpaperGalleryModal.tsx` (lazy), `WallpaperGalleryContent.tsx`, `WallpaperGridCard.tsx`, `WallpaperLocalSection.tsx`, `LocalPackImportPanel.tsx`, `WallpaperApiKeysPopover.tsx`, `WallpaperPreviewBar.tsx`, `WallpaperModeLinkCard.tsx`, `PkgSceneBackdrop.tsx`, `use-backdrop-media.ts`, `use-wallpaper-actions.ts`.
 
 ## 4. Common Modification Recipes
 

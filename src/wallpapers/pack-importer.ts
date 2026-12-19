@@ -6,7 +6,7 @@ import {
 } from '@/storage/wallpaper-db';
 import { scanPackAudioSupport } from './pack-audio-bridge';
 import { evaluatePackCondition, rgbFloatToHex } from './pack-sandbox-runtime';
-import type { PkgDiagnosticSummary } from './pkg/pkg-unpacker';
+import type { PkgDiagnosticSummary, PkgIndex } from './pkg/pkg-unpacker';
 
 export { evaluatePackCondition };
 
@@ -30,9 +30,10 @@ export interface PackImportResult {
 }
 
 const MAX_PACK_FILES = 250;
-const MAX_PACK_TOTAL_BYTES = 300 * 1024 * 1024; // 300 MB cap for OPFS-backed packs
+const MAX_PACK_TOTAL_BYTES = 512 * 1024 * 1024; // 512 MB cap for OPFS-backed packs & 4K videos
 const FORBIDDEN_BINARY_EXTS = /\.(exe|dll|bat|cmd|msi|sh|ps1)$/i;
 const IMAGE_PREVIEW_EXTS = /\.(gif|jpe?g|png|webp)$/i;
+const PLAYABLE_VIDEO_EXTS = /\.(mp4|m4v|webm|ogv)$/i;
 
 interface RawPropertyOption {
   label?: string;
@@ -97,9 +98,12 @@ function parseProjectJson(raw: unknown): ParsedProjectJson | null {
  * or absolute root paths. Returns null if unsafe.
  */
 export function sanitizePackRelativePath(rawPath: string): string | null {
-  const normalized = rawPath.replaceAll('\\', '/').trim();
+  let normalized = rawPath.replaceAll('\\', '/').trim();
   if (!normalized || normalized.startsWith('/') || /^[a-zA-Z]:/.test(normalized)) {
     return null;
+  }
+  while (normalized.startsWith('./')) {
+    normalized = normalized.slice(2);
   }
   const segments = normalized.split('/').filter((s) => s.length > 0);
   if (segments.length === 0) return null;
@@ -155,14 +159,16 @@ const MIME_BY_EXT: Record<string, string> = {
   gif: 'image/gif',
   webp: 'image/webp',
   mp4: 'video/mp4',
+  m4v: 'video/mp4',
   webm: 'video/webm',
+  ogv: 'video/ogg',
   ogg: 'video/ogg',
 };
 
 function guessMimeType(path: string, fallbackType: string): string {
-  if (fallbackType) return fallbackType;
+  if (fallbackType && fallbackType !== 'application/octet-stream') return fallbackType;
   const ext = path.slice(path.lastIndexOf('.') + 1).toLowerCase();
-  return MIME_BY_EXT[ext] ?? 'application/octet-stream';
+  return MIME_BY_EXT[ext] ?? fallbackType ?? 'application/octet-stream';
 }
 
 export function checkVideoCodecSupport(
@@ -371,6 +377,74 @@ function normalizePackType(rawType?: string): DynamicPackKind {
   return 'scene';
 }
 
+async function extractPkgThumbAndColor(
+  pkgBlob: Blob,
+  index: PkgIndex,
+): Promise<{ thumbBlob?: Blob; dominantColor?: string }> {
+  const texEntries = index.entries.filter((e) => e.path.toLowerCase().endsWith('.tex'));
+  if (texEntries.length === 0) return {};
+  // Prefer the largest texture (usually the main background layer)
+  texEntries.sort((a, b) => b.size - a.size);
+  const primary = texEntries[0];
+  if (!primary) return {};
+
+  try {
+    const { decodeTexBinary, decodeTexToRgba } = await import('./pkg/tex-decoder');
+    const sliceStart = index.dataStart + primary.offset;
+    const rawBuf = await pkgBlob
+      .slice(sliceStart, sliceStart + primary.size)
+      .arrayBuffer();
+    const decoded = decodeTexBinary(rawBuf);
+
+    let thumbBlob: Blob | undefined;
+    if (decoded.kind === 'embedded' && !decoded.isVideo) {
+      thumbBlob = new Blob([decoded.data.slice()], { type: decoded.mimeType });
+    } else if (typeof document !== 'undefined') {
+      const rgbaData = decodeTexToRgba(decoded);
+      if (rgbaData && rgbaData.width > 0 && rgbaData.height > 0) {
+        const maxDim = 480;
+        const scale = Math.min(1, maxDim / Math.max(rgbaData.width, rgbaData.height));
+        const srcCanvas = document.createElement('canvas');
+        srcCanvas.width = rgbaData.width;
+        srcCanvas.height = rgbaData.height;
+        const srcCtx = srcCanvas.getContext('2d');
+        if (srcCtx) {
+          const imgData = srcCtx.createImageData(rgbaData.width, rgbaData.height);
+          imgData.data.set(rgbaData.rgba);
+          srcCtx.putImageData(imgData, 0, 0);
+
+          const outCanvas = document.createElement('canvas');
+          outCanvas.width = Math.max(1, Math.round(rgbaData.width * scale));
+          outCanvas.height = Math.max(1, Math.round(rgbaData.height * scale));
+          const outCtx = outCanvas.getContext('2d');
+          if (outCtx) {
+            outCtx.drawImage(srcCanvas, 0, 0, outCanvas.width, outCanvas.height);
+            thumbBlob = await new Promise<Blob | undefined>((resolve) => {
+              outCanvas.toBlob((b) => resolve(b ?? undefined), 'image/png');
+            });
+          }
+        }
+      }
+    }
+
+    let dominantColor: string | undefined;
+    if (thumbBlob && typeof document !== 'undefined') {
+      try {
+        const { extractSeedColorFromBlob } = await import(
+          '@/themes/wallpaper-quantizer'
+        );
+        const extracted = await extractSeedColorFromBlob(thumbBlob, 800);
+        if (extracted) dominantColor = extracted;
+      } catch {
+        // Non-fatal in headless environments
+      }
+    }
+    return { thumbBlob, dominantColor };
+  } catch {
+    return {};
+  }
+}
+
 /**
  * Parses and imports a local plaintext dynamic wallpaper folder (`project.json` format).
  * Strictly local-only; NEVER reads, unpacks, or reverse-engineers `.pkg` or `.exe` files.
@@ -419,11 +493,12 @@ export async function importLocalDynamicPack(
 
   if (standalonePkg) {
     try {
-      const { streamUnpackPkgToOpfs } = await import('./pkg/pkg-unpacker');
+      const { streamUnpackPkgBlobToOpfs } = await import('./pkg/pkg-unpacker');
       const packId = `pkg-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
-      const buf = await standalonePkg.file.arrayBuffer();
-      const unpacked = await streamUnpackPkgToOpfs(packId, buf);
+      const unpacked = await streamUnpackPkgBlobToOpfs(packId, standalonePkg.file);
       const diag = unpacked.index.diagnostics;
+      const { thumbBlob, dominantColor: extractedColor } =
+        await extractPkgThumbAndColor(standalonePkg.file, unpacked.index);
       const title = standalonePkg.name.replace(/\.pkg$/i, '') || 'Scene PKG';
       const mdlNotice = diag.has3dModels
         ? ` (${diag.mdlFiles.length} 3D .mdl asset(s) detected; 2D layer fallback active)`
@@ -432,9 +507,14 @@ export async function importLocalDynamicPack(
       const meta = await saveLibraryWallpaper({
         title,
         blob: standalonePkg.file,
+        thumbBlob,
+        dominantColor: extractedColor,
         mediaKind: 'pack-scene',
         packType: 'scene',
         entryFile: standalonePkg.relativePath,
+        supportsAudioProcessing: diag.hasAudio,
+        pkgOpfsId: packId,
+        pkgDiagnostics: diag,
         notice,
       });
       if (!meta) {
@@ -466,7 +546,7 @@ export async function importLocalDynamicPack(
 
   let projectRaw: unknown;
   try {
-    const text = await projectEntry.file.text();
+    const text = (await projectEntry.file.text()).replace(/^\uFEFF/, '');
     projectRaw = JSON.parse(text);
   } catch {
     return { ok: false, error: 'Invalid JSON syntax in project.json.' };
@@ -511,23 +591,40 @@ export async function importLocalDynamicPack(
   // Branch 1: Video pack
   if (packType === 'video') {
     const targetPath = project.file ? sanitizePackRelativePath(project.file) : null;
-    if (!targetPath) {
+    if (project.file && !targetPath) {
       return {
         ok: false,
         error: 'Video pack project.json has invalid or unsafe file path.',
       };
     }
-    const videoFile = safeFiles.get(targetPath.toLowerCase());
+    const targetBasename = targetPath?.split('/').pop()?.toLowerCase();
+    const videoFile =
+      (targetPath ? safeFiles.get(targetPath.toLowerCase()) : undefined) ??
+      (targetBasename
+        ? Array.from(safeFiles.values()).find(
+            (f) => f.name.toLowerCase() === targetBasename,
+          )
+        : undefined) ??
+      Array.from(safeFiles.values())
+        .filter((f) => PLAYABLE_VIDEO_EXTS.test(f.relativePath))
+        .sort((a, b) => b.size - a.size)[0];
+
     if (!videoFile) {
-      return { ok: false, error: `Declared video file "${targetPath}" not found.` };
+      return {
+        ok: false,
+        error: targetPath
+          ? `Declared video file "${targetPath}" not found.`
+          : 'No playable MP4/WebM video file found in this video pack.',
+      };
     }
     const codec = checkVideoCodecSupport(videoFile.type, videoFile.name);
     if (!codec.supported) {
       return { ok: false, error: codec.reason };
     }
 
+    const resolvedMime = guessMimeType(videoFile.relativePath, videoFile.type);
     const typedBlob = new Blob([videoFile.file], {
-      type: guessMimeType(videoFile.relativePath, videoFile.type),
+      type: resolvedMime.startsWith('video/') ? resolvedMime : 'video/mp4',
     });
     if (!dominantColor && typeof document !== 'undefined') {
       try {
@@ -547,7 +644,7 @@ export async function importLocalDynamicPack(
       mediaKind: 'video',
       dominantColor,
       packType: 'video',
-      entryFile: targetPath,
+      entryFile: videoFile.relativePath,
     });
     if (!meta) {
       return { ok: false, error: 'Failed to store local video wallpaper.' };
@@ -634,23 +731,34 @@ export async function importLocalDynamicPack(
 
   if (packType === 'scene' && pkgEntry) {
     try {
-      const { streamUnpackPkgToOpfs } = await import('./pkg/pkg-unpacker');
+      const { streamUnpackPkgBlobToOpfs } = await import('./pkg/pkg-unpacker');
       const packId = `pkg-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
-      const buf = await pkgEntry.file.arrayBuffer();
-      const unpacked = await streamUnpackPkgToOpfs(packId, buf);
+      const unpacked = await streamUnpackPkgBlobToOpfs(packId, pkgEntry.file);
       const diag = unpacked.index.diagnostics;
+      let resolvedThumb = previewFile?.file;
+      let resolvedColor = dominantColor;
+      if (!resolvedThumb || !resolvedColor) {
+        const extracted = await extractPkgThumbAndColor(pkgEntry.file, unpacked.index);
+        if (!resolvedThumb) resolvedThumb = extracted.thumbBlob;
+        if (!resolvedColor) resolvedColor = extracted.dominantColor;
+      }
       const mdlNotice = diag.has3dModels
         ? ` (${diag.mdlFiles.length} 3D .mdl asset(s) detected; 2D fallback active)`
         : '';
       const notice = `Unpacked ${diag.version} scene (${diag.entryCount} entries, ${diag.texCount} textures${diag.hasParticles ? ', particles' : ''}${diag.hasAudio ? ', audio' : ''})${mdlNotice}.`;
       const meta = await saveLibraryWallpaper({
         title,
-        blob: previewFile?.file ?? pkgEntry.file,
-        thumbBlob: previewFile?.file,
+        blob: pkgEntry.file,
+        thumbBlob: resolvedThumb,
         mediaKind: 'pack-scene',
-        dominantColor,
+        dominantColor: resolvedColor,
         packType: 'scene',
         entryFile: pkgEntry.relativePath,
+        packProperties: properties,
+        supportsAudioProcessing:
+          Boolean(project.general?.supportsaudioprocessing) || diag.hasAudio,
+        pkgOpfsId: packId,
+        pkgDiagnostics: diag,
         notice,
       });
       if (!meta) {

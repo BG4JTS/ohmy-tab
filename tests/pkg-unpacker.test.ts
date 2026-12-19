@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   parsePkgIndex,
+  parsePkgIndexFromBlob,
   sanitizePkgEntryPath,
   unpackPkgToMap,
 } from '@/wallpapers/pkg/pkg-unpacker';
@@ -88,17 +89,45 @@ describe('PKG Unpacker, Particles & SceneScript Guardrails', () => {
 
   it('blocks path traversal entries and unsupported magic versions', () => {
     expect(sanitizePkgEntryPath('../outside.txt')).toBeNull();
-    expect(sanitizePkgEntryPath('/etc/passwd')).toBeNull();
+    expect(sanitizePkgEntryPath('materials/../../etc/passwd')).toBeNull();
+    expect(sanitizePkgEntryPath('C:\\Windows\\system.ini')).toBeNull();
     expect(sanitizePkgEntryPath('bin/run.ps1')).toBeNull();
     expect(sanitizePkgEntryPath('materials/bg.tex')).toBe('materials/bg.tex');
+    expect(sanitizePkgEntryPath('./scene.json')).toBe('scene.json');
+    expect(sanitizePkgEntryPath('/materials/bg.tex')).toBe('materials/bg.tex');
 
     const traversalPkg = buildSyntheticPkg('PKGV0015', [
       { path: '../escape.json', data: new Uint8Array([1, 2]) },
     ]);
     expect(() => parsePkgIndex(traversalPkg)).toThrow(/path traversal/i);
 
-    const badMagicPkg = buildSyntheticPkg('PKGV0099', []);
+    const mobilePkg = buildSyntheticPkg('PKGM0001', []);
+    expect(() => parsePkgIndex(mobilePkg)).toThrow(/PKGM0001/);
+
+    const badMagicPkg = buildSyntheticPkg('XXXX0001', []);
     expect(() => parsePkgIndex(badMagicPkg)).toThrow(/Unsupported PKG version/i);
+  });
+
+  it('supports PKGV0023+ versions, normalized leading paths, and Blob header parsing', async () => {
+    const enc = new TextEncoder();
+    const pkg23 = buildSyntheticPkg('PKGV0023', [
+      { path: './scene.json', data: enc.encode('{"objects":[]}') },
+      { path: '/materials/bg.tex', data: new Uint8Array([1, 2, 3, 4]) },
+    ]);
+    const unpacked23 = unpackPkgToMap(pkg23);
+    expect(unpacked23.index.version).toBe('PKGV0023');
+    expect(unpacked23.files.has('scene.json')).toBe(true);
+    expect(unpacked23.files.has('materials/bg.tex')).toBe(true);
+
+    const pkg25 = buildSyntheticPkg('PKGV0025', [
+      { path: 'scene.json', data: enc.encode('{"objects":[]}') },
+    ]);
+    const blobIndex = await parsePkgIndexFromBlob(
+      new Blob([pkg25.buffer as ArrayBuffer]),
+    );
+    expect(blobIndex.version).toBe('PKGV0025');
+    expect(blobIndex.entries).toHaveLength(1);
+    expect(blobIndex.entries[0]?.path).toBe('scene.json');
   });
 
   it('steps 2D particle emitter with gravity, fade, and audio reactivity', () => {

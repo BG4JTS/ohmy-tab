@@ -9,6 +9,9 @@ export const EN_DESKTOP = {
   'context.tileSize': 'Widget size',
   'context.editDesktop': 'Edit desktop layout',
   'context.remove': 'Remove from desktop',
+  'context.canvasMenu': 'Desktop canvas actions',
+  'context.editSection': 'Edit this page section',
+  'context.showDock': 'Restore hidden page sections',
 
   // Shortcuts Modal
   'shortcuts.title': 'Keyboard Shortcuts',
@@ -23,9 +26,25 @@ export const EN_DESKTOP = {
   'shortcuts.toggleStylePicker': 'Toggle Click-to-Style Element Picker',
   'shortcuts.toggleSafeStyle': 'Toggle Safe Style Recovery Mode',
   'shortcuts.openStudio': 'Open Theme Studio',
+  'shortcuts.openGallery': 'Open App & Widget Store',
+  'shortcuts.openWallpaper': 'Open Wallpaper Center',
+  'shortcuts.openProCss': 'Toggle Pro CSS Studio',
   'shortcuts.toggleDebug': 'Toggle Developer Debug Mode',
   'shortcuts.openHelp': 'Show Keyboard Shortcuts',
   'shortcuts.closeModal': 'Close active drawer or modal',
+  'shortcuts.recordHint':
+    'Click any shortcut badge to record a new key combo. Press Backspace to unbind or Esc to cancel.',
+  'shortcuts.clickToRecord': 'Click to record shortcut',
+  'shortcuts.pressKeys': 'Press keys...',
+  'shortcuts.unbound': 'Unbound',
+  'shortcuts.unbind': 'Unbind shortcut',
+  'shortcuts.resetOne': 'Reset to default',
+  'shortcuts.resetAll': 'Reset all',
+  'shortcuts.reservedWarning':
+    '{keys} is a reserved browser shortcut and cannot be bound.',
+  'shortcuts.conflictWarning': '{keys} is already assigned to "{action}".',
+  'shortcuts.overwrite': 'Overwrite',
+  'shortcuts.cancel': 'Cancel',
 
   // Background Music Player
   'bgm.label': 'BGM',

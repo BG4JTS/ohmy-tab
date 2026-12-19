@@ -28,6 +28,29 @@ export function loadPreferredPackAudioMode(packId: string): PackAudioMode {
   return 'off';
 }
 
+export type MicPermissionState = 'granted' | 'prompt' | 'denied' | 'unknown';
+
+export async function queryMicrophonePermissionState(): Promise<MicPermissionState> {
+  if (typeof navigator === 'undefined' || !navigator.permissions?.query) {
+    return 'unknown';
+  }
+  try {
+    const status = await navigator.permissions.query({
+      name: 'microphone' as PermissionName,
+    });
+    if (
+      status.state === 'granted' ||
+      status.state === 'prompt' ||
+      status.state === 'denied'
+    ) {
+      return status.state;
+    }
+  } catch {
+    // Some browsers/environments reject microphone permission queries
+  }
+  return 'unknown';
+}
+
 export function savePreferredPackAudioMode(packId: string, mode: PackAudioMode): void {
   if (typeof localStorage === 'undefined' || !packId) return;
   try {

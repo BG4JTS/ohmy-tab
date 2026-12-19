@@ -1,5 +1,8 @@
 import * as v from 'valibot';
-import { DEFAULT_WALLPAPER_SHOWCASE } from './dotfiles-defaults';
+import {
+  DEFAULT_WALLPAPER_MODE_LINK,
+  DEFAULT_WALLPAPER_SHOWCASE,
+} from './dotfiles-defaults';
 import {
   HexColorSchema,
   OptionalHttpsUrlSchema,
@@ -14,6 +17,7 @@ export {
   type BingResolution,
   DEFAULT_BGM_CONFIG,
   DEFAULT_WALLPAPER_CONFIG,
+  DEFAULT_WALLPAPER_MODE_LINK,
   DEFAULT_WALLPAPER_SHOWCASE,
   type LiveWallpaperId,
   type OnlineWallpaperCategory,
@@ -21,7 +25,9 @@ export {
   type WallpaperDarkModeOverride,
   type WallpaperFitMode,
   type WallpaperFocalPoint,
+  type WallpaperModeLinkConfig,
   type WallpaperRotation,
+  type WallpaperSceneBinding,
   type WallpaperShowcaseConfig,
   type WallpaperSource,
 } from './dotfiles-defaults';
@@ -51,6 +57,51 @@ export const WallpaperShowcaseConfigSchema = v.object({
     DEFAULT_WALLPAPER_SHOWCASE.exitOnPointerMove,
   ),
   exitOnKeyPress: v.optional(v.boolean(), DEFAULT_WALLPAPER_SHOWCASE.exitOnKeyPress),
+});
+
+export const WallpaperSceneBindingSchema = v.object({
+  source: v.picklist(['none', 'preset', 'bing', 'online', 'live', 'local', 'pack']),
+  presetId: v.optional(v.pipe(v.string(), v.maxLength(48))),
+  bingIndex: v.optional(v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(7))),
+  onlineCategory: v.optional(
+    v.picklist(['nature', 'minimal', 'architecture', 'space', 'dark', 'custom']),
+  ),
+  customUrl: v.optional(v.pipe(v.string(), v.maxLength(2048))),
+  liveId: v.optional(
+    v.picklist([
+      'aurora',
+      'starfield',
+      'rain',
+      'waves',
+      'constellation',
+      'mesh-flow',
+      'matrix',
+    ]),
+  ),
+  activeLocalId: v.optional(v.pipe(v.string(), v.maxLength(64))),
+  packId: v.optional(v.pipe(v.string(), v.maxLength(64))),
+  packProperties: v.optional(WidgetInstanceConfigSchema),
+  onlineTitle: v.optional(v.pipe(v.string(), v.maxLength(160))),
+  onlineAuthor: v.optional(v.pipe(v.string(), v.maxLength(120))),
+  onlineDominantColor: v.optional(HexColorSchema),
+  blur: v.optional(v.pipe(v.number(), v.minValue(0), v.maxValue(32))),
+  dim: v.optional(v.pipe(v.number(), v.minValue(0), v.maxValue(0.85))),
+  brightness: v.optional(v.pipe(v.number(), v.minValue(0.2), v.maxValue(2))),
+  contrast: v.optional(v.pipe(v.number(), v.minValue(0.2), v.maxValue(2))),
+  saturate: v.optional(v.pipe(v.number(), v.minValue(0), v.maxValue(2.5))),
+  vignette: v.optional(v.pipe(v.number(), v.minValue(0), v.maxValue(1))),
+  surfaceOpacity: v.optional(v.pipe(v.number(), v.minValue(0), v.maxValue(1))),
+});
+
+export const WallpaperModeLinkConfigSchema = v.object({
+  enabled: v.optional(v.boolean(), DEFAULT_WALLPAPER_MODE_LINK.enabled),
+  syncAdjustments: v.optional(v.boolean(), DEFAULT_WALLPAPER_MODE_LINK.syncAdjustments),
+  autoExtractM3OnSwitch: v.optional(
+    v.boolean(),
+    DEFAULT_WALLPAPER_MODE_LINK.autoExtractM3OnSwitch,
+  ),
+  light: v.optional(WallpaperSceneBindingSchema),
+  dark: v.optional(WallpaperSceneBindingSchema),
 });
 
 export const WallpaperConfigSchema = v.object({
@@ -90,7 +141,7 @@ export const WallpaperConfigSchema = v.object({
   packId: v.optional(v.pipe(v.string(), v.maxLength(64))),
   packProperties: v.optional(WidgetInstanceConfigSchema),
   packPointerBridge: v.optional(v.boolean(), true),
-  packAudioSource: v.optional(v.picklist(['off', 'bgm']), 'off'),
+  packAudioSource: v.optional(v.picklist(['off', 'bgm', 'mic']), 'off'),
   weAudioSensitivity: v.optional(v.pipe(v.number(), v.minValue(0), v.maxValue(3)), 1),
   weAudioSmoothing: v.optional(
     v.pipe(v.number(), v.minValue(0), v.maxValue(0.98)),
@@ -127,6 +178,9 @@ export const WallpaperConfigSchema = v.object({
   autoExtractM3: v.boolean(),
   showcase: v.optional(WallpaperShowcaseConfigSchema, {
     ...DEFAULT_WALLPAPER_SHOWCASE,
+  }),
+  modeLink: v.optional(WallpaperModeLinkConfigSchema, {
+    ...DEFAULT_WALLPAPER_MODE_LINK,
   }),
 });
 

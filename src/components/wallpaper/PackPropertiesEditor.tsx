@@ -16,9 +16,12 @@ import {
 import { useSettingsStore } from '@/stores/use-settings-store';
 import { Badge, Button, Input, Surface } from '@/ui';
 import {
+  type MicPermissionState,
   type PackAudioBridgeState,
   type PackAudioMode,
   packAudioBridge,
+  queryMicrophonePermissionState,
+  savePreferredPackAudioMode,
 } from '@/wallpapers/pack-audio-bridge';
 import {
   evaluatePackCondition,
@@ -62,8 +65,19 @@ export default function PackPropertiesEditor({
     packAudioBridge.getState(),
   );
   const [audioBusy, setAudioBusy] = useState(false);
+  const [micPerm, setMicPerm] = useState<MicPermissionState>('unknown');
 
   useEffect(() => packAudioBridge.subscribeState(setAudioState), []);
+
+  useEffect(() => {
+    let cancelled = false;
+    void queryMicrophonePermissionState().then((st) => {
+      if (!cancelled) setMicPerm(st);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     if (source !== 'pack' || !activePackId) {
@@ -127,8 +141,18 @@ export default function PackPropertiesEditor({
   const handleAudioMode = async (mode: PackAudioMode) => {
     setAudioBusy(true);
     try {
-      if (mode === 'off' || mode === 'bgm') updateWallpaper({ packAudioSource: mode });
-      await packAudioBridge.start(mode);
+      const ok = await packAudioBridge.start(mode);
+      if (ok || mode === 'off') {
+        if (activePackId) {
+          savePreferredPackAudioMode(activePackId, mode === 'display' ? 'off' : mode);
+        }
+        if (mode === 'off' || mode === 'bgm' || mode === 'mic') {
+          updateWallpaper({ packAudioSource: mode });
+        }
+      }
+      if (mode === 'mic') {
+        setMicPerm(await queryMicrophonePermissionState());
+      }
     } finally {
       setAudioBusy(false);
     }
@@ -215,9 +239,14 @@ export default function PackPropertiesEditor({
                 {isZh ? '音频频谱桥接 (128 频段)' : 'Audio Spectrum (128-Band)'}
               </span>
             </div>
-            {audioState.active ? (
-              <Badge tone="primary">{isZh ? '采集中' : 'Live'}</Badge>
-            ) : null}
+            <div className="flex items-center gap-1.5">
+              {micPerm === 'granted' ? (
+                <Badge tone="secondary">{isZh ? '麦克风已授权' : 'Mic Granted'}</Badge>
+              ) : null}
+              {audioState.active ? (
+                <Badge tone="primary">{isZh ? '采集中' : 'Live'}</Badge>
+              ) : null}
+            </div>
           </div>
 
           <div className="grid grid-cols-2 gap-1.5">
@@ -253,8 +282,8 @@ export default function PackPropertiesEditor({
             <ShieldCheck size={13} aria-hidden="true" className="mt-0.5 shrink-0" />
             <span>
               {isZh
-                ? '沙箱保持 MV3 零权限隔离：鼠标与频谱由父页面安全桥接；共享系统/标签页音频时请勾选「同时分享音频」。'
-                : 'MV3 zero-permission sandbox: pointer & spectrum are bridged safely. Check "Share audio" in picker for tab/system audio.'}
+                ? '沙箱保持 MV3 零权限隔离：麦克风/虚拟声卡授权一次即可持久自动重连；标签页/系统音频受浏览器限制每次新标签需重新共享。'
+                : 'MV3 zero-permission sandbox: Mic/Loopback persists after one-time grant for auto-reconnect; Tab/System audio requires per-session browser sharing.'}
             </span>
           </p>
         </div>

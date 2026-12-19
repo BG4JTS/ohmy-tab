@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import * as wallpaperDb from '@/storage/wallpaper-db';
 import {
   checkVideoCodecSupport,
   evaluatePackCondition,
@@ -246,5 +247,46 @@ describe('Phase 3: Local Dynamic Wallpaper Pack Importer & MV3 Sandbox', () => {
         mode: 2,
       }),
     ).toBe(false);
+  });
+
+  it('imports WE video packs with UTF-8 BOM project.json, leading ./ paths, and octet-stream MIME', async () => {
+    expect(sanitizePackRelativePath('./loop.mp4')).toBe('loop.mp4');
+
+    const saveSpy = vi.spyOn(wallpaperDb, 'saveLibraryWallpaper').mockResolvedValue({
+      id: 'wp-video-test',
+      title: 'Cyber City 4K',
+      mimeType: 'video/mp4',
+      mediaKind: 'video',
+      sizeBytes: 12,
+      storageBackend: 'opfs',
+      opfsPath: 'omt-wallpapers/wp-video-test.bin',
+      packType: 'video',
+      entryFile: 'loop.mp4',
+      createdAt: Date.now(),
+    });
+
+    const bomJson = `\uFEFF${JSON.stringify({
+      title: 'Cyber City 4K',
+      type: 'Video',
+      file: './loop.mp4',
+      preview: './preview.jpg',
+    })}`;
+    const res = await importLocalDynamicPack([
+      makeInputFile('project.json', bomJson, 'application/json'),
+      makeInputFile(
+        'loop.mp4',
+        new Uint8Array([0, 0, 0, 24, 0x66, 0x74, 0x79, 0x70, 0x6d, 0x70, 0x34, 0x32]),
+        'application/octet-stream',
+      ),
+      makeInputFile('preview.jpg', new Uint8Array([0xff, 0xd8, 0xff]), 'image/jpeg'),
+    ]);
+
+    expect(res.ok).toBe(true);
+    expect(res.packType).toBe('video');
+    expect(saveSpy).toHaveBeenCalledTimes(1);
+    const savedArg = saveSpy.mock.calls[0]?.[0];
+    expect(savedArg?.mediaKind).toBe('video');
+    expect(savedArg?.blob.type).toBe('video/mp4');
+    saveSpy.mockRestore();
   });
 });

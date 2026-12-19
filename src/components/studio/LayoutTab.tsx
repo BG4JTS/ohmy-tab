@@ -1,5 +1,7 @@
 import { Storefront, Trash } from '@phosphor-icons/react';
 import { type FormEvent, useState } from 'react';
+import { DockCustomizer } from '@/components/studio/DockCustomizer';
+import { OmniBarSettingsCard } from '@/components/studio/OmniBarSettingsCard';
 import {
   LOCALE_REGISTRY,
   type LocalePreference,
@@ -285,6 +287,8 @@ export function LayoutTab({ onOpenStore }: LayoutTabProps) {
         )}
       </section>
 
+      <OmniBarSettingsCard />
+
       <section className="flex flex-col gap-2">
         <h3 className="text-xs font-semibold uppercase tracking-wider opacity-75">
           {t('studio.searchEngines')}
@@ -348,6 +352,8 @@ export function LayoutTab({ onOpenStore }: LayoutTabProps) {
           </Button>
         </form>
       </section>
+
+      <DockCustomizer />
     </div>
   );
 }

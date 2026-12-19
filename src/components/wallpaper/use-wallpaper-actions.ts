@@ -1,5 +1,5 @@
 import { useI18n } from '@/i18n/use-i18n';
-import type { LiveWallpaperId } from '@/schemas/dotfiles-defaults';
+import type { LiveWallpaperId, WallpaperConfig } from '@/schemas/dotfiles-defaults';
 import {
   type LocalWallpaperMeta,
   loadLibraryWallpaperBlob,
@@ -8,8 +8,11 @@ import {
 } from '@/storage/wallpaper-db';
 import { useSettingsStore } from '@/stores/use-settings-store';
 import { useWallpaperPreviewStore } from '@/stores/use-wallpaper-preview-store';
+import { resolveColorMode } from '@/themes/apply-theme';
 import { LIVE_WALLPAPER_SEEDS } from '@/themes/live-wallpapers';
+import type { ResolvedColorMode } from '@/themes/types';
 import type { WallpaperItem } from '@/wallpapers';
+import { extractSceneBinding } from '@/wallpapers/mode-link';
 
 interface ApplyOpts {
   extractM3?: boolean;
@@ -21,14 +24,47 @@ interface ApplyOpts {
 export function useWallpaperActions(
   onClose: () => void,
   setStatusBanner: (msg: string | null) => void,
+  targetMode?: ResolvedColorMode,
 ) {
   const { t, resolvedLocale } = useI18n('wallpaper');
   const isZh = resolvedLocale === 'zh-CN';
   const wallpaper = useSettingsStore((s) => s.wallpaper);
+  const colorMode = useSettingsStore((s) => s.theme.mode);
   const updateWallpaper = useSettingsStore((s) => s.updateWallpaper);
+  const setWallpaperModeLinkEnabled = useSettingsStore(
+    (s) => s.setWallpaperModeLinkEnabled,
+  );
+  const bindWallpaperModeScene = useSettingsStore((s) => s.bindWallpaperModeScene);
   const setSeedColor = useSettingsStore((s) => s.setSeedColor);
   const setParadigm = useSettingsStore((s) => s.setParadigm);
   const startPreview = useWallpaperPreviewStore((s) => s.startPreview);
+
+  const commitWallpaperPatch = (patch: Partial<WallpaperConfig>) => {
+    const current = useSettingsStore.getState().wallpaper;
+    const activeResolved = resolveColorMode(colorMode);
+    const merged: WallpaperConfig = { ...current, ...patch };
+
+    if (targetMode) {
+      if (!current.modeLink?.enabled) {
+        setWallpaperModeLinkEnabled(true, activeResolved);
+      }
+      bindWallpaperModeScene(targetMode, extractSceneBinding(merged));
+      if (targetMode === activeResolved) {
+        updateWallpaper(patch);
+      }
+      setStatusBanner(
+        targetMode === 'light'
+          ? t('wallpaper.gallery.targetModeBanner.light')
+          : t('wallpaper.gallery.targetModeBanner.dark'),
+      );
+      return;
+    }
+
+    updateWallpaper(patch);
+    if (current.modeLink?.enabled) {
+      bindWallpaperModeScene(activeResolved, extractSceneBinding(merged));
+    }
+  };
 
   const applyOnlineItem = async (item: WallpaperItem, opts: ApplyOpts = {}) => {
     const shouldExtract = opts.extractM3 ?? wallpaper.autoExtractM3;
@@ -43,14 +79,14 @@ export function useWallpaperActions(
         : {}),
     };
     if (item.provider === 'bing' && typeof item.bingIndex === 'number') {
-      updateWallpaper({
+      commitWallpaperPatch({
         source: 'bing',
         bingIndex: item.bingIndex,
         customUrl: item.fullUrl,
         ...sharedPatch,
       });
     } else {
-      updateWallpaper({
+      commitWallpaperPatch({
         source: 'online',
         onlineCategory: 'custom',
         customUrl: item.fullUrl,
@@ -117,7 +153,7 @@ export function useWallpaperActions(
 
   const applyLiveEngine = (liveId: LiveWallpaperId, opts: ApplyOpts = {}) => {
     const title = t(`studio.wallpaper.live.${liveId}`);
-    updateWallpaper({
+    commitWallpaperPatch({
       source: 'live',
       liveId,
       onlineTitle: title,
@@ -153,13 +189,17 @@ export function useWallpaperActions(
   };
 
   const handleApplyLocal = async (meta: LocalWallpaperMeta) => {
-    if (meta.mediaKind === 'pack-web') {
+    const isDynamicPack =
+      meta.mediaKind === 'pack-web' ||
+      (meta.mediaKind === 'pack-scene' && Boolean(meta.pkgOpfsId));
+
+    if (isDynamicPack) {
       const propDefaults = Object.fromEntries(
         (meta.packProperties ?? [])
           .filter((p) => p.type !== 'section')
           .map((p) => [p.key, p.value]),
       );
-      updateWallpaper({
+      commitWallpaperPatch({
         source: 'pack',
         packId: meta.id,
         packProperties: propDefaults,
@@ -187,7 +227,7 @@ export function useWallpaperActions(
       return;
     }
 
-    updateWallpaper({
+    commitWallpaperPatch({
       source: 'local',
       activeLocalId: meta.id,
       onlineTitle: meta.title,
@@ -215,6 +255,7 @@ export function useWallpaperActions(
   };
 
   return {
+    commitWallpaperPatch,
     applyOnlineItem,
     saveOnlineItemToLocal,
     handlePreviewOnline,

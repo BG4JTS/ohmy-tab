@@ -1,5 +1,5 @@
 import { Crosshair, DotsSixVertical, Trash, X } from '@phosphor-icons/react';
-import { useCallback, useMemo, useRef } from 'react';
+import { useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import type { NoParamMessageKey } from '@/i18n/types';
 import { useI18n } from '@/i18n/use-i18n';
@@ -15,6 +15,8 @@ import type { TokenOverrideScope } from '@/themes/types';
 import { Button, IconButton, SegmentedControl } from '@/ui';
 import { CssDeclarationsEditor } from './CssDeclarationsEditor';
 import { InspectorQuickSliders } from './InspectorQuickSliders';
+import { SlotContentEditor } from './SlotContentEditor';
+import { useFloatingDrag } from './use-floating-drag';
 
 const PSEUDO_OPTIONS: readonly ElementPseudoState[] = [
   'default',
@@ -39,12 +41,14 @@ export function VisualStyleInspector() {
   const inspectorScope = useStyleEditorStore((s) => s.inspectorScope);
   const inspectorPseudo = useStyleEditorStore((s) => s.inspectorPseudo);
   const inspectorMode = useStyleEditorStore((s) => s.inspectorMode);
+  const inspectorTab = useStyleEditorStore((s) => s.inspectorTab);
   const inspectorPos = useStyleEditorStore((s) => s.inspectorPos);
 
   const selectPickedTarget = useStyleEditorStore((s) => s.selectPickedTarget);
   const setInspectorScope = useStyleEditorStore((s) => s.setInspectorScope);
   const setInspectorPseudo = useStyleEditorStore((s) => s.setInspectorPseudo);
   const setInspectorMode = useStyleEditorStore((s) => s.setInspectorMode);
+  const setInspectorTab = useStyleEditorStore((s) => s.setInspectorTab);
   const setInspectorPos = useStyleEditorStore((s) => s.setInspectorPos);
   const closeInspector = useStyleEditorStore((s) => s.closeInspector);
   const startPicker = useStyleEditorStore((s) => s.startPicker);
@@ -54,7 +58,7 @@ export function VisualStyleInspector() {
   const upsertElementStyle = useSettingsStore((s) => s.upsertElementStyle);
   const removeElementStyle = useSettingsStore((s) => s.removeElementStyle);
 
-  const dragOffsetRef = useRef<{ dx: number; dy: number } | null>(null);
+  const dragHandlers = useFloatingDrag(inspectorPos, setInspectorPos);
 
   const targetId =
     inspectorScope === 'item'
@@ -117,24 +121,6 @@ export function VisualStyleInspector() {
     return out;
   }, [selectedTarget]);
 
-  const handleDragStart = (e: React.PointerEvent<HTMLDivElement>) => {
-    e.currentTarget.setPointerCapture(e.pointerId);
-    dragOffsetRef.current = {
-      dx: e.clientX - inspectorPos.x,
-      dy: e.clientY - inspectorPos.y,
-    };
-  };
-
-  const handleDragMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!dragOffsetRef.current) return;
-    const maxX = Math.max(16, window.innerWidth - 360);
-    const maxY = Math.max(16, window.innerHeight - 120);
-    setInspectorPos({
-      x: Math.max(8, Math.min(maxX, e.clientX - dragOffsetRef.current.dx)),
-      y: Math.max(8, Math.min(maxY, e.clientY - dragOffsetRef.current.dy)),
-    });
-  };
-
   if (!inspectorOpen || !selectedTarget || typeof document === 'undefined') {
     return null;
   }
@@ -166,15 +152,11 @@ export function VisualStyleInspector() {
     <aside
       data-omt-chrome="true"
       aria-label={t('styleEditor.inspector.title')}
-      className="omt-overlay-surface omt-z-inspector fixed flex w-[348px] max-w-[94vw] flex-col gap-3 rounded-2xl p-3.5 shadow-2xl"
+      className="omt-overlay-surface omt-z-inspector fixed flex max-h-[82dvh] w-[360px] max-w-[94vw] flex-col gap-3 rounded-2xl p-3.5 shadow-2xl"
       style={{ left: `${inspectorPos.x}px`, top: `${inspectorPos.y}px` }}
     >
       <div
-        onPointerDown={handleDragStart}
-        onPointerMove={handleDragMove}
-        onPointerUp={() => {
-          dragOffsetRef.current = null;
-        }}
+        {...dragHandlers}
         className="flex cursor-grab items-center justify-between gap-2 select-none active:cursor-grabbing"
       >
         <div className="flex items-center gap-1.5">
@@ -226,59 +208,88 @@ export function VisualStyleInspector() {
         ))}
       </div>
 
-      <div className="flex flex-col gap-2">
-        <SegmentedControl
-          options={scopeOptions}
-          value={inspectorScope}
-          onChange={setInspectorScope}
-          ariaLabel={t('styleEditor.inspector.targetScope')}
-          size="sm"
-          fullWidth
-        />
-        <div className="grid grid-cols-2 gap-1.5">
-          <SegmentedControl
-            options={PSEUDO_OPTIONS.map((p) => ({
-              value: p,
-              label: p === 'default' ? t('styleEditor.inspector.pseudoDefault') : p,
-            }))}
-            value={inspectorPseudo}
-            onChange={setInspectorPseudo}
-            ariaLabel={t('styleEditor.inspector.pseudoState')}
-            size="sm"
-          />
-          <SegmentedControl
-            options={MODE_OPTIONS.map((m) => ({
-              value: m,
-              label: t(`styleEditor.scope.${m}` as NoParamMessageKey<'style-editor'>),
-            }))}
-            value={inspectorMode}
-            onChange={setInspectorMode}
-            ariaLabel={t('styleEditor.scope.label')}
-            size="sm"
-          />
-        </div>
+      <SegmentedControl
+        options={[
+          { value: 'content' as const, label: t('styleEditor.inspector.tabContent') },
+          { value: 'style' as const, label: t('styleEditor.inspector.tabStyle') },
+        ]}
+        value={inspectorTab}
+        onChange={setInspectorTab}
+        ariaLabel={t('styleEditor.inspector.title')}
+        size="sm"
+        fullWidth
+      />
+
+      <div className="omt-scroll flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pr-0.5">
+        {inspectorTab === 'content' ? (
+          <SlotContentEditor target={selectedTarget} onClose={closeInspector} />
+        ) : (
+          <>
+            <div className="flex flex-col gap-2">
+              <SegmentedControl
+                options={scopeOptions}
+                value={inspectorScope}
+                onChange={setInspectorScope}
+                ariaLabel={t('styleEditor.inspector.targetScope')}
+                size="sm"
+                fullWidth
+              />
+              <div className="grid grid-cols-2 gap-1.5">
+                <SegmentedControl
+                  options={PSEUDO_OPTIONS.map((p) => ({
+                    value: p,
+                    label:
+                      p === 'default' ? t('styleEditor.inspector.pseudoDefault') : p,
+                  }))}
+                  value={inspectorPseudo}
+                  onChange={setInspectorPseudo}
+                  ariaLabel={t('styleEditor.inspector.pseudoState')}
+                  size="sm"
+                />
+                <SegmentedControl
+                  options={MODE_OPTIONS.map((m) => ({
+                    value: m,
+                    label: t(
+                      `styleEditor.scope.${m}` as NoParamMessageKey<'style-editor'>,
+                    ),
+                  }))}
+                  value={inspectorMode}
+                  onChange={setInspectorMode}
+                  ariaLabel={t('styleEditor.scope.label')}
+                  size="sm"
+                />
+              </div>
+            </div>
+
+            <InspectorQuickSliders
+              declarations={declarations}
+              onSetProp={(prop, val) =>
+                commitDeclarations({ ...declarations, [prop]: val })
+              }
+            />
+
+            <CssDeclarationsEditor
+              declarations={declarations}
+              computedSample={computedSample}
+              onChange={commitDeclarations}
+              onJumpToProCss={openProCss}
+            />
+
+            {currentRule ? (
+              <div className="flex justify-end">
+                <Button
+                  size="sm"
+                  variant="danger"
+                  onClick={() => removeElementStyle(ruleId)}
+                >
+                  <Trash size={12} aria-hidden="true" />
+                  {t('styleEditor.inspector.clearRule')}
+                </Button>
+              </div>
+            ) : null}
+          </>
+        )}
       </div>
-
-      <InspectorQuickSliders
-        declarations={declarations}
-        onSetProp={(prop, val) => commitDeclarations({ ...declarations, [prop]: val })}
-      />
-
-      <CssDeclarationsEditor
-        declarations={declarations}
-        computedSample={computedSample}
-        onChange={commitDeclarations}
-        onJumpToProCss={openProCss}
-      />
-
-      {currentRule ? (
-        <div className="flex justify-end">
-          <Button size="sm" variant="danger" onClick={() => removeElementStyle(ruleId)}>
-            <Trash size={12} aria-hidden="true" />
-            {t('styleEditor.inspector.clearRule')}
-          </Button>
-        </div>
-      ) : null}
     </aside>,
     document.body,
   );

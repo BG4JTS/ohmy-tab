@@ -21,7 +21,9 @@ import type {
 export * from './api-keys';
 export * from './network-router';
 export {
+  clearBingGalleryCache,
   FALLBACK_BING_ITEMS,
+  fetchBingGallery,
   fetchBingYearlyArchive,
   filterBingOnThisDay,
   formatBingDateDisplay,

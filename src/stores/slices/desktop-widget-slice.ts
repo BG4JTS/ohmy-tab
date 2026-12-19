@@ -4,20 +4,26 @@ import type {
 } from '@/marketplace/registry-schema';
 import {
   type ClockSettings,
+  type CommandId,
   type CountdownItem,
+  DEFAULT_DOCK_CONFIG,
   DEFAULT_DOTFILES,
+  DEFAULT_OMNIBAR_CONFIG,
   type DeclarativeWidgetSource,
   type DesktopAppItem,
   type DesktopItem,
+  type DockConfig,
   FORBIDDEN_CONFIG_KEYS,
   isSafeHttpUrl,
   type LayoutConfig,
+  type OmniBarConfig,
   type PomodoroSettings,
   type QuickLinkGroup,
   type QuickLinkItem,
   type ScratchNote,
   type SearchEngineId,
   type SearchEnginePreset,
+  type ShortcutOverrides,
   type TodoItem,
   type WeatherSettings,
   type WidgetId,
@@ -37,6 +43,7 @@ export interface DeclarativeWidgetOptions {
 export interface DesktopWidgetSlice {
   defaultEngine: SearchEngineId;
   searchEngines: SearchEnginePreset[];
+  omnibar: OmniBarConfig;
   clock: ClockSettings;
   quickLinkGroups: QuickLinkGroup[];
   quickLinks: QuickLinkItem[];
@@ -48,6 +55,7 @@ export interface DesktopWidgetSlice {
   worldClocks: WorldClockItem[];
   weather: WeatherSettings;
   layout: LayoutConfig;
+  shortcuts: ShortcutOverrides;
 
   setDefaultEngine: (engine: SearchEngineId) => void;
   addSearchEngine: (
@@ -56,6 +64,7 @@ export interface DesktopWidgetSlice {
     searchUrlTemplate: string,
   ) => { ok: boolean; error?: string };
   removeSearchEngine: (id: string) => void;
+  updateOmniBar: (patch: Partial<OmniBarConfig>) => void;
   updateClock: (patch: Partial<ClockSettings>) => void;
 
   addQuickLinkGroup: (name: string) => void;
@@ -134,6 +143,13 @@ export interface DesktopWidgetSlice {
   removeDesktopWidgetsByType: (widgetId: WidgetId) => void;
   resizeDesktopItem: (id: string, size: WidgetTileSize) => void;
   reorderDesktopItems: (fromId: string, toId: string) => void;
+  setShortcut: (id: CommandId, binding: string | null) => void;
+  resetShortcuts: (id?: CommandId) => void;
+  updateDock: (patch: Partial<DockConfig>) => void;
+  resetDock: () => void;
+  updatePageLayout: (
+    patch: Partial<Pick<LayoutConfig, 'showOmniBar' | 'showFooter' | 'footerText'>>,
+  ) => void;
 }
 
 export function makeSliceId(prefix: string): string {
@@ -192,6 +208,7 @@ export function createDesktopWidgetSlice(
   return {
     defaultEngine: DEFAULT_DOTFILES.defaultEngine,
     searchEngines: DEFAULT_DOTFILES.searchEngines,
+    omnibar: { ...DEFAULT_OMNIBAR_CONFIG },
     clock: DEFAULT_DOTFILES.clock,
     quickLinkGroups: DEFAULT_DOTFILES.quickLinkGroups,
     quickLinks: DEFAULT_DOTFILES.quickLinks,
@@ -203,6 +220,7 @@ export function createDesktopWidgetSlice(
     worldClocks: DEFAULT_DOTFILES.worldClocks,
     weather: DEFAULT_DOTFILES.weather,
     layout: DEFAULT_DOTFILES.layout,
+    shortcuts: {},
 
     setDefaultEngine: (defaultEngine) => set({ defaultEngine }),
 
@@ -239,6 +257,9 @@ export function createDesktopWidgetSlice(
             s.defaultEngine === id ? (filtered[0]?.id ?? 'google') : s.defaultEngine,
         };
       }),
+
+    updateOmniBar: (patch) =>
+      set((s) => ({ omnibar: { ...DEFAULT_OMNIBAR_CONFIG, ...s.omnibar, ...patch } })),
 
     updateClock: (patch) => set((s) => ({ clock: { ...s.clock, ...patch } })),
 
@@ -674,5 +695,52 @@ export function createDesktopWidgetSlice(
         items.splice(toIdx, 0, moved);
         return { layout: { ...s.layout, desktopItems: items } };
       }),
+
+    setShortcut: (id, binding) =>
+      set((s) => ({
+        shortcuts: { ...s.shortcuts, [id]: binding },
+      })),
+
+    resetShortcuts: (id) =>
+      set((s) => {
+        if (!id) return { shortcuts: {} };
+        const next = { ...s.shortcuts };
+        delete next[id];
+        return { shortcuts: next };
+      }),
+
+    updateDock: (patch) =>
+      set((s) => {
+        const cur = s.layout.dock ?? DEFAULT_DOCK_CONFIG;
+        return {
+          layout: {
+            ...s.layout,
+            dock: {
+              ...cur,
+              ...patch,
+              items: patch.items ? [...patch.items] : [...cur.items],
+            },
+          },
+        };
+      }),
+
+    resetDock: () =>
+      set((s) => ({
+        layout: {
+          ...s.layout,
+          dock: { ...DEFAULT_DOCK_CONFIG, items: [...DEFAULT_DOCK_CONFIG.items] },
+        },
+      })),
+
+    updatePageLayout: (patch) =>
+      set((s) => ({
+        layout: {
+          ...s.layout,
+          ...patch,
+          ...(typeof patch.footerText === 'string'
+            ? { footerText: patch.footerText.slice(0, 80) }
+            : {}),
+        },
+      })),
   };
 }

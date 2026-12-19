@@ -1,3 +1,5 @@
+import type { PkgDiagnosticSummary } from '@/wallpapers/pkg/pkg-unpacker';
+
 const DB_NAME = 'omt-media-db';
 const DB_VERSION = 2;
 const BLOB_STORE = 'wallpapers';
@@ -44,6 +46,8 @@ export interface LocalWallpaperMeta {
   packType?: 'video' | 'web' | 'scene' | 'application';
   packProperties?: PackPropertySpec[];
   supportsAudioProcessing?: boolean;
+  pkgOpfsId?: string;
+  pkgDiagnostics?: PkgDiagnosticSummary;
   notice?: string;
   createdAt: number;
 }
@@ -300,6 +304,9 @@ export async function saveLibraryWallpaper(input: {
   packType?: 'video' | 'web' | 'scene' | 'application';
   entryFile?: string;
   packProperties?: PackPropertySpec[];
+  supportsAudioProcessing?: boolean;
+  pkgOpfsId?: string;
+  pkgDiagnostics?: PkgDiagnosticSummary;
   notice?: string;
 }): Promise<LocalWallpaperMeta | null> {
   const id = input.id ?? makeMediaId('wp');
@@ -339,6 +346,11 @@ export async function saveLibraryWallpaper(input: {
     ...(input.entryFile ? { entryFile: input.entryFile } : {}),
     ...(input.packType ? { packType: input.packType } : {}),
     ...(input.packProperties ? { packProperties: input.packProperties } : {}),
+    ...(input.supportsAudioProcessing !== undefined
+      ? { supportsAudioProcessing: input.supportsAudioProcessing }
+      : {}),
+    ...(input.pkgOpfsId ? { pkgOpfsId: input.pkgOpfsId } : {}),
+    ...(input.pkgDiagnostics ? { pkgDiagnostics: input.pkgDiagnostics } : {}),
     ...(input.notice ? { notice: input.notice } : {}),
     createdAt: Date.now(),
   };
@@ -363,20 +375,33 @@ export async function loadLibraryWallpaperBlob(id: string): Promise<Blob | null>
   if (meta?.storageBackend === 'opfs' && meta.opfsPath) {
     const blob = await readOpfsFile(meta.opfsPath.split('/'));
     if (blob) {
-      return meta.mimeType && !blob.type
-        ? new Blob([blob], { type: meta.mimeType })
-        : blob;
+      const needsMimeRestore =
+        Boolean(meta.mimeType) &&
+        (!blob.type || blob.type === 'application/octet-stream') &&
+        blob.type !== meta.mimeType;
+      return needsMimeRestore ? new Blob([blob], { type: meta.mimeType }) : blob;
     }
   }
   const val = await getIdbValue<unknown>(BLOB_STORE, `item:${id}`);
-  return val instanceof Blob ? val : null;
+  if (!(val instanceof Blob)) return null;
+  if (
+    meta?.mimeType &&
+    (!val.type || val.type === 'application/octet-stream') &&
+    val.type !== meta.mimeType
+  ) {
+    return new Blob([val], { type: meta.mimeType });
+  }
+  return val;
 }
 
 export async function loadLibraryWallpaperThumb(id: string): Promise<Blob | null> {
   const thumb = await getIdbValue<unknown>(BLOB_STORE, `thumb:${id}`);
   if (thumb instanceof Blob) return thumb;
   const meta = await getLibraryWallpaperMeta(id);
-  if (meta?.mediaKind === 'image' || meta?.mediaKind === 'pack-scene') {
+  if (
+    meta?.mediaKind === 'image' ||
+    (meta?.mediaKind === 'pack-scene' && meta.mimeType.startsWith('image/'))
+  ) {
     return loadLibraryWallpaperBlob(id);
   }
   return null;
@@ -386,6 +411,10 @@ export async function deleteLibraryWallpaper(id: string): Promise<void> {
   const meta = await getLibraryWallpaperMeta(id);
   if (meta?.opfsPath) {
     await removeOpfsEntry(meta.opfsPath.split('/'));
+  }
+  if (meta?.pkgOpfsId) {
+    const safePkgId = meta.pkgOpfsId.replace(/[^a-zA-Z0-9_-]/g, '_');
+    await removeOpfsEntry(['packs', safePkgId], true);
   }
   await removeOpfsEntry(['local-packs', id], true);
   await deleteIdbValue(BLOB_STORE, `item:${id}`);
@@ -500,4 +529,45 @@ export async function loadLocalPackFiles(
     });
   }
   return results.length > 0 ? results : null;
+}
+
+async function collectOpfsDirFiles(
+  dir: FileSystemDirectoryHandle,
+  prefix: string,
+  out: Map<string, Uint8Array>,
+): Promise<void> {
+  const iterable = dir as FileSystemDirectoryHandle & {
+    entries?: () => AsyncIterableIterator<[string, FileSystemHandle]>;
+  };
+  if (typeof iterable.entries !== 'function') return;
+  for await (const [name, handle] of iterable.entries()) {
+    const rel = prefix ? `${prefix}/${name}` : name;
+    if (handle.kind === 'directory') {
+      await collectOpfsDirFiles(handle as FileSystemDirectoryHandle, rel, out);
+    } else if (handle.kind === 'file') {
+      const file = await (handle as FileSystemFileHandle).getFile();
+      out.set(rel, new Uint8Array(await file.arrayBuffer()));
+    }
+  }
+}
+
+/**
+ * Loads all unpacked `.pkg` scene files from OPFS `/packs/<pkgOpfsId>/` into a Map
+ * keyed by normalized relative path for `WebGl2SceneRenderer`.
+ */
+export async function loadPkgFilesFromOpfs(
+  pkgOpfsId: string,
+): Promise<Map<string, Uint8Array> | null> {
+  const root = await getOpfsRoot();
+  if (!root || !pkgOpfsId) return null;
+  try {
+    const packsDir = await root.getDirectoryHandle('packs');
+    const safeId = pkgOpfsId.replace(/[^a-zA-Z0-9_-]/g, '_');
+    const packDir = await packsDir.getDirectoryHandle(safeId);
+    const files = new Map<string, Uint8Array>();
+    await collectOpfsDirFiles(packDir, '', files);
+    return files.size > 0 ? files : null;
+  } catch {
+    return null;
+  }
 }

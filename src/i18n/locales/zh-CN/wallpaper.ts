@@ -63,4 +63,19 @@ export const ZH_WALLPAPER = {
   'wallpaper.showcase.mode.mist-fade': '雾隐模式',
   'wallpaper.showcase.locked': '已锁定',
   'wallpaper.showcase.exit': '退出欣赏',
+  'studio.wallpaper.modeLink.title': '亮暗模式联动壁纸场景',
+  'studio.wallpaper.modeLink.desc':
+    '为亮色与暗色模式分别绑定独立壁纸场景（支持跟随系统昼夜自动切换）。',
+  'studio.wallpaper.modeLink.lightSlot': '亮色模式场景',
+  'studio.wallpaper.modeLink.darkSlot': '暗色模式场景',
+  'studio.wallpaper.modeLink.activeNow': '当前生效',
+  'studio.wallpaper.modeLink.unbound': '未绑定（跟随默认壁纸）',
+  'studio.wallpaper.modeLink.captureCurrent': '绑定当前壁纸',
+  'studio.wallpaper.modeLink.pickGallery': '去壁纸库挑选',
+  'studio.wallpaper.modeLink.clear': '清空',
+  'studio.wallpaper.modeLink.syncAdjustments':
+    '同步切换视觉调色（模糊 / 压暗 / 亮度 / 面板透明度）',
+  'studio.wallpaper.modeLink.autoExtractM3': '切换场景时自动提取 M3 主题色',
+  'wallpaper.gallery.targetModeBanner.light': '正在为「亮色模式」选择联动壁纸场景',
+  'wallpaper.gallery.targetModeBanner.dark': '正在为「暗色模式」选择联动壁纸场景',
 } as const satisfies ExactNamespaceDict<typeof EN_WALLPAPER>;

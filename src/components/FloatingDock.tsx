@@ -11,8 +11,14 @@ import {
   Sliders,
   Sparkle,
 } from '@phosphor-icons/react';
-import { lazy, Suspense } from 'react';
+import { type CSSProperties, lazy, type ReactNode, Suspense, useState } from 'react';
+import { resolveShortcutBinding } from '@/commands/shortcut-matcher';
 import { useI18n } from '@/i18n/use-i18n';
+import {
+  type CommandId,
+  DEFAULT_DOCK_CONFIG,
+  type DockItemId,
+} from '@/schemas/dotfiles-defaults';
 import { useSettingsStore } from '@/stores/use-settings-store';
 import { Button } from '@/ui/Button';
 import { IconButton } from '@/ui/IconButton';
@@ -32,6 +38,12 @@ export interface FloatingDockProps {
   onOpenStudio: () => void;
 }
 
+const POSITION_CLASS = {
+  'bottom-center': 'left-1/2 -translate-x-1/2',
+  'bottom-left': 'left-5',
+  'bottom-right': 'right-5',
+} as const;
+
 export function FloatingDock({
   editDesktop,
   showcaseActive = false,
@@ -47,186 +59,207 @@ export function FloatingDock({
   const { t } = useI18n();
   const paradigm = useSettingsStore((s) => s.theme.paradigm);
   const zenMode = useSettingsStore((s) => s.layout.zenMode);
+  const dock = useSettingsStore((s) => s.layout.dock ?? DEFAULT_DOCK_CONFIG);
+  const shortcuts = useSettingsStore((s) => s.shortcuts);
   const setParadigm = useSettingsStore((s) => s.setParadigm);
   const toggleZenMode = useSettingsStore((s) => s.toggleZenMode);
 
-  const toggleM3QuickPreview = () => {
-    setParadigm(paradigm === 'material-you-m3' ? 'zen-bento' : 'material-you-m3');
+  const [revealed, setRevealed] = useState(false);
+
+  if (dock.visibility === 'hidden' || dock.items.length === 0) {
+    return null;
+  }
+
+  const isCompact = dock.density === 'compact';
+  const btnCls = isCompact ? 'h-7 w-7' : 'h-8 w-8';
+  const sz = isCompact ? 14 : 16;
+
+  const hint = (label: string, cmdId?: CommandId) => {
+    const b = cmdId ? resolveShortcutBinding(cmdId, shortcuts) : null;
+    return b ? `${label} (${b})` : label;
   };
 
-  return (
-    <nav
-      data-omt-part="dock"
-      aria-label={t('studio.title')}
-      className="omt-floating-dock omt-z-dock fixed bottom-5 left-1/2 flex -translate-x-1/2 items-center gap-1 px-2 py-1.5"
+  const iconBtn = (
+    key: DockItemId,
+    label: string,
+    icon: ReactNode,
+    onClick: () => void,
+    opts?: {
+      cmdId?: CommandId;
+      pressed?: boolean;
+      style?: CSSProperties;
+    },
+  ) => (
+    <IconButton
+      key={key}
+      onClick={onClick}
+      aria-pressed={opts?.pressed}
+      aria-label={label}
+      title={hint(label, opts?.cmdId)}
+      variant={opts?.pressed ? 'tonal' : 'ghost'}
+      size="sm"
+      pill
+      className={btnCls}
+      style={opts?.style}
     >
-      {!zenMode ? (
-        <>
-          <IconButton
-            onClick={onOpenGallery}
-            aria-label={t('desktop.galleryTitle')}
-            title={t('desktop.galleryTitle')}
+      {icon}
+    </IconButton>
+  );
+
+  const renderItem = (id: DockItemId): ReactNode => {
+    switch (id) {
+      case 'gallery':
+        return zenMode
+          ? null
+          : iconBtn(
+              id,
+              t('desktop.galleryTitle'),
+              <Plus size={sz} weight="bold" aria-hidden="true" />,
+              onOpenGallery,
+              { cmdId: 'desktop.openGallery' },
+            );
+      case 'editLayout':
+        if (zenMode) return null;
+        return editDesktop ? (
+          <Button
+            key={id}
+            onClick={() => onSetEditDesktop(false)}
+            aria-pressed
+            aria-label={t('desktop.done')}
+            title={hint(t('desktop.done'), 'desktop.toggleEdit')}
+            variant="primary"
             size="sm"
             pill
-            className="h-8 w-8"
+            className={
+              isCompact ? 'h-7 px-2.5 font-semibold' : 'h-8 px-3 font-semibold'
+            }
           >
-            <Plus size={16} weight="bold" aria-hidden="true" />
-          </IconButton>
-
-          {editDesktop ? (
-            <Button
-              onClick={() => onSetEditDesktop(false)}
-              aria-pressed
-              aria-label={t('desktop.done')}
-              title={t('desktop.done')}
-              variant="primary"
-              size="sm"
-              pill
-              className="h-8 px-3 font-semibold"
-            >
-              <Check size={14} weight="bold" aria-hidden="true" />
-              <span>{t('desktop.done')}</span>
-            </Button>
-          ) : (
-            <IconButton
-              onClick={() => onSetEditDesktop(true)}
-              aria-pressed={false}
-              aria-label={t('app.editLayout')}
-              title={t('app.editLayout')}
-              size="sm"
-              pill
-              className="h-8 w-8"
-            >
-              <Layout size={16} aria-hidden="true" />
-            </IconButton>
-          )}
-
-          <span
-            aria-hidden="true"
-            className="mx-0.5 h-4 w-px"
-            style={{ backgroundColor: 'var(--omt-outline-variant)' }}
-          />
-        </>
-      ) : null}
-
-      <Suspense fallback={null}>
-        <LazyBgmPlayer compact />
-      </Suspense>
-
-      <IconButton
-        onClick={toggleZenMode}
-        aria-pressed={zenMode}
-        aria-label={zenMode ? t('app.exitZenFocus') : t('app.zenFocus')}
-        title={zenMode ? t('app.exitZenFocus') : t('app.zenFocus')}
-        variant={zenMode ? 'tonal' : 'ghost'}
-        size="sm"
-        pill
-        className="h-8 w-8"
-        style={
-          zenMode
-            ? {
-                backgroundColor: 'var(--omt-tertiary-container)',
-                color: 'var(--omt-on-tertiary-container)',
-              }
-            : undefined
-        }
-      >
-        {zenMode ? (
-          <Eye size={16} aria-hidden="true" />
+            <Check size={14} weight="bold" aria-hidden="true" />
+            <span>{t('desktop.done')}</span>
+          </Button>
         ) : (
-          <EyeSlash size={16} aria-hidden="true" />
-        )}
-      </IconButton>
+          iconBtn(
+            id,
+            t('app.editLayout'),
+            <Layout size={sz} aria-hidden="true" />,
+            () => onSetEditDesktop(true),
+            { cmdId: 'desktop.toggleEdit', pressed: false },
+          )
+        );
+      case 'bgm':
+        return (
+          <Suspense key={id} fallback={null}>
+            <LazyBgmPlayer compact />
+          </Suspense>
+        );
+      case 'zenMode':
+        return iconBtn(
+          id,
+          zenMode ? t('app.exitZenFocus') : t('app.zenFocus'),
+          zenMode ? (
+            <Eye size={sz} aria-hidden="true" />
+          ) : (
+            <EyeSlash size={sz} aria-hidden="true" />
+          ),
+          toggleZenMode,
+          {
+            cmdId: 'view.toggleZen',
+            pressed: zenMode,
+            style: zenMode
+              ? {
+                  backgroundColor: 'var(--omt-tertiary-container)',
+                  color: 'var(--omt-on-tertiary-container)',
+                }
+              : undefined,
+          },
+        );
+      case 'toggleM3': {
+        const isM3 = paradigm === 'material-you-m3';
+        return iconBtn(
+          id,
+          isM3 ? t('app.m3Active') : t('app.tryM3'),
+          <Sparkle size={sz} weight={isM3 ? 'fill' : 'regular'} aria-hidden="true" />,
+          () => setParadigm(isM3 ? 'zen-bento' : 'material-you-m3'),
+          { cmdId: 'theme.toggleM3', pressed: isM3 },
+        );
+      }
+      case 'showcase':
+        return onToggleShowcase
+          ? iconBtn(
+              id,
+              t('app.showcase'),
+              <FrameCorners size={sz} aria-hidden="true" />,
+              onToggleShowcase,
+              { cmdId: 'view.toggleShowcase', pressed: showcaseActive },
+            )
+          : null;
+      case 'wallpaper':
+        return iconBtn(
+          id,
+          t('wallpaper.centerTitle'),
+          <ImageIcon size={sz} aria-hidden="true" />,
+          onOpenWallpaper,
+          { cmdId: 'wallpaper.openCenter' },
+        );
+      case 'stylePicker':
+        return onToggleStylePicker
+          ? iconBtn(
+              id,
+              t('app.stylePicker'),
+              <PaintBrush
+                size={sz}
+                weight={stylePickerActive ? 'fill' : 'regular'}
+                aria-hidden="true"
+              />,
+              onToggleStylePicker,
+              { cmdId: 'style.togglePicker', pressed: stylePickerActive },
+            )
+          : null;
+      case 'shortcuts':
+        return iconBtn(
+          id,
+          t('app.shortcuts'),
+          <Keyboard size={sz} aria-hidden="true" />,
+          onOpenShortcuts,
+          { cmdId: 'shortcuts.openModal' },
+        );
+      case 'studio':
+        return iconBtn(
+          id,
+          t('studio.title'),
+          <Sliders size={sz} weight="bold" aria-hidden="true" />,
+          onOpenStudio,
+          { cmdId: 'studio.open' },
+        );
+    }
+  };
 
-      <IconButton
-        onClick={toggleM3QuickPreview}
-        aria-pressed={paradigm === 'material-you-m3'}
-        aria-label={paradigm === 'material-you-m3' ? t('app.m3Active') : t('app.tryM3')}
-        title={paradigm === 'material-you-m3' ? t('app.m3Active') : t('app.tryM3')}
-        variant={paradigm === 'material-you-m3' ? 'tonal' : 'ghost'}
-        size="sm"
-        pill
-        className="h-8 w-8"
-      >
-        <Sparkle
-          size={16}
-          weight={paradigm === 'material-you-m3' ? 'fill' : 'regular'}
-          aria-hidden="true"
-        />
-      </IconButton>
+  const isAutoHide = dock.visibility === 'auto-hide';
+  const showDock = !isAutoHide || revealed || editDesktop || stylePickerActive;
 
-      <span
-        aria-hidden="true"
-        className="mx-0.5 h-4 w-px"
-        style={{ backgroundColor: 'var(--omt-outline-variant)' }}
-      />
-
-      {onToggleShowcase ? (
-        <IconButton
-          onClick={onToggleShowcase}
-          aria-pressed={showcaseActive}
-          aria-label={t('app.showcase')}
-          title={t('app.showcase')}
-          variant={showcaseActive ? 'tonal' : 'ghost'}
-          size="sm"
-          pill
-          className="h-8 w-8"
-        >
-          <FrameCorners size={16} aria-hidden="true" />
-        </IconButton>
-      ) : null}
-
-      <IconButton
-        onClick={onOpenWallpaper}
-        aria-label={t('wallpaper.centerTitle')}
-        title={t('wallpaper.centerTitle')}
-        size="sm"
-        pill
-        className="h-8 w-8"
-      >
-        <ImageIcon size={16} aria-hidden="true" />
-      </IconButton>
-
-      {onToggleStylePicker ? (
-        <IconButton
-          onClick={onToggleStylePicker}
-          aria-pressed={stylePickerActive}
-          aria-label={t('app.stylePicker')}
-          title={t('app.stylePicker')}
-          variant={stylePickerActive ? 'tonal' : 'ghost'}
-          size="sm"
-          pill
-          className="h-8 w-8"
-        >
-          <PaintBrush
-            size={16}
-            weight={stylePickerActive ? 'fill' : 'regular'}
-            aria-hidden="true"
-          />
-        </IconButton>
-      ) : null}
-
-      <IconButton
-        onClick={onOpenShortcuts}
-        aria-label={t('app.shortcuts')}
-        title={t('app.shortcuts')}
-        size="sm"
-        pill
-        className="h-8 w-8"
-      >
-        <Keyboard size={16} aria-hidden="true" />
-      </IconButton>
-
-      <IconButton
-        onClick={onOpenStudio}
+  return (
+    <aside
+      aria-label={t('studio.title')}
+      className={`omt-z-dock fixed bottom-0 flex items-end pb-5 pt-4 ${POSITION_CLASS[dock.position]}`}
+      onMouseEnter={() => isAutoHide && setRevealed(true)}
+      onMouseLeave={() => isAutoHide && setRevealed(false)}
+      onFocus={() => isAutoHide && setRevealed(true)}
+      onBlur={(e) => {
+        if (isAutoHide && !e.currentTarget.contains(e.relatedTarget as Node | null)) {
+          setRevealed(false);
+        }
+      }}
+    >
+      <nav
+        data-omt-part="dock"
+        data-dock-visibility={dock.visibility}
         aria-label={t('studio.title')}
-        title={t('studio.title')}
-        size="sm"
-        pill
-        className="h-8 w-8"
+        className={`omt-floating-dock flex items-center gap-1 transition-transform transition-opacity duration-200 ${
+          isCompact ? 'px-1.5 py-1' : 'px-2 py-1.5'
+        } ${showDock ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-6 opacity-0'}`}
       >
-        <Sliders size={16} weight="bold" aria-hidden="true" />
-      </IconButton>
-    </nav>
+        {dock.items.map(renderItem)}
+      </nav>
+    </aside>
   );
 }

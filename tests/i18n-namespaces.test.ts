@@ -38,7 +38,7 @@ import {
 import { useI18n } from '@/i18n/use-i18n';
 import { DEFAULT_DOTFILES, DotfilesSchema } from '@/schemas/dotfiles';
 import { useSettingsStore } from '@/stores/use-settings-store';
-import { buildPaletteCommands } from '@/widgets/omnibar/omnibar-utils';
+import { buildPaletteCommands } from '@/widgets/omnibar/omnibar-palette';
 
 function I18nHookProbe() {
   const core = useI18n();

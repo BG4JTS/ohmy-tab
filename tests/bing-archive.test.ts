@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  clearBingGalleryCache,
   clearNetworkProbeCache,
   FALLBACK_BING_ITEMS,
+  fetchBingGallery,
   fetchBingYearlyArchive,
   filterAndRankWallpapers,
   filterBingOnThisDay,
@@ -118,5 +120,47 @@ describe('Network Router, Bing Archive & WallpaperQuery v2', () => {
     });
     expect(tagged).toHaveLength(1);
     expect(tagged[0]?.id).toBe('bing-fallback-1');
+  });
+
+  it('skips official Bing HPImageArchive when extension optional host permission is not granted', async () => {
+    clearBingGalleryCache();
+    const prevChrome = (globalThis as { chrome?: unknown }).chrome;
+    const calledUrls: string[] = [];
+    const mockFetch = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      calledUrls.push(url);
+      if (url.includes('bing.biturl.top')) {
+        return new Response(
+          JSON.stringify({
+            url: 'https://cn.bing.com/th?id=OHR.Test_1920x1080.jpg',
+            copyright: 'Test Biturl (© Bing)',
+            start_date: '20261219',
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        );
+      }
+      throw new Error(`Unexpected fetch: ${url}`);
+    }) as unknown as typeof fetch;
+
+    (globalThis as { chrome?: unknown }).chrome = {
+      permissions: {
+        contains: vi.fn(async () => false),
+        request: vi.fn(async () => false),
+      },
+    };
+
+    try {
+      const res = await fetchBingGallery(
+        { bingMarket: 'zh-CN', bingResolution: '1920' },
+        { fetchImpl: mockFetch },
+      );
+      expect(calledUrls.some((u) => u.includes('HPImageArchive.aspx'))).toBe(false);
+      expect(res.requiresPermissionOrigin).toMatch(
+        /^https:\/\/(cn|www)\.bing\.com\/\*$/,
+      );
+      expect(res.items.length).toBeGreaterThan(0);
+    } finally {
+      (globalThis as { chrome?: unknown }).chrome = prevChrome;
+    }
   });
 });

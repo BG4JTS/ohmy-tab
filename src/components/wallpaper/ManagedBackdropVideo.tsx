@@ -35,7 +35,11 @@ export function ManagedBackdropVideo({
 
   useEffect(() => {
     const video = videoRef.current;
-    if (!video) return;
+    if (!video || !src) return;
+
+    // Explicitly enforce muted DOM property so Chromium autoplay policy never blocks playback.
+    video.defaultMuted = true;
+    video.muted = true;
 
     const syncPlayback = () => {
       if (prefersReducedMotion() || document.hidden) {
@@ -46,11 +50,15 @@ export function ManagedBackdropVideo({
     };
 
     syncPlayback();
+    video.addEventListener('loadeddata', syncPlayback);
+    video.addEventListener('canplay', syncPlayback);
     document.addEventListener('visibilitychange', syncPlayback);
     return () => {
+      video.removeEventListener('loadeddata', syncPlayback);
+      video.removeEventListener('canplay', syncPlayback);
       document.removeEventListener('visibilitychange', syncPlayback);
     };
-  }, []);
+  }, [src]);
 
   return (
     <video
@@ -60,6 +68,7 @@ export function ManagedBackdropVideo({
       loop
       muted
       playsInline
+      preload="auto"
       className={className}
       style={style}
     />

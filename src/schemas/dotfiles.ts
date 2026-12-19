@@ -1,9 +1,13 @@
 import * as v from 'valibot';
 import { LOCALE_PREFERENCES } from '@/i18n/registry';
 import {
+  COMMAND_IDS,
   DEFAULT_BGM_CONFIG,
   DEFAULT_DEVELOPER_OPTIONS,
+  DEFAULT_DOCK_CONFIG,
   DEFAULT_ECOSYSTEM_ENDPOINTS,
+  DEFAULT_OMNIBAR_CONFIG,
+  DOCK_ITEM_IDS,
   isSafeSearchTemplate,
   type OhMyTabDotfiles,
   type ParseDotfilesResult,
@@ -69,6 +73,19 @@ const SearchEngineSchema = v.object({
   ),
 });
 
+export const OmniBarConfigSchema = v.object({
+  suggestionsEnabled: v.optional(
+    v.boolean(),
+    DEFAULT_OMNIBAR_CONFIG.suggestionsEnabled,
+  ),
+  suggestProvider: v.optional(
+    v.picklist(['auto', 'google', 'bing', 'duckduckgo', 'baidu']),
+    DEFAULT_OMNIBAR_CONFIG.suggestProvider,
+  ),
+  historyEnabled: v.optional(v.boolean(), DEFAULT_OMNIBAR_CONFIG.historyEnabled),
+  openInNewTab: v.optional(v.boolean(), DEFAULT_OMNIBAR_CONFIG.openInNewTab),
+});
+
 export const QuickLinkGroupSchema = v.object({
   id: v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(32)),
   name: v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(24)),
@@ -107,6 +124,30 @@ const WorldClockItemSchema = v.object({
   timeZone: v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(64)),
 });
 
+export const DockConfigSchema = v.object({
+  visibility: v.optional(
+    v.picklist(['always', 'auto-hide', 'hidden']),
+    DEFAULT_DOCK_CONFIG.visibility,
+  ),
+  position: v.optional(
+    v.picklist(['bottom-center', 'bottom-left', 'bottom-right']),
+    DEFAULT_DOCK_CONFIG.position,
+  ),
+  density: v.optional(
+    v.picklist(['compact', 'comfortable']),
+    DEFAULT_DOCK_CONFIG.density,
+  ),
+  items: v.optional(
+    v.pipe(v.array(v.picklist(DOCK_ITEM_IDS)), v.maxLength(16)),
+    DEFAULT_DOCK_CONFIG.items,
+  ),
+});
+
+export const ShortcutOverridesSchema = v.record(
+  v.picklist(COMMAND_IDS),
+  v.nullable(v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(32))),
+);
+
 export const DotfilesSchema = v.object({
   version: v.literal(2),
   locale: v.picklist(LOCALE_PREFERENCES),
@@ -120,8 +161,10 @@ export const DotfilesSchema = v.object({
     lanAllowlist: [],
     federatedCatalogUrls: [],
   }),
+  shortcuts: v.optional(ShortcutOverridesSchema, {}),
   defaultEngine: v.pipe(v.string(), v.minLength(1), v.maxLength(32)),
   searchEngines: v.pipe(v.array(SearchEngineSchema), v.minLength(1), v.maxLength(16)),
+  omnibar: v.optional(OmniBarConfigSchema, { ...DEFAULT_OMNIBAR_CONFIG }),
   clock: v.object({
     use24Hour: v.boolean(),
     showSeconds: v.boolean(),
@@ -147,6 +190,13 @@ export const DotfilesSchema = v.object({
     zenMode: v.boolean(),
     useFavicons: v.boolean(),
     desktopItems: v.pipe(v.array(DesktopItemSchema), v.maxLength(64)),
+    dock: v.optional(DockConfigSchema, {
+      ...DEFAULT_DOCK_CONFIG,
+      items: [...DEFAULT_DOCK_CONFIG.items],
+    }),
+    showOmniBar: v.optional(v.boolean(), true),
+    showFooter: v.optional(v.boolean(), true),
+    footerText: v.optional(v.pipe(v.string(), v.maxLength(80)), ''),
   }),
 });
 

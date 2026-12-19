@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  matchShortcutEvent,
+  resolveShortcutBinding,
+} from '@/commands/shortcut-matcher';
+import {
   DEFAULT_WALLPAPER_SHOWCASE,
   type WallpaperShowcaseConfig,
 } from '@/schemas/dotfiles-defaults';
@@ -195,8 +199,11 @@ export function useShowcaseMode(
     };
 
     const onKeyDown = (e: KeyboardEvent) => {
-      // Alt+W lock toggle
-      if (e.altKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 'w') {
+      const showcaseBinding = resolveShortcutBinding(
+        'view.toggleShowcase',
+        useSettingsStore.getState().shortcuts,
+      );
+      if (matchShortcutEvent(e, showcaseBinding)) {
         e.preventDefault();
         toggleShowcaseLock();
         return;

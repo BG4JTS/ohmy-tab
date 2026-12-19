@@ -1,12 +1,14 @@
-import { Image as ImageIcon, Sparkle, X } from '@phosphor-icons/react';
+import { Image as ImageIcon, Moon, Sparkle, Sun, X } from '@phosphor-icons/react';
 import { useCallback, useEffect, useId, useState } from 'react';
 import { useI18n } from '@/i18n/use-i18n';
 import type { BingMarket, BingResolution } from '@/schemas/dotfiles-defaults';
 import { useSettingsStore } from '@/stores/use-settings-store';
+import type { ResolvedColorMode } from '@/themes/types';
 import { Dialog, IconButton, Surface } from '@/ui';
 import { requestOptionalOriginPermission } from '@/utils/browser-permissions';
 import {
   type BingQueryMode,
+  clearBingGalleryCache,
   fetchWallpapersByProvider,
   loadWallpaperApiKeys,
   type WallpaperApiKeys,
@@ -25,11 +27,13 @@ import {
 interface WallpaperGalleryModalProps {
   onClose: () => void;
   initialSection?: GallerySection;
+  targetMode?: ResolvedColorMode;
 }
 
 export default function WallpaperGalleryModal({
   onClose,
   initialSection = 'bing',
+  targetMode,
 }: WallpaperGalleryModalProps) {
   const { t, resolvedLocale } = useI18n('wallpaper');
   const isZh = resolvedLocale === 'zh-CN';
@@ -37,7 +41,6 @@ export default function WallpaperGalleryModal({
 
   const wallpaper = useSettingsStore((s) => s.wallpaper);
   const seedColor = useSettingsStore((s) => s.theme.seedColor);
-  const updateWallpaper = useSettingsStore((s) => s.updateWallpaper);
 
   const [section, setSection] = useState<GallerySection>(initialSection);
   const [search, setSearch] = useState('');
@@ -53,7 +56,7 @@ export default function WallpaperGalleryModal({
   const [apiKeys, setApiKeys] = useState<WallpaperApiKeys>({});
   const [statusBanner, setStatusBanner] = useState<string | null>(null);
 
-  const actions = useWallpaperActions(onClose, setStatusBanner);
+  const actions = useWallpaperActions(onClose, setStatusBanner, targetMode);
 
   useEffect(() => {
     void loadWallpaperApiKeys().then(setApiKeys);
@@ -216,6 +219,36 @@ export default function WallpaperGalleryModal({
         </aside>
 
         <div className="omt-scroll flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4 sm:p-5">
+          {targetMode ? (
+            <Surface
+              variant="low"
+              rounded="control"
+              className="flex items-center gap-2 px-3 py-2 text-xs font-medium"
+              style={{ border: '1px solid var(--omt-primary)' }}
+            >
+              {targetMode === 'light' ? (
+                <Sun
+                  size={14}
+                  weight="duotone"
+                  aria-hidden="true"
+                  style={{ color: 'var(--omt-primary)' }}
+                />
+              ) : (
+                <Moon
+                  size={14}
+                  weight="duotone"
+                  aria-hidden="true"
+                  style={{ color: 'var(--omt-primary)' }}
+                />
+              )}
+              <span>
+                {targetMode === 'light'
+                  ? t('wallpaper.gallery.targetModeBanner.light')
+                  : t('wallpaper.gallery.targetModeBanner.dark')}
+              </span>
+            </Surface>
+          ) : null}
+
           {statusBanner ? (
             <Surface
               variant="low"
@@ -278,6 +311,9 @@ export default function WallpaperGalleryModal({
             onGrantOrigin={(origin) => {
               void requestOptionalOriginPermission(origin).then((granted) => {
                 if (granted && isProviderSection(section)) {
+                  if (section === 'bing') {
+                    clearBingGalleryCache();
+                  }
                   void loadProvider(
                     section,
                     search,
@@ -288,7 +324,7 @@ export default function WallpaperGalleryModal({
                 }
               });
             }}
-            onUpdateWallpaper={updateWallpaper}
+            onUpdateWallpaper={actions.commitWallpaperPatch}
             onPreviewOnline={actions.handlePreviewOnline}
             onApplyOnline={(selected) => void actions.applyOnlineItem(selected)}
             onSaveOnlineLocal={(selected) =>

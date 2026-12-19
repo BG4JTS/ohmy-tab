@@ -2,10 +2,16 @@ import {
   type BgmConfig,
   DEFAULT_BGM_CONFIG,
   DEFAULT_WALLPAPER_CONFIG,
+  DEFAULT_WALLPAPER_MODE_LINK,
   DEFAULT_WALLPAPER_SHOWCASE,
   type WallpaperConfig,
+  type WallpaperModeLinkConfig,
+  type WallpaperSceneBinding,
   type WallpaperShowcaseConfig,
 } from '@/schemas/dotfiles-defaults';
+import { resolveColorMode } from '@/themes/apply-theme';
+import type { ResolvedColorMode } from '@/themes/types';
+import { extractSceneBinding } from '@/wallpapers/mode-link';
 
 export interface WallpaperSlice {
   wallpaper: WallpaperConfig;
@@ -13,6 +19,21 @@ export interface WallpaperSlice {
   updateWallpaper: (patch: Partial<WallpaperConfig>) => void;
   updateWallpaperShowcase: (patch: Partial<WallpaperShowcaseConfig>) => void;
   setWallpaperShowcaseEnabled: (enabled: boolean) => void;
+  setWallpaperModeLinkEnabled: (
+    enabled: boolean,
+    currentMode?: ResolvedColorMode,
+  ) => void;
+  updateWallpaperModeLinkOptions: (
+    patch: Partial<
+      Pick<WallpaperModeLinkConfig, 'syncAdjustments' | 'autoExtractM3OnSwitch'>
+    >,
+  ) => void;
+  bindWallpaperModeScene: (
+    mode: ResolvedColorMode,
+    binding: WallpaperSceneBinding,
+  ) => void;
+  captureCurrentWallpaperToMode: (mode: ResolvedColorMode) => void;
+  clearWallpaperModeScene: (mode: ResolvedColorMode) => void;
   setWallpaperFocalPoint: (x: number, y: number) => void;
   resetWallpaperAdjustments: () => void;
   updateBgm: (patch: Partial<BgmConfig>) => void;
@@ -20,6 +41,17 @@ export interface WallpaperSlice {
 
 function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
+}
+
+function mergeModeLink(
+  prev: WallpaperModeLinkConfig | undefined,
+  patch: Partial<WallpaperModeLinkConfig>,
+): WallpaperModeLinkConfig {
+  return {
+    ...DEFAULT_WALLPAPER_MODE_LINK,
+    ...(prev ?? {}),
+    ...patch,
+  };
 }
 
 type SetWallpaperSlice = (
@@ -34,6 +66,7 @@ export function createWallpaperSlice(set: SetWallpaperSlice): WallpaperSlice {
       ...DEFAULT_WALLPAPER_CONFIG,
       focalPoint: { x: 50, y: 50 },
       showcase: { ...DEFAULT_WALLPAPER_SHOWCASE },
+      modeLink: { ...DEFAULT_WALLPAPER_MODE_LINK },
     },
     bgm: { ...DEFAULT_BGM_CONFIG },
 
@@ -50,6 +83,9 @@ export function createWallpaperSlice(set: SetWallpaperSlice): WallpaperSlice {
                   ...patch.showcase,
                 },
               }
+            : {}),
+          ...(patch.modeLink
+            ? { modeLink: mergeModeLink(state.wallpaper.modeLink, patch.modeLink) }
             : {}),
         },
       })),
@@ -77,6 +113,56 @@ export function createWallpaperSlice(set: SetWallpaperSlice): WallpaperSlice {
           },
         },
       })),
+
+    setWallpaperModeLinkEnabled: (enabled, currentMode) =>
+      set((state) => {
+        const next = mergeModeLink(state.wallpaper.modeLink, { enabled });
+        if (enabled) {
+          const mode = currentMode ?? resolveColorMode('system');
+          if (!next[mode]) next[mode] = extractSceneBinding(state.wallpaper);
+        }
+        return { wallpaper: { ...state.wallpaper, modeLink: next } };
+      }),
+
+    updateWallpaperModeLinkOptions: (patch) =>
+      set((state) => ({
+        wallpaper: {
+          ...state.wallpaper,
+          modeLink: mergeModeLink(state.wallpaper.modeLink, patch),
+        },
+      })),
+
+    bindWallpaperModeScene: (mode, binding) =>
+      set((state) => ({
+        wallpaper: {
+          ...state.wallpaper,
+          modeLink: mergeModeLink(state.wallpaper.modeLink, {
+            [mode]: {
+              ...binding,
+              ...(binding.packProperties
+                ? { packProperties: { ...binding.packProperties } }
+                : {}),
+            },
+          }),
+        },
+      })),
+
+    captureCurrentWallpaperToMode: (mode) =>
+      set((state) => ({
+        wallpaper: {
+          ...state.wallpaper,
+          modeLink: mergeModeLink(state.wallpaper.modeLink, {
+            [mode]: extractSceneBinding(state.wallpaper),
+          }),
+        },
+      })),
+
+    clearWallpaperModeScene: (mode) =>
+      set((state) => {
+        const next = mergeModeLink(state.wallpaper.modeLink, {});
+        delete next[mode];
+        return { wallpaper: { ...state.wallpaper, modeLink: next } };
+      }),
 
     setWallpaperFocalPoint: (x, y) =>
       set((state) => ({

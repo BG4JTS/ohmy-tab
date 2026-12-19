@@ -6,6 +6,7 @@ summary: Zero-FOUC <16ms cold-start sequence, NewTabApp shell, global keyboard s
 covers:
 
 - public/boot.js
+- src/commands/**
 - src/entrypoints/**
 - src/i18n/**
 - src/utils/**

@@ -2,6 +2,7 @@ import { Check, Image as ImageIcon, Sparkle } from '@phosphor-icons/react';
 import { lazy, Suspense, useState } from 'react';
 import { ForegroundOpacityCard } from '@/components/studio/ForegroundOpacityCard';
 import { WallpaperAdjustmentsCard } from '@/components/wallpaper/WallpaperAdjustmentsCard';
+import { WallpaperModeLinkCard } from '@/components/wallpaper/WallpaperModeLinkCard';
 import { useI18n } from '@/i18n/use-i18n';
 import type {
   LiveWallpaperId,
@@ -15,6 +16,7 @@ import {
   LIVE_WALLPAPER_SEEDS,
 } from '@/themes/live-wallpapers';
 import { WALLPAPER_PRESETS } from '@/themes/presets';
+import type { ResolvedColorMode } from '@/themes/types';
 import { Badge, Button, SegmentedControl, Surface } from '@/ui';
 
 const LazyPackPropertiesEditor = lazy(
@@ -22,7 +24,7 @@ const LazyPackPropertiesEditor = lazy(
 );
 
 interface WallpaperTabProps {
-  onOpenWallpaperCenter?: () => void;
+  onOpenWallpaperCenter?: (targetMode?: ResolvedColorMode) => void;
 }
 
 const QUICK_SOURCES: readonly WallpaperSource[] = [
@@ -155,7 +157,7 @@ export function WallpaperTab({ onOpenWallpaperCenter }: WallpaperTabProps) {
                 variant="primary"
                 size="sm"
                 pill
-                onClick={onOpenWallpaperCenter}
+                onClick={() => onOpenWallpaperCenter()}
                 className="w-full"
               >
                 <ImageIcon size={14} weight="duotone" aria-hidden="true" />
@@ -314,6 +316,8 @@ export function WallpaperTab({ onOpenWallpaperCenter }: WallpaperTabProps) {
           />
         </div>
       </Surface>
+
+      <WallpaperModeLinkCard onPickForMode={onOpenWallpaperCenter} />
 
       <WallpaperAdjustmentsCard />
     </div>

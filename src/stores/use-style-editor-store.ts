@@ -33,6 +33,8 @@ export interface FloatingSize {
   height: number;
 }
 
+export type InspectorTab = 'content' | 'style';
+
 export interface StyleEditorState {
   /** Active L1 override scope (`all` | `light` | `dark`). */
   activeScope: TokenOverrideScope;
@@ -44,6 +46,7 @@ export interface StyleEditorState {
   inspectorScope: ElementStyleScope;
   inspectorPseudo: ElementPseudoState;
   inspectorMode: TokenOverrideScope;
+  inspectorTab: InspectorTab;
   inspectorOpen: boolean;
   inspectorPos: FloatingPoint;
   /** L3 Pro CSS Studio floating window state. */
@@ -59,7 +62,8 @@ export interface StyleEditorState {
   setActiveScope: (scope: TokenOverrideScope) => void;
   startPicker: () => void;
   stopPicker: () => void;
-  selectPickedTarget: (target: PickedElementTarget) => void;
+  selectPickedTarget: (target: PickedElementTarget, tab?: InspectorTab) => void;
+  setInspectorTab: (tab: InspectorTab) => void;
   closeInspector: () => void;
   setInspectorScope: (scope: ElementStyleScope) => void;
   setInspectorPseudo: (pseudo: ElementPseudoState) => void;
@@ -92,6 +96,7 @@ export const useStyleEditorStore = create<StyleEditorState>()((set, get) => ({
   inspectorScope: 'part',
   inspectorPseudo: 'default',
   inspectorMode: 'all',
+  inspectorTab: 'style',
   inspectorOpen: false,
   inspectorPos: { x: 24, y: 80 },
   proCssOpen: false,
@@ -107,14 +112,17 @@ export const useStyleEditorStore = create<StyleEditorState>()((set, get) => ({
 
   stopPicker: () => set({ pickerActive: false }),
 
-  selectPickedTarget: (target) =>
-    set({
+  selectPickedTarget: (target, tab) =>
+    set((s) => ({
       pickerActive: false,
       selectedTarget: target,
       inspectorOpen: true,
+      inspectorTab: tab ?? s.inspectorTab,
       inspectorScope: target.itemId ? 'item' : target.widgetId ? 'widget-type' : 'part',
       inspectorPseudo: 'default',
-    }),
+    })),
+
+  setInspectorTab: (inspectorTab) => set({ inspectorTab }),
 
   closeInspector: () => set({ inspectorOpen: false, pickerActive: false }),
 

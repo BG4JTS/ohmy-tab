@@ -36,14 +36,15 @@
 | `MAX_BOOT_JS_RAW_KB` | `1.5` |
 | `MAX_ENTRY_JS_GZIP_KB` | `32` |
 | `MAX_SINGLE_JS_CHUNK_GZIP_KB` | `80` |
-| `MAX_TOTAL_CODE_GZIP_KB` | `365` |
-| `MAX_TOTAL_BUNDLE_GZIP_KB` | `380` |
+| `MAX_TOTAL_CODE_GZIP_KB` | `400` |
+| `MAX_TOTAL_BUNDLE_GZIP_KB` | `415` |
 | `MAX_COMPONENT_LINES` | `400` |
 
 ## Forbidden Cold-Start Preload Chunks
 
 - `m3-color-engine`
 - `WallpaperGalleryModal`
+- `PkgSceneBackdrop`
 - `pack-importer`
 - `WidgetSandboxHost`
 - `widget-pack-importer`

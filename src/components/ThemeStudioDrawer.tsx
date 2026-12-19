@@ -15,6 +15,7 @@ import { LayoutTab } from '@/components/studio/LayoutTab';
 import { WallpaperTab } from '@/components/studio/WallpaperTab';
 import { useI18n } from '@/i18n/use-i18n';
 import { useSettingsStore } from '@/stores/use-settings-store';
+import type { ResolvedColorMode } from '@/themes/types';
 import { Drawer, IconButton } from '@/ui';
 
 const LazyCustomizeTab = lazy(() => import('@/components/studio/CustomizeTab'));
@@ -25,7 +26,7 @@ const LazyDeveloperOptionsTab = lazy(
 interface ThemeStudioDrawerProps {
   onClose: () => void;
   onOpenStore?: () => void;
-  onOpenWallpaperCenter?: () => void;
+  onOpenWallpaperCenter?: (targetMode?: ResolvedColorMode) => void;
 }
 
 type StudioTab =

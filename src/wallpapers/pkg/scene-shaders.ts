@@ -170,3 +170,39 @@ void main() {
   outColor = color;
 }
 `;
+
+export const SCENE_PARTICLE_VERT = `#version 300 es
+precision highp float;
+
+layout(location = 0) in vec4 a_particle; // x, y, size, alpha
+
+uniform vec2 u_ortho;
+uniform vec2 u_parallax;
+
+out float v_alpha;
+
+void main() {
+  vec2 world = a_particle.xy + u_parallax;
+  vec2 ndc = (world / max(u_ortho, vec2(1.0))) * 2.0 - 1.0;
+  gl_Position = vec4(ndc, 0.0, 1.0);
+  gl_PointSize = max(1.0, a_particle.z);
+  v_alpha = a_particle.w;
+}
+`;
+
+export const SCENE_PARTICLE_FRAG = `#version 300 es
+precision highp float;
+
+in float v_alpha;
+uniform vec3 u_color;
+
+out vec4 outColor;
+
+void main() {
+  vec2 c = gl_PointCoord - vec2(0.5);
+  float dist = length(c) * 2.0;
+  if (dist > 1.0) discard;
+  float soft = smoothstep(1.0, 0.15, dist);
+  outColor = vec4(u_color, soft * v_alpha);
+}
+`;

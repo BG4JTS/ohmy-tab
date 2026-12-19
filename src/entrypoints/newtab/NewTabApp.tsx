@@ -1,5 +1,5 @@
 import { X } from '@phosphor-icons/react';
-import { lazy, type ReactNode, Suspense, useState } from 'react';
+import { lazy, type ReactNode, Suspense, useEffect, useState } from 'react';
 import { WallpaperBackdrop } from '@/components/WallpaperBackdrop';
 import { useNewTabShell } from '@/hooks/use-newtab-shortcuts';
 import { useI18n } from '@/i18n/use-i18n';
@@ -7,6 +7,7 @@ import { useDebugStore } from '@/stores/use-debug-store';
 import { useSettingsStore } from '@/stores/use-settings-store';
 import { useStyleEditorStore } from '@/stores/use-style-editor-store';
 import { useWallpaperPreviewStore } from '@/stores/use-wallpaper-preview-store';
+import type { ResolvedColorMode } from '@/themes/types';
 import { ErrorBoundary } from '@/ui/ErrorBoundary';
 import { IconButton } from '@/ui/IconButton';
 import { ClockWidget } from '@/widgets/clock/ClockWidget';
@@ -49,6 +50,7 @@ const LazySafeStyleBanner = lazy(() =>
     default: m.SafeStyleBanner,
   })),
 );
+const LazyCanvasContextMenu = lazy(() => import('@/components/CanvasContextMenu'));
 
 function LazySlot({
   children,
@@ -65,6 +67,9 @@ export function NewTabApp() {
   const { t } = useI18n();
   const paradigm = useSettingsStore((s) => s.theme.paradigm);
   const zenMode = useSettingsStore((s) => s.layout.zenMode);
+  const showOmniBar = useSettingsStore((s) => s.layout.showOmniBar ?? true);
+  const showFooter = useSettingsStore((s) => s.layout.showFooter ?? true);
+  const footerText = useSettingsStore((s) => s.layout.footerText ?? '');
   const showHeroClock = useSettingsStore((s) => s.clock.showHeroClock ?? true);
   const updateClock = useSettingsStore((s) => s.updateClock);
   const addDeclarativeWidget = useSettingsStore((s) => s.addDeclarativeWidget);
@@ -74,6 +79,33 @@ export function NewTabApp() {
 
   const shell = useNewTabShell();
   const [showcaseActive, setShowcaseActive] = useState(false);
+  const [canvasMenu, setCanvasMenu] = useState<{
+    x: number;
+    y: number;
+    part?: string;
+  } | null>(null);
+  const [wallpaperTargetMode, setWallpaperTargetMode] = useState<
+    ResolvedColorMode | undefined
+  >(undefined);
+
+  useEffect(() => {
+    const onContextMenu = (e: MouseEvent) => {
+      const el = e.target as HTMLElement | null;
+      if (
+        !el?.closest('[data-omt-part="canvas"]') ||
+        el.closest(
+          '[data-omt-item-id], [data-omt-chrome="true"], input, textarea, a, button',
+        )
+      ) {
+        return;
+      }
+      e.preventDefault();
+      const partEl = el.closest('[data-omt-part]') as HTMLElement | null;
+      setCanvasMenu({ x: e.clientX, y: e.clientY, part: partEl?.dataset.omtPart });
+    };
+    window.addEventListener('contextmenu', onContextMenu);
+    return () => window.removeEventListener('contextmenu', onContextMenu);
+  }, []);
 
   return (
     <>
@@ -120,12 +152,14 @@ export function NewTabApp() {
               )
             ) : null}
 
-            <OmniBarWidget
-              onOpenStudio={() => shell.setStudioOpen(true)}
-              onOpenShortcuts={() => shell.setShortcutsOpen(true)}
-              onOpenStore={() => shell.setGalleryOpen(true)}
-              onToggleDebug={shell.toggleDebugMode}
-            />
+            {showOmniBar ? (
+              <OmniBarWidget
+                onOpenStudio={() => shell.setStudioOpen(true)}
+                onOpenShortcuts={() => shell.setShortcutsOpen(true)}
+                onOpenStore={() => shell.setGalleryOpen(true)}
+                onToggleDebug={shell.toggleDebugMode}
+              />
+            ) : null}
           </div>
 
           {!zenMode ? (
@@ -144,13 +178,17 @@ export function NewTabApp() {
           ) : null}
         </main>
 
-        <footer
-          data-omt-part="footer"
-          className="flex items-center justify-center gap-2 text-[11px]"
-          style={{ color: 'var(--omt-on-surface-variant)' }}
-        >
-          <span>OhMyTab · {t(`app.paradigm.${paradigm}`)}</span>
-        </footer>
+        {showFooter ? (
+          <footer
+            data-omt-part="footer"
+            className="flex items-center justify-center gap-2 text-[11px]"
+            style={{ color: 'var(--omt-on-surface-variant)' }}
+          >
+            <span>
+              {footerText.trim() || `OhMyTab · ${t(`app.paradigm.${paradigm}`)}`}
+            </span>
+          </footer>
+        ) : null}
       </div>
 
       {!hasWallpaperPreview ? (
@@ -192,16 +230,28 @@ export function NewTabApp() {
               shell.setStudioOpen(false);
               shell.setGalleryOpen(true);
             }}
-            onOpenWallpaperCenter={() => {
+            onOpenWallpaperCenter={(targetMode) => {
               shell.setStudioOpen(false);
+              setWallpaperTargetMode(targetMode);
               shell.setWallpaperOpen(true);
             }}
           />
         </LazySlot>
       ) : null}
       {shell.wallpaperOpen ? (
-        <LazySlot onError={() => shell.setWallpaperOpen(false)}>
-          <LazyWallpaperGalleryModal onClose={() => shell.setWallpaperOpen(false)} />
+        <LazySlot
+          onError={() => {
+            setWallpaperTargetMode(undefined);
+            shell.setWallpaperOpen(false);
+          }}
+        >
+          <LazyWallpaperGalleryModal
+            targetMode={wallpaperTargetMode}
+            onClose={() => {
+              setWallpaperTargetMode(undefined);
+              shell.setWallpaperOpen(false);
+            }}
+          />
         </LazySlot>
       ) : null}
       {hasWallpaperPreview ? (
@@ -260,6 +310,21 @@ export function NewTabApp() {
       {safeModeActive ? (
         <LazySlot>
           <LazySafeStyleBanner />
+        </LazySlot>
+      ) : null}
+      {canvasMenu ? (
+        <LazySlot onError={() => setCanvasMenu(null)}>
+          <LazyCanvasContextMenu
+            x={canvasMenu.x}
+            y={canvasMenu.y}
+            part={canvasMenu.part}
+            onClose={() => setCanvasMenu(null)}
+            onOpenStudio={() => shell.setStudioOpen(true)}
+            onOpenWallpaper={() => shell.setWallpaperOpen(true)}
+            onToggleEditDesktop={shell.toggleEditDesktop}
+            onToggleStylePicker={shell.toggleStylePicker}
+            onOpenShortcuts={() => shell.setShortcutsOpen(true)}
+          />
         </LazySlot>
       ) : null}
       {debugEnabled ? (
