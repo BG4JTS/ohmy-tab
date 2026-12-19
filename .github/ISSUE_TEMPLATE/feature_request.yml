@@ -1,0 +1,60 @@
+name: Feature Request / 功能建议
+description: Propose a new feature, theme improvement, or widget idea / 提出新功能、主题或小组件建议
+title: "[Feature]: "
+labels: ["enhancement", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        We love thoughtful ideas that keep **OhMyTab** fast (`< 16ms` cold start), privacy-first (zero telemetry, minimal permissions), and joyful to customize.
+
+        欢迎提出任何能让 OhMyTab 更顺手、更好看的想法！请尽量贴合“极致轻量、零追踪、最小权限”的项目原则。
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Feature Area / 所属模块
+      options:
+        - Theme & Style Studio (主题与样式工作室)
+        - Wallpaper Engine & Showcase (壁纸引擎与赏画模式)
+        - Bento Grid & Widgets (桌面网格与小组件)
+        - OmniBar & Keyboard Shortcuts (搜索栏与快捷键)
+        - Onboarding, Help & i18n (引导、帮助与多语言)
+        - Developer Sandbox & Widget SDK (开发者沙箱与 SDK)
+        - Other (其他)
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or Motivation / 痛点与使用场景
+      description: What problem are you trying to solve or what feels frustrating today?
+      placeholder: "When I open a new tab to ..., I currently have to ..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Solution / 期望方案
+      description: Describe how you envision the feature working.
+      placeholder: "It would be great if ..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional Context or Mockups (Optional) / 补充说明或参考图（可选）
+      placeholder: Links, screenshots, or alternative ideas you considered.
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: alignment
+    attributes:
+      label: Principle Alignment / 原则确认
+      options:
+        - label: I understand OhMyTab avoids mandatory cloud accounts, telemetry, and default sensitive browser permissions. / 我了解 OhMyTab 坚持零遥测、无强制云账号与最小权限原则。
+          required: false

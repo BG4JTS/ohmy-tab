@@ -1,0 +1,80 @@
+name: Bug Report / 问题反馈
+description: Report a bug or unexpected behavior in OhMyTab / 报告 OhMyTab 的故障或异常表现
+title: "[Bug]: "
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping improve **OhMyTab**!
+        If you opened this page from **Help → Feedback**, your sanitized environment summary is pre-filled and contains **zero** bookmarks, URLs, search history, custom CSS, or API keys.
+
+        感谢反馈！若通过扩展内「帮助 → 反馈」跳转至此，环境摘要已自动脱敏（不含任何书签、网址、搜索历史、自定义 CSS 或 API 密钥）。
+
+  - type: input
+    id: version
+    attributes:
+      label: OhMyTab Version / 版本号
+      description: e.g. 0.7.0 (visible in Help → Feedback & About or Theme Studio → Dotfiles)
+      placeholder: "0.7.0"
+    validations:
+      required: true
+
+  - type: input
+    id: browser
+    attributes:
+      label: Browser & OS / 浏览器与操作系统
+      description: e.g. Chrome 131 on Windows 11 / Edge 131 on macOS 15
+      placeholder: "Chrome 131 / Windows 11"
+    validations:
+      required: true
+
+  - type: textarea
+    id: env
+    attributes:
+      label: Sanitized Environment Summary / 脱敏环境摘要
+      description: Auto-filled when opened from OhMyTab Feedback tab, or paste manually.
+      placeholder: |
+        - Paradigm / Mode: zen-bento / dark
+        - Wallpaper: preset
+        - Locale: zh-CN
+    validations:
+      required: false
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce / 复现步骤
+      description: Clear, numbered steps to trigger the issue.
+      placeholder: |
+        1. Open a new tab
+        2. Click '...'
+        3. Observe '...'
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected Behavior / 预期行为
+      placeholder: What did you expect to happen?
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual Behavior / 实际表现
+      description: Screenshots or screen recordings are welcome.
+      placeholder: What actually happened?
+    validations:
+      required: true
+
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Full Sanitized Diagnostics JSON (Optional) / 完整脱敏诊断 JSON（可选）
+      description: Paste the JSON copied from Help → Feedback (or Alt+Shift+D Debug Inspector). Please review to ensure no personal info is included.
+      render: json
+    validations:
+      required: false

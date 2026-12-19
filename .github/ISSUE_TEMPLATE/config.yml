@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Discussions / 社区讨论与配置分享
+    url: https://github.com/BG4JTS/ohmy-tab/discussions
+    about: Ask questions, share Dotfiles / StylePacks, or discuss widget ideas. / 提问交流、分享样式包与小组件灵感。
+  - name: Documentation & Repo Wiki / 文档与架构索引
+    url: https://github.com/BG4JTS/ohmy-tab/blob/main/docs/wiki/INDEX.md
+    about: Read architecture guides, runtime contracts, and modification recipes. / 查看模块架构、运行时契约与开发指南。
+  - name: Report a Security Vulnerability / 报告安全漏洞
+    url: https://github.com/BG4JTS/ohmy-tab/security/advisories/new
+    about: Privately report security issues instead of opening a public issue. / 请通过私密通道报告安全漏洞，勿公开发布。
