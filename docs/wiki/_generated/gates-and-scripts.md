@@ -29,6 +29,9 @@
 | `pnpm audit:wiki` | `node scripts/wiki-audit-gate.mjs` |
 | `pnpm wiki:sync` | `node scripts/wiki-sync.mjs` |
 | `pnpm validate:registry` | `node scripts/validate-registry.mjs` |
+| `pnpm site:dev` | `vite site --config site/vite.config.ts` |
+| `pnpm site:build` | `tsc -p site/tsconfig.json --noEmit && vite build site --config site/vite.config.ts` |
+| `pnpm pages:assemble` | `node scripts/assemble-pages.mjs` |
 | `pnpm gate` | `pnpm check && pnpm typecheck && pnpm audit:hygiene && pnpm audit:i18n && pnpm audit:wiki && pnpm validate:registry && pnpm test:run && pnpm build && pnpm audit:budget` |
 | `pnpm gate:visual` | `playwright test` |
 | `pnpm validate:commit` | `node scripts/validate-commit-msg.mjs` |

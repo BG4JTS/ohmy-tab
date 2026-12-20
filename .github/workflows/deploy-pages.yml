@@ -1,10 +1,12 @@
-name: Deploy Registry & Widget Services to GitHub Pages
+name: Deploy Homepage & Static Registry to GitHub Pages
 
 on:
   push:
     branches: [main]
     paths:
+      - "site/**"
       - "registry/**"
+      - "scripts/assemble-pages.mjs"
       - "package.json"
       - "PRIVACY.md"
       - "TERMS.md"
@@ -25,101 +27,34 @@ concurrency:
 
 jobs:
   build:
-    name: Validate & Assemble Static Registry Site
+    name: Build Homepage & Assemble _site
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
 
       - name: Validate Registry Schemas & Security
         run: node scripts/validate-registry.mjs
 
-      - name: Assemble _site artifact
-        run: |
-          node -e "
-            const fs = require('node:fs');
-            const path = require('node:path');
+      - name: Build Official Homepage (GitHub Pages base path)
+        env:
+          SITE_BASE_PATH: /ohmy-tab/
+        run: pnpm site:build
 
-            fs.rmSync('_site', { recursive: true, force: true });
-            fs.mkdirSync('_site', { recursive: true });
-            fs.cpSync('registry', path.join('_site', 'registry'), { recursive: true });
-            fs.writeFileSync(path.join('_site', '.nojekyll'), '');
-
-            const catalog = JSON.parse(fs.readFileSync('registry/catalog.json', 'utf8'));
-            const versionInfo = JSON.parse(fs.readFileSync('registry/version.json', 'utf8'));
-            const widgetLinks = (catalog.widgets || [])
-              .map((w) => '<li><a href=\"./registry/widgets/' + w.id + '/index.html\">' + w.id + '</a> (v' + w.version + ')</li>')
-              .join('\n          ');
-
-            const html = [
-              '<!doctype html>',
-              '<html lang=\"en\">',
-              '<head>',
-              '  <meta charset=\"utf-8\" />',
-              '  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />',
-              '  <title>OhMyTab Static Services</title>',
-              '  <style>body{font-family:system-ui,-apple-system,sans-serif;max-width:720px;margin:48px auto;padding:0 20px;line-height:1.6;color:#111827}code{background:#f3f4f6;padding:2px 6px;border-radius:4px}ul{padding-left:20px}</style>',
-              '</head>',
-              '<body>',
-              '  <h1>OhMyTab Static Registry &amp; Services</h1>',
-              '  <p>Latest extension release: <strong>v' + versionInfo.version + '</strong></p>',
-              '  <h2>API Endpoints</h2>',
-              '  <ul>',
-              '    <li><a href=\"./registry/ota-manifest.json\">/registry/ota-manifest.json</a> &mdash; OTA Content Pack Revision Manifest</li>',
-              '    <li><a href=\"./registry/catalog.json\">/registry/catalog.json</a> &mdash; Widget Marketplace v3 Catalog (Declarative &amp; Sandbox)</li>',
-              '    <li><a href=\"./registry/presets.json\">/registry/presets.json</a> &mdash; OTA Theme Seeds &amp; Workspace Templates</li>',
-              '    <li><a href=\"./registry/runtime-config.json\">/registry/runtime-config.json</a> &mdash; Hot-Swappable Public Service Mirrors</li>',
-              '    <li><a href=\"./registry/version.json\">/registry/version.json</a> &mdash; Extension Update Check Manifest (v2 Channels)</li>',
-              '    <li><a href=\"./registry/bing-daily.json\">/registry/bing-daily.json</a> &mdash; Bing Daily 8-Day Wallpaper Mirror</li>',
-              '    <li><a href=\"./registry/wallpapers-curated.json\">/registry/wallpapers-curated.json</a> &mdash; Curated Wallpapers</li>',
-              '    <li><a href=\"./privacy.html\">/privacy.html</a> &mdash; Privacy Policy</li>',
-              '    <li><a href=\"./terms.html\">/terms.html</a> &mdash; Terms of Use &amp; Disclaimer</li>',
-              '  </ul>',
-              '  <h2>Hosted Sandbox Widgets</h2>',
-              '  <ul>',
-              '    ' + widgetLinks,
-              '  </ul>',
-              '</body>',
-              '</html>',
-            ].join('\n');
-
-            fs.writeFileSync(path.join('_site', 'index.html'), html + '\n');
-
-            if (fs.existsSync('PRIVACY.md')) {
-              const md = fs.readFileSync('PRIVACY.md', 'utf8');
-              const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-              const renderDoc = (title, body) => [
-                '<!doctype html>',
-                '<html lang=\"en\">',
-                '<head>',
-                '  <meta charset=\"utf-8\" />',
-                '  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />',
-                '  <title>' + title + '</title>',
-                '  <style>',
-                '    :root{color-scheme:light dark;--bg:#fafaf9;--fg:#18181b;--muted:#52525b;--card:#ffffff;--border:#e4e4e7}',
-                '    @media(prefers-color-scheme:dark){:root{--bg:#09090b;--fg:#f4f4f5;--muted:#a1a1aa;--card:#18181b;--border:#27272a}}',
-                '    body{font-family:system-ui,-apple-system,sans-serif;max-width:780px;margin:40px auto;padding:0 20px;background:var(--bg);color:var(--fg);line-height:1.65}',
-                '    pre{white-space:pre-wrap;font-family:inherit;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:24px;font-size:14px}',
-                '    a{color:inherit}',
-                '  </style>',
-                '</head>',
-                '<body>',
-                '  <p><a href=\"./\">&larr; OhMyTab Static Services</a></p>',
-                '  <pre>' + esc(body) + '</pre>',
-                '</body>',
-                '</html>',
-              ].join('\n') + '\n';
-              fs.writeFileSync(path.join('_site', 'privacy.html'), renderDoc('OhMyTab Privacy Policy', md));
-              if (fs.existsSync('TERMS.md')) {
-                fs.writeFileSync(path.join('_site', 'terms.html'), renderDoc('OhMyTab Terms of Use & Disclaimer', fs.readFileSync('TERMS.md', 'utf8')));
-              }
-            }
-          "
+      - name: Assemble _site artifact (SPA + /registry/* + legal pages)
+        run: pnpm pages:assemble
 
       - name: Setup Pages
         uses: actions/configure-pages@v5

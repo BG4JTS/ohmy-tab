@@ -4,6 +4,8 @@ node_modules/
 # WXT build & generated artifacts
 .output/
 .wxt/
+_site/
+site/dist/
 
 # Testing & coverage
 coverage/
