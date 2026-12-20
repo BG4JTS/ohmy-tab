@@ -19,6 +19,7 @@ Open-source, privacy-first New Tab for Chrome & Edge — ultra-lightweight, endl
 
 <p>
   <a href="./package.json"><img src="https://img.shields.io/badge/v1.0.0-111113?style=for-the-badge" alt="Version 1.0.0" /></a>
+  <a href="https://microsoftedge.microsoft.com/addons/detail/ohmytab/loificcpdpeijdiobkndeajbemeegkka"><img src="https://img.shields.io/badge/Edge_Add--ons-立即安装-0078D7?style=for-the-badge&logo=microsoftedge&logoColor=white" alt="在 Microsoft Edge 加载项商店安装" /></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/GPL--3.0-111113?style=for-the-badge" alt="License GPL-3.0" /></a>
   <img src="https://img.shields.io/badge/Chrome_%26_Edge-MV3-111113?style=for-the-badge" alt="Chrome and Edge MV3" />
   <img src="https://img.shields.io/badge/冷启动-%3C16ms_零白屏-2563eb?style=for-the-badge" alt="冷启动低于 16ms" />
