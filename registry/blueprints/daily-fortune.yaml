@@ -1,0 +1,63 @@
+schemaVersion: 1
+id: daily-fortune
+version: 1.0.0
+name:
+  en: Daily Fortune
+  zh: 每日运势 · 今日宜忌
+description:
+  en: Offline deterministic fortune draw with dev-friendly do/don't tips & re-draw.
+  zh: 纯离线确定性每日签等与宜忌，支持点击重新抽签。
+author: OhMyTab Official
+category: creative
+icon: ph:Sparkle
+defaultSize: 2x2
+supportedSizes: [2x1, 2x2, 4x2]
+surfaceStyle: card
+permissions:
+  storage: true
+  domains: []
+  browser: []
+  lan: false
+sources:
+  seed:
+    type: system
+    kind: daily-seed
+  lot:
+    type: local-kv
+    key: lot
+    defaultValue: ""
+actions:
+  redraw:
+    type: kv-random-pick
+    key: lot
+    items:
+      - 大吉 · 万事顺遂
+      - 中吉 · 稳步推进
+      - 小吉 · 好运将至
+      - 平 · 安心摸鱼
+      - 上上签 · 灵感爆棚
+layout:
+  type: stack
+  direction: vertical
+  gap: xs
+  children:
+    - type: header
+      title: "今日运势 · {{data.seed.dateKey}}"
+      icon: ph:Sparkle
+      badge: 再抽一签
+      action: redraw
+    - type: badge
+      label: '{{data.lot | default:"大吉 · 灵感满格"}}'
+      tone: primary
+      action: redraw
+    - type: text
+      value: '宜：{{data.seed.yiIndex | pickByIndex:"提交 PR,重构旧代码,整理桌面,喝杯美式,早点下班,学新框架,备份配置,散步吹风,写周报,点份好吃的"}}'
+      size: xs
+    - type: text
+      value: '忌：{{data.seed.jiIndex | pickByIndex:"周五下午上线,忘写单测,熬夜修 Bug,盲改正则,无脑 Force Push,空腹喝咖啡,乱装不明插件,硬扛不沟通,连开三小时会,裸删数据库"}}'
+      size: xs
+      tone: muted
+    - type: text
+      value: "幸运色：{{data.seed.luckyColor}} · 幸运数：{{data.seed.luckyNumber}}"
+      size: xs
+      tone: tertiary

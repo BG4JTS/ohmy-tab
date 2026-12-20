@@ -278,6 +278,39 @@ function applyPipe(value: unknown, pipeExpr: string): unknown {
     case 'length':
       if (Array.isArray(value) || typeof value === 'string') return value.length;
       return 0;
+    case 'pickByDay': {
+      const pool = Array.isArray(value)
+        ? value
+        : String(value ?? '')
+            .split(/[,，|]/)
+            .map((s) => s.trim())
+            .filter(Boolean);
+      if (pool.length === 0) return rawArg ?? '';
+      const now = new Date();
+      const dayKey = `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
+      let hash = 2166136261;
+      const salt = rawArg ?? '';
+      const seedStr = `${dayKey}:${salt}`;
+      for (let i = 0; i < seedStr.length; i += 1) {
+        hash ^= seedStr.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+      }
+      return pool[(hash >>> 0) % pool.length];
+    }
+    case 'pickByIndex': {
+      const pool = String(rawArg ?? '')
+        .split(/[,，|]/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+      if (pool.length === 0) return value ?? '';
+      const idx = Math.abs(Math.floor(Number(value) || 0));
+      return pool[idx % pool.length];
+    }
+    case 'split':
+      return String(value ?? '')
+        .split(rawArg || ',')
+        .map((s) => s.trim())
+        .filter(Boolean);
     default:
       return value;
   }

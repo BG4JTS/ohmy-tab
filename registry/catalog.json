@@ -1,6 +1,6 @@
 {
   "schemaVersion": 3,
-  "updatedAt": "2026-12-18T00:00:00.000Z",
+  "updatedAt": "2026-12-20T00:00:00.000Z",
   "declarativeWidgets": [
     {
       "schemaVersion": 1,
@@ -379,6 +379,903 @@
             "items": "data.trends.items",
             "showDate": true,
             "showSource": false
+          }
+        ]
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "id": "ical-agenda",
+      "version": "1.0.0",
+      "name": { "en": "iCal Agenda", "zh": "iCal 日程预告" },
+      "description": {
+        "en": "Subscribe to Google, Apple, or Feishu .ics calendar feeds locally.",
+        "zh": "订阅 Google / Apple / 飞书 .ics 日历链接，实时预告近期日程。"
+      },
+      "author": "OhMyTab Official",
+      "category": "time",
+      "icon": "ph:CalendarBlank",
+      "defaultSize": "4x2",
+      "supportedSizes": ["2x2", "4x2", "4x3"],
+      "surfaceStyle": "card",
+      "permissions": {
+        "storage": false,
+        "domains": [],
+        "browser": [],
+        "lan": false
+      },
+      "configSchema": [
+        {
+          "key": "icalUrl",
+          "type": "string",
+          "label": { "en": "Calendar .ics URL", "zh": "日历 .ics 地址" },
+          "default": "https://calendar.google.com/calendar/ical/en.usa%23holiday%40group.v.calendar.google.com/public/basic.ics"
+        }
+      ],
+      "sources": {
+        "cal": {
+          "type": "ical",
+          "url": "{{config.icalUrl}}",
+          "daysAhead": 14,
+          "limit": 8,
+          "refreshSeconds": 900
+        }
+      },
+      "actions": {},
+      "layout": {
+        "type": "stack",
+        "direction": "vertical",
+        "gap": "sm",
+        "children": [
+          {
+            "type": "header",
+            "title": "Agenda",
+            "icon": "ph:CalendarBlank",
+            "badge": "{{data.cal.todayCount | default:0}} today"
+          },
+          {
+            "type": "list",
+            "items": "data.cal.events",
+            "titleField": "title",
+            "subtitleField": "location",
+            "metaField": "startAt",
+            "emptyText": "No upcoming events."
+          }
+        ]
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "id": "top-sites-grid",
+      "version": "1.0.0",
+      "name": { "en": "Top Sites Grid", "zh": "最常访问站点" },
+      "description": {
+        "en": "Offline shortcut grid using the optional browser topSites permission.",
+        "zh": "按需授权读取浏览器最常访问站点的离线导航卡片。"
+      },
+      "author": "OhMyTab Official",
+      "category": "productivity",
+      "icon": "ph:Compass",
+      "defaultSize": "4x2",
+      "supportedSizes": ["2x2", "4x2"],
+      "surfaceStyle": "card",
+      "permissions": {
+        "storage": false,
+        "domains": [],
+        "browser": ["topSites"],
+        "lan": false
+      },
+      "configSchema": [],
+      "sources": {
+        "sites": {
+          "type": "browser",
+          "api": "topSites",
+          "limit": 12
+        }
+      },
+      "actions": {},
+      "layout": {
+        "type": "stack",
+        "direction": "vertical",
+        "gap": "sm",
+        "children": [
+          {
+            "type": "header",
+            "title": "Top Sites",
+            "icon": "ph:Compass",
+            "badge": "{{data.sites.items | length}}"
+          },
+          {
+            "type": "link-grid",
+            "items": "data.sites.items",
+            "columns": 3,
+            "showFavicon": true,
+            "emptyText": "Grant Top Sites permission to show frequent shortcuts."
+          }
+        ]
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "id": "world-clock-multi",
+      "version": "1.0.0",
+      "name": { "en": "World Clock Multi", "zh": "多时区世界时钟" },
+      "description": {
+        "en": "Offline local time paired with your configured global time zones.",
+        "zh": "纯离线本地时间与多时区世界时钟看板。"
+      },
+      "author": "OhMyTab Official",
+      "category": "time",
+      "icon": "ph:Globe",
+      "defaultSize": "2x2",
+      "supportedSizes": ["2x1", "2x2", "4x2"],
+      "surfaceStyle": "card",
+      "permissions": { "storage": false, "domains": [], "browser": [], "lan": false },
+      "configSchema": [],
+      "sources": {
+        "zones": { "type": "local-kv", "builtinBinding": "worldClocks" }
+      },
+      "actions": {},
+      "layout": {
+        "type": "stack",
+        "direction": "vertical",
+        "gap": "sm",
+        "children": [
+          { "type": "header", "title": "World Time", "icon": "ph:Globe" },
+          {
+            "type": "live-clock",
+            "showDate": true,
+            "showLunar": false,
+            "worldClocksSource": "zones"
+          }
+        ]
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "id": "cn-hot-board",
+      "version": "1.0.0",
+      "name": { "en": "CN Hot Board", "zh": "中文聚合热榜" },
+      "description": {
+        "en": "Switchable Zhihu, Bilibili, Weibo, or IT Home hot list via dailyhot://.",
+        "zh": "支持切换知乎 / B站 / 微博 / IT之家实时热榜的聚合资讯卡片。"
+      },
+      "author": "OhMyTab Official",
+      "category": "reading",
+      "icon": "ph:Flame",
+      "defaultSize": "4x2",
+      "supportedSizes": ["2x2", "4x2", "4x3"],
+      "surfaceStyle": "card",
+      "permissions": {
+        "storage": false,
+        "domains": ["api-hot.imsyy.top"],
+        "browser": [],
+        "lan": false
+      },
+      "configSchema": [
+        {
+          "key": "board",
+          "type": "select",
+          "label": { "en": "Board Source", "zh": "热榜平台" },
+          "default": "zhihu",
+          "options": [
+            { "value": "zhihu", "label": { "en": "Zhihu", "zh": "知乎热榜" } },
+            { "value": "bilibili", "label": { "en": "Bilibili", "zh": "B站热门" } },
+            { "value": "weibo", "label": { "en": "Weibo", "zh": "微博热搜" } },
+            { "value": "ithome", "label": { "en": "IT Home", "zh": "IT之家" } }
+          ]
+        }
+      ],
+      "sources": {
+        "hot": {
+          "type": "rss-atom",
+          "url": "dailyhot://{{config.board}}",
+          "limit": 10,
+          "refreshSeconds": 600
+        }
+      },
+      "actions": {
+        "refresh": { "type": "refresh" }
+      },
+      "layout": {
+        "type": "stack",
+        "direction": "vertical",
+        "gap": "sm",
+        "children": [
+          {
+            "type": "header",
+            "title": "热榜 · {{config.board | upper}}",
+            "icon": "ph:Flame",
+            "badge": "Refresh",
+            "action": "refresh"
+          },
+          {
+            "type": "feed",
+            "items": "data.hot.items",
+            "showDate": false,
+            "showSource": false,
+            "emptyText": "Unable to load hot board right now."
+          }
+        ]
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "id": "hacker-news-top",
+      "version": "1.0.0",
+      "name": { "en": "Hacker News Top", "zh": "HN 极客资讯" },
+      "description": {
+        "en": "Latest front-page stories from Hacker News with one-click refresh.",
+        "zh": "聚合 Hacker News 首页精选技术文章，一键刷新直达原文。"
+      },
+      "author": "OhMyTab Official",
+      "category": "developer",
+      "icon": "ph:Terminal",
+      "defaultSize": "4x2",
+      "supportedSizes": ["2x2", "4x2", "4x3"],
+      "surfaceStyle": "card",
+      "permissions": {
+        "storage": false,
+        "domains": ["hnrss.org"],
+        "browser": [],
+        "lan": false
+      },
+      "configSchema": [
+        {
+          "key": "feed",
+          "type": "select",
+          "label": { "en": "Section", "zh": "板块" },
+          "default": "frontpage",
+          "options": [
+            { "value": "frontpage", "label": { "en": "Front Page", "zh": "首页精选" } },
+            { "value": "best", "label": { "en": "Best", "zh": "最佳" } },
+            { "value": "show", "label": { "en": "Show HN", "zh": "Show HN" } }
+          ]
+        }
+      ],
+      "sources": {
+        "hn": {
+          "type": "rss-atom",
+          "url": "https://hnrss.org/{{config.feed}}?count=10",
+          "limit": 10,
+          "refreshSeconds": 600
+        }
+      },
+      "actions": {
+        "refresh": { "type": "refresh" }
+      },
+      "layout": {
+        "type": "stack",
+        "direction": "vertical",
+        "gap": "sm",
+        "children": [
+          {
+            "type": "header",
+            "title": "Hacker News",
+            "icon": "ph:Terminal",
+            "badge": "{{config.feed | upper}}",
+            "action": "refresh"
+          },
+          {
+            "type": "feed",
+            "items": "data.hn.items",
+            "showDate": true,
+            "showSource": false
+          }
+        ]
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "id": "homelab-status",
+      "version": "1.0.0",
+      "name": { "en": "Service Status", "zh": "服务存活看板" },
+      "description": {
+        "en": "Public JSON status check card (fork locally to enable lan: true for Homelab).",
+        "zh": "公开服务 JSON 状态监测卡片（本地自建可开启 lan: true 监测内网 Homelab）。"
+      },
+      "author": "OhMyTab Official",
+      "category": "developer",
+      "icon": "ph:HardDrives",
+      "defaultSize": "2x2",
+      "supportedSizes": ["2x2", "4x2"],
+      "surfaceStyle": "card",
+      "permissions": {
+        "storage": false,
+        "domains": ["www.githubstatus.com"],
+        "browser": [],
+        "lan": false
+      },
+      "configSchema": [
+        {
+          "key": "label",
+          "type": "string",
+          "label": { "en": "Service Name", "zh": "服务名称" },
+          "default": "GitHub"
+        },
+        {
+          "key": "statusUrl",
+          "type": "string",
+          "label": { "en": "JSON Status URL", "zh": "状态 JSON 地址" },
+          "default": "https://www.githubstatus.com/api/v2/status.json"
+        }
+      ],
+      "sources": {
+        "svc": {
+          "type": "http-json",
+          "url": "{{config.statusUrl}}",
+          "refreshSeconds": 180,
+          "fallback": {
+            "status": { "description": "Check offline", "indicator": "none" }
+          }
+        }
+      },
+      "actions": {
+        "refresh": { "type": "refresh" }
+      },
+      "layout": {
+        "type": "stack",
+        "direction": "vertical",
+        "gap": "sm",
+        "children": [
+          {
+            "type": "header",
+            "title": "{{config.label | default:\"Service\"}}",
+            "icon": "ph:HardDrives",
+            "badge": "Ping",
+            "action": "refresh"
+          },
+          {
+            "type": "metric",
+            "label": "Health",
+            "value": "{{data.svc.status.indicator | default:\"unknown\" | upper}}",
+            "delta": "{{data.svc.status.description | default:\"Waiting...\"}}"
+          }
+        ]
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "id": "crypto-sparkline",
+      "version": "1.0.0",
+      "name": { "en": "Crypto 7D Trend", "zh": "加密货币 7 日走势" },
+      "description": {
+        "en": "Live price and 7-day sparkline powered by CoinGecko public API.",
+        "zh": "基于 CoinGecko 公开接口的实时价格与 7 日迷你走势图。"
+      },
+      "author": "OhMyTab Official",
+      "category": "finance",
+      "icon": "ph:TrendUp",
+      "defaultSize": "2x2",
+      "supportedSizes": ["2x2", "4x2"],
+      "surfaceStyle": "card",
+      "permissions": {
+        "storage": false,
+        "domains": ["api.coingecko.com"],
+        "browser": [],
+        "lan": false
+      },
+      "configSchema": [
+        {
+          "key": "coin",
+          "type": "select",
+          "label": { "en": "Asset", "zh": "币种" },
+          "default": "bitcoin",
+          "options": [
+            {
+              "value": "bitcoin",
+              "label": { "en": "Bitcoin (BTC)", "zh": "比特币 (BTC)" }
+            },
+            {
+              "value": "ethereum",
+              "label": { "en": "Ethereum (ETH)", "zh": "以太坊 (ETH)" }
+            },
+            {
+              "value": "solana",
+              "label": { "en": "Solana (SOL)", "zh": "Solana (SOL)" }
+            }
+          ]
+        }
+      ],
+      "sources": {
+        "market": {
+          "type": "http-json",
+          "url": "https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids={{config.coin}}&sparkline=true",
+          "refreshSeconds": 600,
+          "fallback": [
+            {
+              "current_price": 0,
+              "price_change_percentage_24h": 0,
+              "sparkline_in_7d": { "price": [42, 44, 43, 46, 45, 48, 47] }
+            }
+          ]
+        }
+      },
+      "actions": {},
+      "layout": {
+        "type": "stack",
+        "direction": "vertical",
+        "gap": "sm",
+        "children": [
+          {
+            "type": "header",
+            "title": "{{config.coin | upper}}",
+            "icon": "ph:TrendUp",
+            "badge": "7D"
+          },
+          {
+            "type": "metric",
+            "label": "USD",
+            "value": "${{data.market[0].current_price | fixed:0}}",
+            "delta": "{{data.market[0].price_change_percentage_24h | fixed:2}}%"
+          },
+          {
+            "type": "sparkline",
+            "values": "data.market[0].sparkline_in_7d.price",
+            "tone": "primary",
+            "height": 36,
+            "showArea": true
+          }
+        ]
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "id": "hitokoto-poetry",
+      "version": "1.0.0",
+      "name": { "en": "Hitokoto & Poetry", "zh": "一言 / 每日诗词" },
+      "description": {
+        "en": "Poetic daily lines via Hitokoto with instant offline fallback.",
+        "zh": "每日一句中文诗词与灵感一言，内置优雅离线兜底。"
+      },
+      "author": "OhMyTab Official",
+      "category": "reading",
+      "icon": "ph:Sparkle",
+      "defaultSize": "4x2",
+      "supportedSizes": ["2x1", "2x2", "4x2"],
+      "surfaceStyle": "minimal",
+      "permissions": {
+        "storage": false,
+        "domains": ["v1.hitokoto.cn"],
+        "browser": [],
+        "lan": false
+      },
+      "configSchema": [],
+      "sources": {
+        "quote": {
+          "type": "http-json",
+          "url": "https://v1.hitokoto.cn/?c=i&c=d&encode=json",
+          "refreshSeconds": 1800,
+          "fallback": {
+            "hitokoto": "山重水复疑无路，柳暗花明又一村。",
+            "from": "陆游"
+          }
+        }
+      },
+      "actions": {
+        "nextQuote": { "type": "refresh" }
+      },
+      "layout": {
+        "type": "stack",
+        "direction": "vertical",
+        "gap": "sm",
+        "justify": "center",
+        "children": [
+          {
+            "type": "text",
+            "value": "{{data.quote.hitokoto | default:\"山重水复疑无路，柳暗花明又一村。\"}}",
+            "size": "md",
+            "weight": "medium",
+            "lines": 3,
+            "action": "nextQuote"
+          },
+          {
+            "type": "text",
+            "value": "—— {{data.quote.from | default:\"陆游\"}}",
+            "size": "xs",
+            "tone": "muted"
+          }
+        ]
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "id": "water-intake-tracker",
+      "version": "1.0.0",
+      "name": { "en": "Water Intake Tracker", "zh": "每日饮水打卡" },
+      "description": {
+        "en": "Tap to log each cup of water offline toward your daily goal.",
+        "zh": "纯离线点击记录每日饮水杯数，直观查看喝水进度条。"
+      },
+      "author": "OhMyTab Official",
+      "category": "productivity",
+      "icon": "ph:Heart",
+      "defaultSize": "2x1",
+      "supportedSizes": ["2x1", "2x2"],
+      "surfaceStyle": "card",
+      "permissions": { "storage": true, "domains": [], "browser": [], "lan": false },
+      "configSchema": [
+        {
+          "key": "goalCups",
+          "type": "number",
+          "label": { "en": "Daily Goal (cups)", "zh": "每日目标（杯）" },
+          "default": 8,
+          "min": 4,
+          "max": 16,
+          "step": 1
+        }
+      ],
+      "sources": {
+        "cups": { "type": "local-kv", "key": "cups", "defaultValue": 0 }
+      },
+      "actions": {
+        "addCup": {
+          "type": "kv-cycle",
+          "key": "cups",
+          "items": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+        },
+        "resetCups": {
+          "type": "kv-set",
+          "key": "cups",
+          "value": 0
+        }
+      },
+      "layout": {
+        "type": "stack",
+        "direction": "vertical",
+        "gap": "sm",
+        "children": [
+          {
+            "type": "header",
+            "title": "Water",
+            "icon": "ph:Heart",
+            "badge": "+1 Cup",
+            "action": "addCup"
+          },
+          {
+            "type": "progress",
+            "value": "{{data.cups | default:0}}",
+            "max": "{{config.goalCups | default:8}}",
+            "label": "{{data.cups | default:0}} / {{config.goalCups | default:8}} cups",
+            "showPercent": true,
+            "tone": "primary"
+          }
+        ]
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "id": "bilibili-up-pulse",
+      "version": "1.0.0",
+      "name": { "en": "Bilibili UP Pulse", "zh": "B站 UP 主动态" },
+      "description": {
+        "en": "Track your favorite Bilibili creator updates via rsshub://.",
+        "zh": "通过 rsshub:// 实时追踪关注的 B站 UP 主最新视频与动态。"
+      },
+      "author": "OhMyTab Official",
+      "category": "reading",
+      "icon": "ph:Pulse",
+      "defaultSize": "4x2",
+      "supportedSizes": ["2x2", "4x2", "4x3"],
+      "surfaceStyle": "card",
+      "permissions": {
+        "storage": false,
+        "domains": ["rsshub.app"],
+        "browser": [],
+        "lan": false
+      },
+      "configSchema": [
+        {
+          "key": "uid",
+          "type": "string",
+          "label": { "en": "Bilibili UID", "zh": "UP 主 UID" },
+          "default": "1265680561"
+        }
+      ],
+      "sources": {
+        "dynamics": {
+          "type": "rss-atom",
+          "url": "rsshub://bilibili/user/video/{{config.uid}}",
+          "limit": 8,
+          "refreshSeconds": 900
+        }
+      },
+      "actions": {
+        "refresh": { "type": "refresh" }
+      },
+      "layout": {
+        "type": "stack",
+        "direction": "vertical",
+        "gap": "sm",
+        "children": [
+          {
+            "type": "header",
+            "title": "B站 UP 动态",
+            "icon": "ph:Pulse",
+            "badge": "UID {{config.uid}}",
+            "action": "refresh"
+          },
+          {
+            "type": "feed",
+            "items": "data.dynamics.items",
+            "showDate": true,
+            "showSource": false,
+            "emptyText": "No recent Bilibili updates."
+          }
+        ]
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "id": "daily-fortune",
+      "version": "1.0.0",
+      "name": { "en": "Daily Fortune", "zh": "每日运势 · 今日宜忌" },
+      "description": {
+        "en": "Offline deterministic fortune draw with dev-friendly do/don't tips & re-draw.",
+        "zh": "纯离线确定性每日签等与宜忌（适配程序员/打工人梗），支持点击重新抽签。"
+      },
+      "author": "OhMyTab Official",
+      "category": "creative",
+      "icon": "ph:Sparkle",
+      "defaultSize": "2x2",
+      "supportedSizes": ["2x1", "2x2", "4x2"],
+      "surfaceStyle": "card",
+      "permissions": { "storage": true, "domains": [], "browser": [], "lan": false },
+      "configSchema": [],
+      "sources": {
+        "seed": { "type": "system", "kind": "daily-seed" },
+        "lot": { "type": "local-kv", "key": "lot", "defaultValue": "" }
+      },
+      "actions": {
+        "redraw": {
+          "type": "kv-random-pick",
+          "key": "lot",
+          "items": [
+            "大吉 · 万事顺遂",
+            "中吉 · 稳步推进",
+            "小吉 · 好运将至",
+            "平 · 安心摸鱼",
+            "上上签 · 灵感爆棚"
+          ]
+        }
+      },
+      "layout": {
+        "type": "stack",
+        "direction": "vertical",
+        "gap": "xs",
+        "children": [
+          {
+            "type": "header",
+            "title": "今日运势 · {{data.seed.dateKey}}",
+            "icon": "ph:Sparkle",
+            "badge": "再抽一签",
+            "action": "redraw"
+          },
+          {
+            "type": "badge",
+            "label": "{{data.lot | default:\"大吉 · 灵感满格\"}}",
+            "tone": "primary",
+            "action": "redraw"
+          },
+          {
+            "type": "text",
+            "value": "宜：{{data.seed.yiIndex | pickByIndex:\"提交 PR,重构旧代码,整理桌面,喝杯美式,早点下班,学新框架,备份配置,散步吹风,写周报,点份好吃的\"}}",
+            "size": "xs",
+            "tone": "default"
+          },
+          {
+            "type": "text",
+            "value": "忌：{{data.seed.jiIndex | pickByIndex:\"周五下午上线,忘写单测,熬夜修 Bug,盲改正则,无脑 Force Push,空腹喝咖啡,乱装不明插件,硬扛不沟通,连开三小时会,裸删数据库\"}}",
+            "size": "xs",
+            "tone": "muted"
+          },
+          {
+            "type": "text",
+            "value": "幸运色：{{data.seed.luckyColor}} · 幸运数：{{data.seed.luckyNumber}}",
+            "size": "xs",
+            "tone": "tertiary"
+          }
+        ]
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "id": "meal-decider",
+      "version": "1.0.0",
+      "name": { "en": "What to Eat", "zh": "今天吃什么 · 随机决策" },
+      "description": {
+        "en": "One-tap offline meal & drink decider with customizable candidate list.",
+        "zh": "治愈选择困难症的纯离线随机抽签器，支持自定义早午晚餐与奶茶清单。"
+      },
+      "author": "OhMyTab Official",
+      "category": "creative",
+      "icon": "ph:Lightning",
+      "defaultSize": "2x1",
+      "supportedSizes": ["2x1", "2x2"],
+      "surfaceStyle": "card",
+      "permissions": { "storage": true, "domains": [], "browser": [], "lan": false },
+      "configSchema": [
+        {
+          "key": "candidates",
+          "type": "string",
+          "label": { "en": "Options (comma-separated)", "zh": "候选清单（逗号分隔）" },
+          "default": "兰州拉面,黄焖鸡米饭,寿司便当,麻辣烫,牛肉汉堡,沙县小吃,轻食沙拉,烤肉拌饭,螺蛳粉,番茄牛腩饭"
+        }
+      ],
+      "sources": {
+        "pick": { "type": "local-kv", "key": "pick", "defaultValue": "点击帮我选" }
+      },
+      "actions": {
+        "roll": {
+          "type": "kv-random-pick",
+          "key": "pick",
+          "itemsTemplate": "{{config.candidates}}"
+        }
+      },
+      "layout": {
+        "type": "stack",
+        "direction": "vertical",
+        "gap": "sm",
+        "children": [
+          {
+            "type": "header",
+            "title": "今天吃什么",
+            "icon": "ph:Lightning",
+            "badge": "换一个",
+            "action": "roll"
+          },
+          {
+            "type": "text",
+            "value": "{{data.pick | default:\"点击帮我选\"}}",
+            "size": "lg",
+            "weight": "bold",
+            "tone": "primary",
+            "action": "roll"
+          }
+        ]
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "id": "holiday-countdown",
+      "version": "1.0.0",
+      "name": { "en": "Holiday & Payday", "zh": "摸鱼 & 放假倒计时" },
+      "description": {
+        "en": "Offline countdowns to off-work, Friday, payday, and the next public holiday.",
+        "zh": "纯离线计算距离下班、周五、发薪日与下一法定节假日的倒计时和本周进度条。"
+      },
+      "author": "OhMyTab Official",
+      "category": "time",
+      "icon": "ph:Timer",
+      "defaultSize": "2x2",
+      "supportedSizes": ["2x1", "2x2", "4x2"],
+      "surfaceStyle": "card",
+      "permissions": { "storage": false, "domains": [], "browser": [], "lan": false },
+      "configSchema": [
+        {
+          "key": "offWorkHour",
+          "type": "number",
+          "label": { "en": "Off-work Hour (0-23)", "zh": "下班时间（小时）" },
+          "default": 18,
+          "min": 0,
+          "max": 23,
+          "step": 1
+        },
+        {
+          "key": "paydayDay",
+          "type": "number",
+          "label": { "en": "Payday (1-28)", "zh": "发薪日（号）" },
+          "default": 25,
+          "min": 1,
+          "max": 28,
+          "step": 1
+        }
+      ],
+      "sources": {
+        "cd": { "type": "system", "kind": "holiday-countdown" }
+      },
+      "actions": {},
+      "layout": {
+        "type": "stack",
+        "direction": "vertical",
+        "gap": "sm",
+        "children": [
+          {
+            "type": "header",
+            "title": "摸鱼倒计时",
+            "icon": "ph:Timer",
+            "badge": "{{data.cd.offWorkLabel}}"
+          },
+          {
+            "type": "grid",
+            "columns": 2,
+            "gap": "sm",
+            "children": [
+              {
+                "type": "metric",
+                "label": "距{{data.cd.nextHolidayName}}",
+                "value": "{{data.cd.daysToNextHoliday}}",
+                "unit": "天"
+              },
+              {
+                "type": "metric",
+                "label": "距发薪日",
+                "value": "{{data.cd.daysToPayday}}",
+                "unit": "天"
+              }
+            ]
+          },
+          {
+            "type": "progress",
+            "value": "{{data.cd.weekProgressPercent}}",
+            "max": 100,
+            "label": "本周进度 · 距周五 {{data.cd.daysToFriday}} 天",
+            "showPercent": true,
+            "tone": "primary"
+          }
+        ]
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "id": "daily-fun-fact",
+      "version": "1.0.0",
+      "name": { "en": "Daily Fun Fact", "zh": "每日冷知识" },
+      "description": {
+        "en": "Offline curated trivia card — tap to flip to another surprising fact.",
+        "zh": "纯离线精选有趣冷知识卡片，轻点即可切换下一条脑洞。"
+      },
+      "author": "OhMyTab Official",
+      "category": "creative",
+      "icon": "ph:Star",
+      "defaultSize": "2x2",
+      "supportedSizes": ["2x1", "2x2", "4x2"],
+      "surfaceStyle": "minimal",
+      "permissions": { "storage": true, "domains": [], "browser": [], "lan": false },
+      "configSchema": [],
+      "sources": {
+        "fact": {
+          "type": "local-kv",
+          "key": "fact",
+          "defaultValue": "章鱼有三颗心脏，且血液呈蓝色。"
+        }
+      },
+      "actions": {
+        "nextFact": {
+          "type": "kv-random-pick",
+          "key": "fact",
+          "items": [
+            "章鱼有三颗心脏，且血液呈蓝色。",
+            "蜂蜜是唯一几乎不会变质的天然食物。",
+            "香蕉在植物学上其实是浆果，而草莓不是。",
+            "电脑术语 Bug 源自 1947 年卡在继电器里的真飞蛾。",
+            "海豚睡觉时只有一半大脑休息，另一半保持清醒。",
+            "太空中完全安静，因为声音无法在真空中传播。",
+            "猫头鹰的眼球其实是管状的，所以它必须转头看四周。",
+            "北极熊的皮肤实际上是黑色的，毛发则是透明中空的。"
+          ]
+        }
+      },
+      "layout": {
+        "type": "stack",
+        "direction": "vertical",
+        "gap": "sm",
+        "justify": "center",
+        "children": [
+          {
+            "type": "header",
+            "title": "每日冷知识",
+            "icon": "ph:Star",
+            "badge": "换一条",
+            "action": "nextFact"
+          },
+          {
+            "type": "text",
+            "value": "{{data.fact | default:\"章鱼有三颗心脏，且血液呈蓝色。\"}}",
+            "size": "md",
+            "weight": "medium",
+            "lines": 4,
+            "action": "nextFact"
           }
         ]
       }

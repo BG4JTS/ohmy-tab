@@ -17,6 +17,7 @@ import type {
   DeclarativePermissions,
   DeclarativeWidgetSpec,
 } from './schema';
+import { buildDailySeedContext, buildHolidayCountdownContext } from './system-sources';
 
 const DECL_KV_PREFIX = 'omt:l2:decl-kv:';
 const DECL_KV_MAX_BYTES = 64 * 1024;
@@ -439,10 +440,20 @@ export function parseIcalDocument(
 
 function buildSystemSourceData(
   kind: Extract<DeclarativeDataSource, { type: 'system' }>['kind'],
+  config: Record<string, unknown> = {},
 ): unknown {
   const now = new Date();
   if (kind === 'time') {
     return buildDateContext(now);
+  }
+  if (kind === 'daily-seed') {
+    return buildDailySeedContext(now);
+  }
+  if (kind === 'holiday-countdown') {
+    const offWorkHour =
+      typeof config.offWorkHour === 'number' ? config.offWorkHour : 18;
+    const paydayDay = typeof config.paydayDay === 'number' ? config.paydayDay : 25;
+    return buildHolidayCountdownContext(now, offWorkHour, paydayDay);
   }
   if (kind === 'year-progress') {
     const year = now.getFullYear();
@@ -548,7 +559,7 @@ export async function resolveDeclarativeSource(
       return { ok: true, data: source.data };
 
     case 'system':
-      return { ok: true, data: buildSystemSourceData(source.kind) };
+      return { ok: true, data: buildSystemSourceData(source.kind, ctx.config) };
 
     case 'local-kv': {
       if (source.builtinBinding) {

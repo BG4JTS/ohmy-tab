@@ -62,10 +62,23 @@ export function DeclarativeWidgetHost({
     (s) => s.updateDesktopWidgetConfig,
   );
 
-  const spec = useMemo(
-    () => specOverride ?? resolveDeclarativeSpecById(widgetId),
-    [specOverride, widgetId],
-  );
+  const [sourceData, setSourceData] = useState<Record<string, unknown>>({});
+  const [sourceErrors, setSourceErrors] = useState<Record<string, string>>({});
+  const [refreshNonce, setRefreshNonce] = useState(0);
+  const [otaRev, setOtaRev] = useState(0);
+  const [configOpen, setConfigOpen] = useState(false);
+
+  const spec = useMemo(() => {
+    void otaRev;
+    return specOverride ?? resolveDeclarativeSpecById(widgetId);
+  }, [specOverride, widgetId, otaRev]);
+
+  useEffect(() => {
+    if (previewMode || specOverride || typeof window === 'undefined') return;
+    const onOta = () => setOtaRev((r) => r + 1);
+    window.addEventListener('omt:ota-updated', onOta);
+    return () => window.removeEventListener('omt:ota-updated', onOta);
+  }, [previewMode, specOverride]);
 
   const resolvedConfig = useMemo(
     () =>
@@ -74,11 +87,6 @@ export function DeclarativeWidgetHost({
         : (instanceConfig ?? {}),
     [spec, instanceConfig],
   );
-
-  const [sourceData, setSourceData] = useState<Record<string, unknown>>({});
-  const [sourceErrors, setSourceErrors] = useState<Record<string, string>>({});
-  const [refreshNonce, setRefreshNonce] = useState(0);
-  const [configOpen, setConfigOpen] = useState(false);
 
   const loadSources = useCallback(
     async (forceRefresh = false) => {
@@ -161,6 +169,48 @@ export function DeclarativeWidgetHost({
               : prev,
           );
           break;
+        case 'kv-cycle': {
+          const pool =
+            action.items && action.items.length > 0
+              ? action.items
+              : action.itemsTemplate
+                ? interpolateTemplate(action.itemsTemplate, ctx)
+                    .split(/[,，|]/)
+                    .map((s) => s.trim())
+                    .filter(Boolean)
+                : [];
+          if (pool.length === 0) break;
+          handleKvMutate(action.key, (prev) => {
+            const current = prev !== undefined ? prev : ctx.data?.[action.key];
+            const curIdx = pool.findIndex((it) => String(it) === String(current));
+            const nextIdx =
+              curIdx === -1 ? 0 : (curIdx + (action.step ?? 1)) % pool.length;
+            return pool[nextIdx];
+          });
+          break;
+        }
+        case 'kv-random-pick': {
+          const pool =
+            action.items && action.items.length > 0
+              ? action.items
+              : action.itemsTemplate
+                ? interpolateTemplate(action.itemsTemplate, ctx)
+                    .split(/[,，|]/)
+                    .map((s) => s.trim())
+                    .filter(Boolean)
+                : [];
+          if (pool.length === 0) break;
+          handleKvMutate(action.key, (prev) => {
+            if (pool.length === 1) return pool[0];
+            const candidates =
+              action.avoidRepeat !== false
+                ? pool.filter((it) => String(it) !== String(prev))
+                : pool;
+            const list = candidates.length > 0 ? candidates : pool;
+            return list[Math.floor(Math.random() * list.length)];
+          });
+          break;
+        }
         case 'open-config':
           setConfigOpen(true);
           break;

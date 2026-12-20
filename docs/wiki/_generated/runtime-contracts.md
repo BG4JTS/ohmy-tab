@@ -9,7 +9,10 @@
 | `omt:cache:bing-gallery:` | `src/wallpapers/providers/bing-provider.ts` |
 | `omt:cache:bing-wp:` | `src/utils/wallpaper-services.ts` |
 | `omt:cache:network-profile:v1` | `src/wallpapers/network-router.ts` |
-| `omt:cache:registry-catalog:v3` | `src/marketplace/registry-client.ts` |
+| `omt:cache:ota-presets:v1` | `src/marketplace/ota-manager.ts` |
+| `omt:cache:ota-runtime-config:v1` | `src/marketplace/ota-manager.ts` |
+| `omt:cache:ota-state:v1` | `src/marketplace/ota-manager.ts` |
+| `omt:cache:registry-catalog:v3` | `src/marketplace/ota-manager.ts`, `src/marketplace/registry-client.ts` |
 | `omt:cache:version-check:v1` | `src/marketplace/update-checker.ts` |
 | `omt:l1:locale` | `src/i18n/core.ts` |
 | `omt:l1:onboarding` | `src/utils/onboarding-storage.ts` |

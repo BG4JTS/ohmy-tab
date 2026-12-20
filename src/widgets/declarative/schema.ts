@@ -150,6 +150,8 @@ export const DeclarativeDataSourceSchema = v.variant('type', [
       'context',
       'weather-context',
       'calendar-context',
+      'daily-seed',
+      'holiday-countdown',
     ]),
   }),
 ]);
@@ -192,6 +194,20 @@ export const DeclarativeActionSchema = v.variant('type', [
     type: v.literal('kv-remove'),
     key: SafeIdentifierSchema,
     itemId: v.pipe(v.string(), v.minLength(1), v.maxLength(128)),
+  }),
+  v.object({
+    type: v.literal('kv-cycle'),
+    key: SafeIdentifierSchema,
+    items: v.optional(v.pipe(v.array(v.unknown()), v.minLength(1), v.maxLength(128))),
+    itemsTemplate: v.optional(v.pipe(v.string(), v.maxLength(1024))),
+    step: v.optional(v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(16)), 1),
+  }),
+  v.object({
+    type: v.literal('kv-random-pick'),
+    key: SafeIdentifierSchema,
+    items: v.optional(v.pipe(v.array(v.unknown()), v.minLength(1), v.maxLength(200))),
+    itemsTemplate: v.optional(v.pipe(v.string(), v.maxLength(2048))),
+    avoidRepeat: v.optional(v.boolean(), true),
   }),
   v.object({
     type: v.literal('open-config'),

@@ -37,14 +37,24 @@ flowchart LR
 - **`registry-client.ts`**:
   - Fetches `catalog.json` from configured `registryBaseUrl` or `DEFAULT_REGISTRY_CDNS` with ETag / 6-hour local cache (`omt:cache:registry-catalog:v2`).
   - Ships `OFFLINE_FALLBACK_CATALOG` so the Marketplace tab remains functional completely offline.
+- **`ota-schema.ts` & `ota-manager.ts`**:
+  - Store-Safe declarative content OTA engine (pure JSON, zero remote code execution).
+  - Fetches `ota-manifest.json` with ETag `If-None-Match` / 304 checks (5h TTL, jsDelivr primary + GitHub Pages backup) and selectively refreshes `catalog.json`, `presets.json`, and `runtime-config.json` only when revisions advance.
+  - Valibot + prototype-pollution guard rolls back cleanly to previous L2 cache on any bad payload.
+  - Hot-updates installed declarative widget specs when semver versions increase while strictly preserving user `config` and `local-kv` data, emitting `omt:ota-updated`.
 - **`update-checker.ts`**:
-  - Compares installed extension version against `registry/version.json` to notify users of new releases without telemetry.
+  - Supports `version.json` `schemaVersion: 1 | 2` with per-channel status (`edge`, `chrome`, `github`) and optional bilingual announcements.
+  - Detects runtime channel (`detectRuntimeChannel()`) and surfaces `edge-reviewing` / `chrome-store` / `github-release` update advice.
 
 ## 3. Static Registry Assets (`registry/`)
 
-- `registry/catalog.json`: Master index of official sandboxed widgets.
-- `registry/version.json`: Latest release version metadata.
+- `registry/ota-manifest.json`: Master OTA revision manifest for `catalog`, `presets`, `runtimeConfig`, and `version`.
+- `registry/catalog.json`: Master index of 21 official declarative widgets (utility, news, developer, and interactive fun widgets) + sandboxed reference widgets + curated apps.
+- `registry/presets.json`: OTA theme color seeds and curated workspace templates.
+- `registry/runtime-config.json`: Hot-swappable public mirror endpoints (`rsshub`, `dailyHot`, `newsNow`, `iconCdn`), recommended search engines, and fallback quotes.
+- `registry/version.json`: Release version metadata (`schemaVersion: 2`) with channel statuses (`edge`, `chrome`, `github`) and optional announcements.
 - `registry/bing-daily.json` & `registry/wallpapers-curated.json`: Curated wallpaper feeds (auto-synced by `.github/workflows/sync-bing.yml`).
+- `registry/blueprints/*.yaml`: YAML blueprint sources for official declarative widgets (including `daily-fortune`, `meal-decider`, `holiday-countdown`, and `daily-fun-fact`).
 - `registry/widgets/*`: Official reference sandboxed widgets (`year-progress`, `github-repo-pulse`, `particle-clock`, `pixel-pomodoro`, `rss-reader`), each containing `manifest.json`, `index.html`, and bundled `omt-sdk.iife.js` (+ optional `omt-preset.css`).
 
 ## 4. Common Modification Recipes

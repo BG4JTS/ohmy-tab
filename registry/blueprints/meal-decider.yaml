@@ -1,0 +1,53 @@
+schemaVersion: 1
+id: meal-decider
+version: 1.0.0
+name:
+  en: What to Eat
+  zh: 今天吃什么 · 随机决策
+description:
+  en: One-tap offline meal & drink decider with customizable candidate list.
+  zh: 治愈选择困难症的纯离线随机抽签器，支持自定义早午晚餐与奶茶清单。
+author: OhMyTab Official
+category: creative
+icon: ph:Lightning
+defaultSize: 2x1
+supportedSizes: [2x1, 2x2]
+surfaceStyle: card
+permissions:
+  storage: true
+  domains: []
+  browser: []
+  lan: false
+configSchema:
+  - key: candidates
+    type: string
+    label:
+      en: Options (comma-separated)
+      zh: 候选清单（逗号分隔）
+    default: 兰州拉面,黄焖鸡米饭,寿司便当,麻辣烫,牛肉汉堡,沙县小吃,轻食沙拉,烤肉拌饭,螺蛳粉,番茄牛腩饭
+sources:
+  pick:
+    type: local-kv
+    key: pick
+    defaultValue: 点击帮我选
+actions:
+  roll:
+    type: kv-random-pick
+    key: pick
+    itemsTemplate: "{{config.candidates}}"
+layout:
+  type: stack
+  direction: vertical
+  gap: sm
+  children:
+    - type: header
+      title: 今天吃什么
+      icon: ph:Lightning
+      badge: 换一个
+      action: roll
+    - type: text
+      value: '{{data.pick | default:"点击帮我选"}}'
+      size: lg
+      weight: bold
+      tone: primary
+      action: roll

@@ -1,0 +1,70 @@
+schemaVersion: 1
+id: holiday-countdown
+version: 1.0.0
+name:
+  en: Holiday & Payday
+  zh: 摸鱼 & 放假倒计时
+description:
+  en: Offline countdowns to off-work, Friday, payday, and the next public holiday.
+  zh: 纯离线计算距离下班、周五、发薪日与下一法定节假日的倒计时和本周进度条。
+author: OhMyTab Official
+category: time
+icon: ph:Timer
+defaultSize: 2x2
+supportedSizes: [2x1, 2x2, 4x2]
+surfaceStyle: card
+permissions:
+  storage: false
+  domains: []
+  browser: []
+  lan: false
+configSchema:
+  - key: offWorkHour
+    type: number
+    label:
+      en: Off-work Hour (0-23)
+      zh: 下班时间（小时）
+    default: 18
+    min: 0
+    max: 23
+    step: 1
+  - key: paydayDay
+    type: number
+    label:
+      en: Payday (1-28)
+      zh: 发薪日（号）
+    default: 25
+    min: 1
+    max: 28
+    step: 1
+sources:
+  cd:
+    type: system
+    kind: holiday-countdown
+layout:
+  type: stack
+  direction: vertical
+  gap: sm
+  children:
+    - type: header
+      title: 摸鱼倒计时
+      icon: ph:Timer
+      badge: "{{data.cd.offWorkLabel}}"
+    - type: grid
+      columns: 2
+      gap: sm
+      children:
+        - type: metric
+          label: "距{{data.cd.nextHolidayName}}"
+          value: "{{data.cd.daysToNextHoliday}}"
+          unit: 天
+        - type: metric
+          label: 距发薪日
+          value: "{{data.cd.daysToPayday}}"
+          unit: 天
+    - type: progress
+      value: "{{data.cd.weekProgressPercent}}"
+      max: 100
+      label: "本周进度 · 距周五 {{data.cd.daysToFriday}} 天"
+      showPercent: true
+      tone: primary

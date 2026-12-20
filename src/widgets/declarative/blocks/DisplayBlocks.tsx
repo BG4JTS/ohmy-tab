@@ -30,40 +30,52 @@ const TEXT_WEIGHT = {
   bold: 'font-bold',
 } as const;
 
-export function TextBlock({ node, ctx }: BlockRenderProps<TextBlockNode>) {
+export function TextBlock({ node, ctx, onAction }: BlockRenderProps<TextBlockNode>) {
   const content = interpolateTemplate(node.value, ctx);
   const size = TEXT_SIZE[node.size ?? 'sm'];
   const weight = TEXT_WEIGHT[node.weight ?? 'normal'];
   const mono = node.mono ? 'font-mono tabular-nums' : '';
   const truncate = node.truncate ? 'truncate' : '';
+  const cls = `${size} ${weight} ${mono} ${truncate} leading-snug ${node.className ?? ''}`;
+  const textStyle = {
+    color: resolveToneColor(node.tone),
+    ...(node.lines && !node.truncate
+      ? {
+          display: '-webkit-box',
+          WebkitLineClamp: node.lines,
+          WebkitBoxOrient: 'vertical' as const,
+          overflow: 'hidden',
+        }
+      : {}),
+  };
+
+  if (node.action) {
+    return (
+      <button
+        type="button"
+        onClick={() => onAction(node.action, ctx)}
+        className={`omt-focus-ring cursor-pointer border-0 bg-transparent p-0 text-left ${cls}`}
+        style={textStyle}
+      >
+        {content}
+      </button>
+    );
+  }
 
   return (
-    <p
-      className={`${size} ${weight} ${mono} ${truncate} leading-snug ${node.className ?? ''}`}
-      style={{
-        color: resolveToneColor(node.tone),
-        ...(node.lines && !node.truncate
-          ? {
-              display: '-webkit-box',
-              WebkitLineClamp: node.lines,
-              WebkitBoxOrient: 'vertical',
-              overflow: 'hidden',
-            }
-          : {}),
-      }}
-    >
+    <p className={cls} style={textStyle}>
       {content}
     </p>
   );
 }
 
-export function BadgeBlock({ node, ctx }: BlockRenderProps<BadgeBlockNode>) {
+export function BadgeBlock({ node, ctx, onAction }: BlockRenderProps<BadgeBlockNode>) {
   const label = interpolateTemplate(node.label, ctx);
   const tone =
     node.tone === 'primary' || node.tone === 'tertiary' || node.tone === 'danger'
       ? node.tone
       : 'secondary';
-  return (
+  const badgeEl = (
     <Badge
       tone={tone}
       className={`inline-flex items-center gap-1 ${node.className ?? ''}`}
@@ -74,18 +86,32 @@ export function BadgeBlock({ node, ctx }: BlockRenderProps<BadgeBlockNode>) {
       <span>{label}</span>
     </Badge>
   );
+  if (node.action) {
+    return (
+      <button
+        type="button"
+        onClick={() => onAction(node.action, ctx)}
+        className="omt-focus-ring inline-flex shrink-0 cursor-pointer rounded-full border-0 bg-transparent p-0"
+      >
+        {badgeEl}
+      </button>
+    );
+  }
+  return badgeEl;
 }
 
-export function MetricBlock({ node, ctx }: BlockRenderProps<MetricBlockNode>) {
+export function MetricBlock({
+  node,
+  ctx,
+  onAction,
+}: BlockRenderProps<MetricBlockNode>) {
   const label = interpolateTemplate(node.label, ctx);
   const value = interpolateTemplate(node.value, ctx);
   const unit = node.unit ? interpolateTemplate(node.unit, ctx) : '';
   const delta = node.delta ? interpolateTemplate(node.delta, ctx) : '';
 
-  return (
-    <div
-      className={`omt-decl-metric flex min-w-0 flex-col gap-0.5 ${node.className ?? ''}`}
-    >
+  const inner = (
+    <>
       <div className="flex items-center gap-1.5">
         {node.icon ? (
           <BlockIcon uri={interpolateTemplate(node.icon, ctx)} size={14} />
@@ -132,6 +158,26 @@ export function MetricBlock({ node, ctx }: BlockRenderProps<MetricBlockNode>) {
           {delta}
         </span>
       ) : null}
+    </>
+  );
+
+  if (node.action) {
+    return (
+      <button
+        type="button"
+        onClick={() => onAction(node.action, ctx)}
+        className={`omt-decl-metric omt-focus-ring flex min-w-0 cursor-pointer flex-col gap-0.5 rounded-lg border-0 bg-transparent p-0 text-left ${node.className ?? ''}`}
+      >
+        {inner}
+      </button>
+    );
+  }
+
+  return (
+    <div
+      className={`omt-decl-metric flex min-w-0 flex-col gap-0.5 ${node.className ?? ''}`}
+    >
+      {inner}
     </div>
   );
 }

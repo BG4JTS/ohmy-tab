@@ -1,0 +1,55 @@
+schemaVersion: 1
+id: daily-fun-fact
+version: 1.0.0
+name:
+  en: Daily Fun Fact
+  zh: 每日冷知识
+description:
+  en: Offline curated trivia card — tap to flip to another surprising fact.
+  zh: 纯离线精选有趣冷知识卡片，轻点即可切换下一条脑洞。
+author: OhMyTab Official
+category: creative
+icon: ph:Star
+defaultSize: 2x2
+supportedSizes: [2x1, 2x2, 4x2]
+surfaceStyle: minimal
+permissions:
+  storage: true
+  domains: []
+  browser: []
+  lan: false
+sources:
+  fact:
+    type: local-kv
+    key: fact
+    defaultValue: 章鱼有三颗心脏，且血液呈蓝色。
+actions:
+  nextFact:
+    type: kv-random-pick
+    key: fact
+    items:
+      - 章鱼有三颗心脏，且血液呈蓝色。
+      - 蜂蜜是唯一几乎不会变质的天然食物。
+      - 香蕉在植物学上其实是浆果，而草莓不是。
+      - 电脑术语 Bug 源自 1947 年卡在继电器里的真飞蛾。
+      - 海豚睡觉时只有一半大脑休息，另一半保持清醒。
+      - 太空中完全安静，因为声音无法在真空中传播。
+      - 猫头鹰的眼球其实是管状的，所以它必须转头看四周。
+      - 北极熊的皮肤实际上是黑色的，毛发则是透明中空的。
+layout:
+  type: stack
+  direction: vertical
+  gap: sm
+  justify: center
+  children:
+    - type: header
+      title: 每日冷知识
+      icon: ph:Star
+      badge: 换一条
+      action: nextFact
+    - type: text
+      value: '{{data.fact | default:"章鱼有三颗心脏，且血液呈蓝色。"}}'
+      size: md
+      weight: medium
+      lines: 4
+      action: nextFact
