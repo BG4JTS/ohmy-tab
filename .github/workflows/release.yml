@@ -47,7 +47,7 @@ jobs:
           pnpm build:store
           pnpm audit:budget:store
 
-      - name: Package Store & Full MV3 Zips (Chrome & MS Edge)
+      - name: Package Full & Chrome Store-Safe MV3 Zips
         shell: bash
         run: |
           mkdir -p release-assets
@@ -57,9 +57,7 @@ jobs:
           cp .output/*-edge.zip release-assets/ohmytab-${GITHUB_REF_NAME#v}-edge-full.zip
           rm -f .output/*.zip
           pnpm zip:store
-          pnpm zip:edge:store
           cp .output/*-chrome.zip release-assets/ohmytab-${GITHUB_REF_NAME#v}-chrome-store.zip
-          cp .output/*-edge.zip release-assets/ohmytab-${GITHUB_REF_NAME#v}-edge-store.zip
           (cd release-assets && sha256sum *.zip > SHA256SUMS.txt)
           ls -lh release-assets/
 
