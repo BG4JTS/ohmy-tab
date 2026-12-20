@@ -144,16 +144,43 @@ export function MonolithManifesto({ locale }: MonolithManifestoProps) {
         <div className="hidden lg:col-span-4 lg:block" aria-hidden="true" />
 
         <div className="lg:col-span-8">
-          <p className="text-2xl font-normal leading-[1.36] tracking-[-0.025em] sm:text-4xl lg:text-[42px]">
-            <span className="block" style={{ color: 'var(--ink-secondary)' }}>
-              {t.manifesto[0]}
-            </span>
-            <span className="block" style={{ color: 'var(--ink-secondary)' }}>
-              {t.manifesto[1]}
-            </span>
-            <span className="mt-1 block" style={{ color: 'var(--ink)' }}>
-              {t.manifesto[2]}
-            </span>
+          <p className="text-2xl font-normal leading-[1.42] tracking-[-0.025em] sm:text-4xl lg:text-[42px]">
+            {locale === 'zh' ? (
+              <>
+                <span className="block" style={{ color: 'var(--ink-secondary)' }}>
+                  你每天打开新标签页 <span className="key-sweep">五十次</span>。
+                </span>
+                <span className="block" style={{ color: 'var(--ink-secondary)' }}>
+                  它不该用 <span className="key-sweep key-sweep-d1">广告与白屏</span>{' '}
+                  消耗你的注意力，
+                </span>
+                <span className="mt-1 block" style={{ color: 'var(--ink)' }}>
+                  也不该剥夺你{' '}
+                  <span className="key-sweep key-sweep-accent key-sweep-d2">
+                    调校器物的乐趣
+                  </span>
+                  。
+                </span>
+              </>
+            ) : (
+              <>
+                <span className="block" style={{ color: 'var(--ink-secondary)' }}>
+                  You open a new tab{' '}
+                  <span className="key-sweep">fifty times a day</span>.
+                </span>
+                <span className="block" style={{ color: 'var(--ink-secondary)' }}>
+                  Never{' '}
+                  <span className="key-sweep key-sweep-d1">ads and white flashes</span>,
+                </span>
+                <span className="mt-1 block" style={{ color: 'var(--ink)' }}>
+                  always{' '}
+                  <span className="key-sweep key-sweep-accent key-sweep-d2">
+                    built to be tuned
+                  </span>
+                  .
+                </span>
+              </>
+            )}
           </p>
 
           <dl className="rule mt-16 grid grid-cols-1 gap-8 border-t pt-10 sm:grid-cols-2">

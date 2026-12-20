@@ -55,16 +55,42 @@ export function PrivacyAndCoda({ locale, onOpenChromeModal }: PrivacyAndCodaProp
           <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
             <div className="lg:col-span-5">
               <h2
-                className="text-3xl font-medium leading-[1.12] tracking-[-0.035em] sm:text-4xl lg:text-5xl"
+                className="text-3xl font-medium leading-[1.15] tracking-[-0.035em] sm:text-4xl lg:text-5xl"
                 style={{ color: 'var(--ink)' }}
               >
-                {tp.heading}
+                {locale === 'zh' ? (
+                  <>
+                    隐私不是口号，是{' '}
+                    <span className="key-sweep key-sweep-accent">两行清单</span>。
+                  </>
+                ) : (
+                  <>
+                    Privacy is{' '}
+                    <span className="key-sweep key-sweep-accent">two lines</span> in
+                    manifest.json.
+                  </>
+                )}
               </h2>
               <p
                 className="mt-5 text-sm leading-relaxed sm:text-base"
                 style={{ color: 'var(--ink-secondary)' }}
               >
-                {tp.sub}
+                {locale === 'zh' ? (
+                  <>
+                    默认仅声明{' '}
+                    <span className="key-sweep">storage / unlimitedStorage</span>
+                    ，其余敏感权限{' '}
+                    <span className="key-sweep key-sweep-d1">默认全部未授权</span>
+                    。代码以 GPL-3.0 完全开源。
+                  </>
+                ) : (
+                  <>
+                    Only <span className="key-sweep">storage / unlimitedStorage</span>{' '}
+                    by default. Everything sensitive stays{' '}
+                    <span className="key-sweep key-sweep-d1">ungranted</span> until you
+                    opt in.
+                  </>
+                )}
               </p>
             </div>
 

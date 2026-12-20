@@ -273,16 +273,45 @@ export function WidgetAtlas({ locale }: WidgetAtlasProps) {
           </div>
           <div className="lg:col-span-8">
             <h2
-              className="text-3xl font-medium leading-[1.12] tracking-[-0.03em] sm:text-4xl lg:text-5xl"
+              className="text-3xl font-medium leading-[1.15] tracking-[-0.03em] sm:text-4xl lg:text-5xl"
               style={{ color: 'var(--ink)' }}
             >
-              {t.heading}
+              {locale === 'zh' ? (
+                <>
+                  30 款小组件，
+                  <span className="key-sweep key-sweep-accent">声明式免审核 OTA</span>{' '}
+                  热更新。
+                </>
+              ) : (
+                <>
+                  30 widgets,{' '}
+                  <span className="key-sweep key-sweep-accent">store-safe OTA</span>{' '}
+                  without review delays.
+                </>
+              )}
             </h2>
             <p
               className="mt-5 max-w-2xl text-sm leading-relaxed sm:text-base"
               style={{ color: 'var(--ink-secondary)' }}
             >
-              {t.sub}
+              {locale === 'zh' ? (
+                <>
+                  <span className="key-sweep">9 款离线核心</span> +{' '}
+                  <span className="key-sweep key-sweep-d1">21 款声明式 OTA</span>
+                  ，纯 JSON/YAML 双 CDN 分发，
+                  <span className="key-sweep key-sweep-d2">
+                    更新绝不覆盖你的本地配置
+                  </span>
+                  。
+                </>
+              ) : (
+                <>
+                  <span className="key-sweep">9 offline core</span> +{' '}
+                  <span className="key-sweep key-sweep-d1">21 declarative OTA</span> —
+                  pure JSON/YAML with{' '}
+                  <span className="key-sweep key-sweep-d2">zero remote code</span>.
+                </>
+              )}
             </p>
             <div className="mono mt-4 text-xs" style={{ color: 'var(--ink-dim)' }}>
               {t.otaLabel}: rev #{otaManifestJson.revision} ·{' '}

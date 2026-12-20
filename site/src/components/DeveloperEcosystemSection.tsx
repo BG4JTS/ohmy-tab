@@ -7,50 +7,56 @@ interface DeveloperEcosystemSectionProps {
 
 const CAPABILITIES_ZH = [
   {
-    code: 'CSS',
-    title: 'Pro CSS 工作室 & 安全逃生模式',
-    summary:
-      '内置完整 --omt-* 语义令牌与 data-omt-part 选择器自动补全，所写即所得。样式写坏导致界面错乱时，支持一键开启 Safe Style Mode 瞬间回退到纯净默认外观，绝不锁死页面。',
+    code: 'L3 · CSS',
+    title: 'Pro CSS 工作室',
+    punch: '改坏了也能一键秒回默认。',
+    highlight: '--omt-* 令牌自动补全 + Safe Style Mode',
+    rest: '，所写即所得，绝不锁死桌面。',
   },
   {
-    code: 'YAML',
-    title: '内置声明式组件编辑器',
-    summary:
-      '无需写一行 React 代码即可创作或改造组件。内置 YAML / JSON 蓝图编辑器，原生支持 7 条数据管线（static / http-json / rss-atom / ical / local-kv / browser / system）与零代码交互动作。',
+    code: 'NO-CODE · YAML',
+    title: '内置组件蓝图编辑器',
+    punch: '不写 React 也能造小组件。',
+    highlight: '7 条数据管线 + 声明式交互动作',
+    rest: '，支持 JSON/HTTP/RSS/iCal/本地 KV。',
   },
   {
-    code: 'SDK',
-    title: 'JS 开发者模式 & 四档安全护栏',
-    summary:
-      '面向高阶开发者提供 disabled / strict-local / allowlisted / experimental 四档权限阶梯与全局一键 Kill Switch。第三方 .omtw / .js 插件强制隔离在 Null-Origin 沙箱中，经 Valibot 校验的 omt:* RPC 桥与 @ohmytab/widget-sdk 通信。',
+    code: 'SANDBOX · JS',
+    title: 'JS 开发者模式 & SDK',
+    punch: '高自由度，零越权风险。',
+    highlight: '4 档权限开关 + 全局 Kill Switch',
+    rest: '，Null-Origin 沙箱与 @ohmytab/widget-sdk 隔离通信。',
   },
 ] as const;
 
 const CAPABILITIES_EN = [
   {
-    code: 'CSS',
-    title: 'Pro CSS Studio & Safe Style Recovery',
-    summary:
-      'Live custom CSS editor with --omt-* semantic token and data-omt-part selector autocomplete. If custom rules ever break your layout, one-click Safe Style Mode restores a clean canvas without losing your code.',
+    code: 'L3 · CSS',
+    title: 'Pro CSS Studio',
+    punch: 'Break nothing permanently.',
+    highlight: '--omt-* autocomplete + Safe Style Mode',
+    rest: ' with live preview and one-click clean rollback.',
   },
   {
-    code: 'YAML',
-    title: 'Embedded Declarative Widget Editor',
-    summary:
-      'Author or remix widgets in YAML/JSON with zero React boilerplate. Powered by a zero-eval runtime spanning 7 data pipelines (static, http-json, rss-atom, ical, local-kv, browser, system) and declarative actions.',
+    code: 'NO-CODE · YAML',
+    title: 'Declarative Widget Editor',
+    punch: 'Build widgets without React.',
+    highlight: '7 data pipelines + zero-eval actions',
+    rest: ' spanning HTTP JSON, RSS, iCal, and local KV.',
   },
   {
-    code: 'SDK',
-    title: 'JS Developer Mode & 4-Tier Guardrails',
-    summary:
-      'Four-tier Developer Options (disabled, strict-local, allowlisted, experimental) paired with a global Kill Switch. Third-party .omtw/.js widgets run in a Null-Origin MV3 sandbox over a Valibot-validated omt:* RPC bridge and @ohmytab/widget-sdk.',
+    code: 'SANDBOX · JS',
+    title: 'JS Dev Mode & SDK',
+    punch: 'Full power, hard boundaries.',
+    highlight: '4-tier guardrails + global Kill Switch',
+    rest: ' inside a Null-Origin sandbox over @ohmytab/widget-sdk.',
   },
 ] as const;
 
 const TECH_STACK = [
   {
     name: 'WXT · MV3',
-    roleZh: '跨 Chrome / Edge 构建框架',
+    roleZh: '跨 Chrome / Edge 现代扩展架构',
     roleEn: 'Cross-browser MV3 framework',
   },
   {
@@ -60,32 +66,32 @@ const TECH_STACK = [
   },
   {
     name: 'Tailwind CSS v4',
-    roleZh: '零运行时 CSS-in-JS 语义令牌',
+    roleZh: '零运行时 CSS-in-JS',
     roleEn: 'Zero-runtime semantic tokens',
   },
   {
     name: 'Zustand + Valibot',
-    roleZh: '原子切片订阅与强 Schema 校验',
-    roleEn: 'Atomic slices & schema validation',
+    roleZh: '原子切片与强 Schema 校验',
+    roleEn: 'Atomic slices & schema guard',
   },
   {
     name: 'Material Color Utilities',
-    roleZh: '原生 HCT 感知色阶与壁纸量化',
+    roleZh: '原生 HCT 色彩空间与量化',
     roleEn: 'HCT color space & quantization',
   },
   {
     name: 'WebGL2 + OPFS',
-    roleZh: 'WE .pkg 场景渲染与本地大文件缓存',
+    roleZh: 'WE .pkg 场景与本地流式缓存',
     roleEn: 'WE .pkg WebGL2 & local OPFS',
   },
   {
     name: 'Phosphor Icons',
-    roleZh: '构建期权重裁剪零冗余图标',
-    roleEn: 'Build-time pruned vector icons',
+    roleZh: '构建期按权重裁剪零冗余',
+    roleEn: 'Build-time pruned icons',
   },
   {
     name: 'Vitest + Playwright + Axe',
-    roleZh: '10 项 pnpm gate 自动化质量门禁',
+    roleZh: '10 项 pnpm gate 自动化门禁',
     roleEn: '10-gate automated QA & A11y',
   },
 ] as const;
@@ -103,12 +109,24 @@ export function DeveloperEcosystemSection({ locale }: DeveloperEcosystemSectionP
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-end">
           <div className="lg:col-span-7">
             <h2
-              className="text-3xl font-medium leading-[1.12] tracking-[-0.035em] sm:text-4xl lg:text-5xl"
+              className="text-3xl font-medium leading-[1.15] tracking-[-0.035em] sm:text-4xl lg:text-5xl"
               style={{ color: 'var(--ink)' }}
             >
-              {locale === 'zh'
-                ? '为折腾而生：自定义 CSS、蓝图编辑与 JS 沙箱。'
-                : 'Built for tinkerers: Custom CSS, Blueprint Editor, and JS Sandbox.'}
+              {locale === 'zh' ? (
+                <>
+                  为折腾而生：
+                  <span className="key-sweep key-sweep-accent">自定义 CSS</span>、
+                  <span className="key-sweep key-sweep-d1">组件编辑</span>与{' '}
+                  <span className="key-sweep key-sweep-d2">JS 沙箱</span>。
+                </>
+              ) : (
+                <>
+                  Built for tinkerers:{' '}
+                  <span className="key-sweep key-sweep-accent">Custom CSS</span>,{' '}
+                  <span className="key-sweep key-sweep-d1">YAML Editor</span> &{' '}
+                  <span className="key-sweep key-sweep-d2">JS Sandbox</span>.
+                </>
+              )}
             </h2>
           </div>
           <div className="lg:col-span-5">
@@ -117,38 +135,40 @@ export function DeveloperEcosystemSection({ locale }: DeveloperEcosystemSectionP
               style={{ color: 'var(--ink-secondary)' }}
             >
               {locale === 'zh'
-                ? '普通用户开箱即用；极客与开发者可以一路下钻到底层 CSS、声明式 YAML 蓝图乃至独立 JS 沙箱扩展，每一步都有安全兜底。'
-                : 'Effortless on day one, endlessly hackable when you want more — from live CSS tokens to declarative YAML blueprints and isolated JS sandbox widgets.'}
+                ? '开箱顺手，下钻无上限——每一层定制都自带安全兜底。'
+                : 'Effortless on day one, endlessly hackable when you want more — with hard safety rails at every layer.'}
             </p>
           </div>
         </div>
 
-        {/* 3 Open Architectural Columns: Custom CSS / Widget Editor / JS Developer Sandbox */}
-        <div className="rule mt-14 grid grid-cols-1 gap-10 border-t pt-10 lg:grid-cols-3">
+        {/* Spotlight 3-Column Capabilities (Hover Illuminates + Sweeps Top Accent Hairline) */}
+        <div className="spotlight-list rule mt-14 grid grid-cols-1 gap-10 border-t pt-0 lg:grid-cols-3">
           {items.map((item) => (
-            <div key={item.code}>
-              <div className="flex items-baseline gap-3">
-                <span className="mono text-xs" style={{ color: 'var(--accent)' }}>
-                  {item.code}
-                </span>
-                <h3
-                  className="text-lg font-medium tracking-tight"
-                  style={{ color: 'var(--ink)' }}
-                >
-                  {item.title}
-                </h3>
+            <div key={item.code} className="spotlight-item pt-8">
+              <div className="mono text-xs" style={{ color: 'var(--accent)' }}>
+                {item.code}
               </div>
+              <h3
+                className="mt-2 text-xl font-medium tracking-tight"
+                style={{ color: 'var(--ink)' }}
+              >
+                {item.title}
+              </h3>
+              <p className="mt-2 text-sm font-medium" style={{ color: 'var(--ink)' }}>
+                {item.punch}
+              </p>
               <p
-                className="mt-3.5 text-sm leading-relaxed"
+                className="mt-2.5 text-sm leading-relaxed"
                 style={{ color: 'var(--ink-secondary)' }}
               >
-                {item.summary}
+                <span className="key-sweep">{item.highlight}</span>
+                {item.rest}
               </p>
             </div>
           ))}
         </div>
 
-        {/* Clean Hairlined Tech Stack Matrix */}
+        {/* Interactive Spotlight Tech Stack Matrix */}
         <div className="mt-20">
           <div
             className="mono mb-4 text-xs tracking-[0.14em] uppercase"
@@ -158,9 +178,12 @@ export function DeveloperEcosystemSection({ locale }: DeveloperEcosystemSectionP
               ? '技术栈与工程底座（Zero Bloat · Zero Telemetry）'
               : 'TECHNOLOGY STACK & ENGINEERING FOUNDATION'}
           </div>
-          <div className="rule grid grid-cols-1 border-t sm:grid-cols-2 lg:grid-cols-4">
+          <div className="spotlight-list rule grid grid-cols-1 border-t sm:grid-cols-2 lg:grid-cols-4">
             {TECH_STACK.map((tech) => (
-              <div key={tech.name} className="rule border-b py-5 sm:pr-6">
+              <div
+                key={tech.name}
+                className="spotlight-item rule border-b py-5 sm:pr-6"
+              >
                 <div
                   className="mono text-sm font-medium"
                   style={{ color: 'var(--ink)' }}

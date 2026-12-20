@@ -44,93 +44,116 @@ const WE_SCENES = [
   },
 ] as const;
 
+const WE_PUNCHLINES = [
+  {
+    metric: '.pkg',
+    labelZh: 'WE 原生 2D 场景流式解包',
+    labelEn: 'Native WE .pkg 2D scenes',
+  },
+  {
+    metric: '12',
+    labelZh: 'WebGL2 GLSL 着色器 & 粒子',
+    labelEn: 'GLSL shaders & 2D particles',
+  },
+  {
+    metric: '0% GPU',
+    labelZh: '切离标签页瞬间自动休眠',
+    labelEn: 'Instant suspend when hidden',
+  },
+  {
+    metric: '0 后台',
+    labelZh: '不装桌面客户端、零常驻进程',
+    labelEn: 'Zero resident desktop daemon',
+  },
+] as const;
+
 const WE_ARCHITECTURE_ZH = [
   {
     code: '01',
-    title: 'PKGV 流式解包器 · 本地 OPFS 持久化',
-    spec: 'pkg-unpacker.ts · PKGV\\d{4} · Blob.slice · 可执行文件拦截',
-    detail:
-      '直接拖入 Steam 创意工坊下载的 Wallpaper Engine .pkg 2D 场景包，通过 Blob.slice 分片流式解包至本地 OPFS（/packs/<id>/），不占爆内存，下次开新标签毫秒级冷恢复。',
+    title: 'PKGV 流式解包 → OPFS',
+    lead: '拖入即跑，不爆内存。',
+    highlight: 'PKGV 流式解包至本地 OPFS',
+    rest: '，自动拦截可执行文件，下次开新标签毫秒级冷恢复。',
   },
   {
     code: '02',
-    title: '全格式 TEX 纹理硬件解码引擎',
-    spec: 'tex-decoder.ts · TEXV / TEXI / TEXB0001–0004 / TEXS0001–0003',
-    detail:
-      '完整支持内嵌 PNG / WebP / JPEG / GIF / MP4、S3TC DXT1/3/5 与 BC7 GPU 压缩纹理直传、RGBA/Float 原始格式以及多帧精灵图（Sprite Sheets）。',
+    title: 'TEX 全格式 GPU 解码',
+    lead: '原画质直传显存。',
+    highlight: 'TEXV/TEXI/TEXB/TEXS 与 S3TC/BC7',
+    rest: '、内嵌 MP4/WebP 及多帧精灵图全部原生解码。',
   },
   {
     code: '03',
-    title: '12 种原生 WebGL2 GLSL 特效 & 2D 粒子发射器',
-    spec: 'waterripple · waterwaves · foliage · godrays · bloom · shake · scroll · blur · tint · pulse · blend · opacity',
-    detail:
-      '完整解析 scene.json → models/*.json → materials/*.json → *.tex 三级资产链，硬件加速渲染正交图层、12 种着色器特效、2D 粒子系统、鼠标视差与 BGM FFT 音频律动。',
+    title: '12 种 GLSL + 2D 粒子',
+    lead: '水波、飘叶、光束、音频律动。',
+    highlight: 'WebGL2 60fps 硬件渲染',
+    rest: '，支持鼠标视差与 BGM FFT 频谱联动。',
   },
   {
     code: '04',
-    title: 'WE Web 交互包 & 4K 视频壁纸 · Null-Origin 沙箱',
-    spec: 'pack-sandbox.html · project.json 属性实时调校 · 无同源权限',
-    detail:
-      '完整兼容 Wallpaper Engine 的 Web 与 Video 类型动态包，运行在严格隔离的 MV3 Null-Origin 沙箱中，自动解析 project.json 生成颜色、滑块、开关与下拉实时控件。',
+    title: 'WE Web / 4K 视频沙箱',
+    lead: '安全隔离，参数可调。',
+    highlight: 'Null-Origin MV3 沙箱',
+    rest: '运行 Web/视频包，自动解析 project.json 生成实时滑块。',
   },
   {
     code: '05',
-    title: '7 大壁纸来源 · 深浅模式双场景独立绑定',
-    spec: 'WE .pkg · WE Web/Video · 7 套生成式画布 · Bing · Unsplash · Wallhaven · NASA / Pexels',
-    detail:
-      '为浅色与深色模式分别绑定独立动态场景，随系统昼夜自动切换并可选联动 M3 重新取色；所有配置直接写入纯文本 Dotfiles。',
+    title: '7 大壁纸源 & 昼夜双绑定',
+    lead: '深浅模式各配一套壁纸。',
+    highlight: '系统切换自动联动 M3 取色',
+    rest: '，同时内置 7 套生成式画布与 Bing / Unsplash / Wallhaven。',
   },
   {
     code: '06',
-    title: '切后台 0% GPU 休眠 · 一键进入 Showcase 沉浸赏图',
-    spec: 'visibilitychange 自动挂起 · 零后台常驻进程 · Hold Space / 全屏沉浸',
-    detail:
-      '不需要在电脑后台常驻任何重型桌面客户端。当你离开新标签页的瞬间，WebGL2 / Canvas / 视频循环全部自动挂起归零；点击全屏按钮或长按 Space 立即隐藏全部 UI 纯粹欣赏动态壁纸。',
+    title: '切后台 0% GPU 休眠',
+    lead: '看时鲜活，离开归零。',
+    highlight: 'visibilitychange 自动冻结渲染循环',
+    rest: '，点右上角或长按 Space 即刻隐藏全部 UI 赏图。',
   },
 ] as const;
 
 const WE_ARCHITECTURE_EN = [
   {
     code: '01',
-    title: 'PKGV Streaming Unpacker · Local OPFS Storage',
-    spec: 'pkg-unpacker.ts · PKGV\\d{4} · Blob.slice · Executable Blocking',
-    detail:
-      'Drop Wallpaper Engine .pkg 2D scene archives straight into the browser. Stream-unpacks via Blob.slice into local OPFS (/packs/<id>/) with zero RAM spikes and instant cold restore.',
+    title: 'PKGV Streaming → OPFS',
+    lead: 'Drop in, zero RAM spikes.',
+    highlight: 'Stream-unpacks PKGV into local OPFS',
+    rest: ' with executable blocking and instant cold restore.',
   },
   {
     code: '02',
-    title: 'Full TEX Hardware Texture Decoder',
-    spec: 'tex-decoder.ts · TEXV / TEXI / TEXB0001–0004 / TEXS0001–0003',
-    detail:
-      'Decodes embedded PNG / WebP / JPEG / GIF / MP4, direct GPU upload for S3TC DXT1/3/5 and BC7 compressed textures, raw RGBA/Float formats, and multi-frame sprite sheets.',
+    title: 'Hardware TEX Decoder',
+    lead: 'Native GPU texture upload.',
+    highlight: 'TEXV/TEXI/TEXB/TEXS, S3TC & BC7',
+    rest: ', embedded MP4/WebP, and multi-frame sprite sheets.',
   },
   {
     code: '03',
-    title: '12 Native WebGL2 GLSL Effects & 2D Particle Emitters',
-    spec: 'waterripple · waterwaves · foliage · godrays · bloom · shake · scroll · blur · tint · pulse · blend · opacity',
-    detail:
-      'Resolves the full 3-tier asset chain (scene.json → models → materials → .tex), rendering orthographic layers, 12 GLSL shaders, 2D particle emitters, pointer parallax, and BGM FFT audio reactivity.',
+    title: '12 GLSL Shaders + Particles',
+    lead: 'Ripples, foliage, godrays, audio.',
+    highlight: '60fps WebGL2 hardware rendering',
+    rest: ' with pointer parallax and BGM FFT spectrum reactivity.',
   },
   {
     code: '04',
-    title: 'WE Web & 4K Video Packs · Null-Origin MV3 Sandbox',
-    spec: 'pack-sandbox.html · Live project.json Properties · Strict Isolation',
-    detail:
-      'Runs Wallpaper Engine Web and Video packs inside a strict null-origin MV3 sandbox, auto-generating live color, slider, toggle, and dropdown controls from project.json.',
+    title: 'WE Web & 4K Video Sandbox',
+    lead: 'Isolated and live-tunable.',
+    highlight: 'Null-Origin MV3 sandbox',
+    rest: ' auto-generates live property sliders straight from project.json.',
   },
   {
     code: '05',
-    title: '7 Backdrop Engines · Light / Dark Dual-Scene Linking',
-    spec: 'WE .pkg · WE Web/Video · 7 Procedural Canvases · Bing · Unsplash · Wallhaven · NASA / Pexels',
-    detail:
-      'Bind independent dynamic scenes to Light and Dark modes with optional automatic Material You M3 seed extraction on system switch.',
+    title: '7 Sources & Mode Linking',
+    lead: 'Independent Light / Dark scenes.',
+    highlight: 'Auto-syncs Material You M3 seed',
+    rest: ', plus 7 procedural canvases and Bing / Unsplash / Wallhaven.',
   },
   {
     code: '06',
-    title: '0% GPU When Hidden · One-Click Showcase Mode',
-    spec: 'visibilitychange Instant Suspend · Zero Resident Daemon · Hold Space',
-    detail:
-      'No heavy resident desktop app burning power in the background. The instant you switch tabs, WebGL2, canvas, and video loops freeze to 0% GPU. Open Showcase anytime to dissolve all UI.',
+    title: '0% GPU When Hidden',
+    lead: 'Alive on focus, zero at rest.',
+    highlight: 'Instant visibilitychange suspend',
+    rest: ' — click Fullscreen or hold Space anytime for Showcase Mode.',
   },
 ] as const;
 
@@ -188,7 +211,7 @@ export function WallpaperSection({ locale, onOpenShowcase }: WallpaperSectionPro
       id="wallpapers"
       className="scroll-mt-16 mx-auto max-w-[1600px] px-5 py-24 sm:px-8 sm:py-36 lg:px-12 lg:py-44"
     >
-      {/* Monumental WE Pillar Header — Exact Same Display Sans Font as Hero */}
+      {/* Monumental WE Pillar Header */}
       <div ref={topReveal.ref} data-visible={topReveal.visible} className="reveal">
         <div
           className="type-giant-stat font-medium select-none"
@@ -200,12 +223,24 @@ export function WallpaperSection({ locale, onOpenShowcase }: WallpaperSectionPro
         <div className="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-12">
           <div className="lg:col-span-6">
             <h2
-              className="text-2xl font-medium leading-[1.16] tracking-[-0.03em] sm:text-4xl"
+              className="text-2xl font-medium leading-[1.2] tracking-[-0.03em] sm:text-4xl"
               style={{ color: 'var(--ink)' }}
             >
-              {locale === 'zh'
-                ? '把 Wallpaper Engine 装进浏览器，切后台 0% GPU。'
-                : 'Native Wallpaper Engine inside your browser. 0% GPU when hidden.'}
+              {locale === 'zh' ? (
+                <>
+                  把{' '}
+                  <span className="key-sweep key-sweep-accent">Wallpaper Engine</span>{' '}
+                  装进浏览器，切后台{' '}
+                  <span className="key-sweep key-sweep-d1">0% GPU</span>。
+                </>
+              ) : (
+                <>
+                  Native{' '}
+                  <span className="key-sweep key-sweep-accent">Wallpaper Engine</span>{' '}
+                  in your browser.{' '}
+                  <span className="key-sweep key-sweep-d1">0% GPU</span> when hidden.
+                </>
+              )}
             </h2>
           </div>
           <div className="lg:col-span-6">
@@ -213,15 +248,49 @@ export function WallpaperSection({ locale, onOpenShowcase }: WallpaperSectionPro
               className="text-sm leading-relaxed sm:text-base"
               style={{ color: 'var(--ink-secondary)' }}
             >
-              {locale === 'zh'
-                ? '无需常驻桌面客户端、零常驻后台进程。直接导入你的 Wallpaper Engine .pkg 2D 场景包、Web 交互壁纸与 4K 视频壁纸，在本地浏览器中以 WebGL2 60fps 运行，并自动为 Material Design 3 实时提取环境色。'
-                : 'Zero resident desktop daemon. Import Wallpaper Engine .pkg 2D scenes, Web packs, and 4K videos straight into local OPFS, running at 60fps WebGL2 with automatic Material You M3 palette extraction.'}
+              {locale === 'zh' ? (
+                <>
+                  <span className="key-sweep">不装客户端、零常驻后台</span>——直接导入{' '}
+                  <span className="key-sweep key-sweep-d1">.pkg / Web / 4K 视频</span>{' '}
+                  动态壁纸，以 WebGL2 60fps 本地运行，并联动 M3 实时取色。
+                </>
+              ) : (
+                <>
+                  <span className="key-sweep">Zero resident daemon</span> — import{' '}
+                  <span className="key-sweep key-sweep-d1">.pkg, Web, or 4K video</span>{' '}
+                  packs straight into local OPFS with live Material You M3 palette sync.
+                </>
+              )}
             </p>
           </div>
         </div>
 
-        {/* Interactive 3-Scene WE Showcase Stage with Visible Full-Screen Showcase Trigger */}
-        <div ref={stageRef} className="mt-14">
+        {/* 1-Glance Scannable 4-Metric Kinetic Bar */}
+        <div className="rule mt-12 grid grid-cols-2 gap-6 border-y py-7 lg:grid-cols-4">
+          {WE_PUNCHLINES.map((p, idx) => (
+            <div
+              key={p.metric}
+              className="punch-item"
+              style={{ transitionDelay: `${idx * 90}ms` }}
+            >
+              <div
+                className="mono text-2xl font-medium tracking-tight sm:text-3xl"
+                style={{ color: idx === 2 ? 'var(--accent)' : 'var(--ink)' }}
+              >
+                {p.metric}
+              </div>
+              <div
+                className="mt-1.5 text-xs sm:text-sm"
+                style={{ color: 'var(--ink-secondary)' }}
+              >
+                {locale === 'zh' ? p.labelZh : p.labelEn}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Interactive 3-Scene WE Showcase Stage */}
+        <div ref={stageRef} className="mt-12">
           <div className="cinema-plate relative aspect-[16/9] w-full overflow-hidden bg-[#080a0d]">
             <video
               ref={videoRef}
@@ -262,7 +331,6 @@ export function WallpaperSection({ locale, onOpenShowcase }: WallpaperSectionPro
               />
             )}
 
-            {/* Visible WOW Trigger: Full-Viewport Live WE Showcase Mode */}
             <div className="absolute right-4 bottom-4 z-20 flex items-center gap-3">
               <button
                 type="button"
@@ -285,7 +353,6 @@ export function WallpaperSection({ locale, onOpenShowcase }: WallpaperSectionPro
             </div>
           </div>
 
-          {/* Hairline 3-Scene Selector Rail */}
           <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-3">
             {WE_SCENES.map((sc, i) => {
               const active = sceneIdx === i;
@@ -324,7 +391,6 @@ export function WallpaperSection({ locale, onOpenShowcase }: WallpaperSectionPro
             })}
           </div>
 
-          {/* Clear Wallpaper Copyright & Demo Disclaimer */}
           <p
             className="mono mt-5 text-[11px] leading-relaxed"
             style={{ color: 'var(--ink-dim)' }}
@@ -336,30 +402,17 @@ export function WallpaperSection({ locale, onOpenShowcase }: WallpaperSectionPro
         </div>
       </div>
 
-      {/* Complete 6-Layer WE Technical Architecture Atlas */}
+      {/* Crisp Spotlight 6-Layer Architecture Matrix (Hover Illuminates & Dims Siblings) */}
       <div
         ref={specReveal.ref}
         data-visible={specReveal.visible}
         className="reveal mt-20"
       >
-        <div
-          className="rule hidden grid-cols-12 gap-6 border-b py-3 text-[11px] tracking-wider uppercase md:grid"
-          style={{ color: 'var(--ink-dim)' }}
-        >
-          <span className="mono col-span-1">#</span>
-          <span className="col-span-4">
-            {locale === 'zh' ? '核心子系统' : 'Engine Subsystem'}
-          </span>
-          <span className="col-span-7">
-            {locale === 'zh' ? '原生架构与实时特性' : 'Native Pipeline & Capabilities'}
-          </span>
-        </div>
-
-        <dl className="m-0">
+        <dl className="spotlight-list rule m-0 border-t">
           {rows.map((row) => (
             <div
               key={row.code}
-              className="rule grid grid-cols-1 gap-3 border-b py-7 transition-colors hover:bg-white/[0.02] md:grid-cols-12 md:items-baseline md:gap-6"
+              className="spotlight-item rule grid grid-cols-1 gap-2 border-b py-6 md:grid-cols-12 md:items-baseline md:gap-6"
             >
               <span
                 className="mono hidden text-xs md:col-span-1 md:block"
@@ -368,21 +421,19 @@ export function WallpaperSection({ locale, onOpenShowcase }: WallpaperSectionPro
                 {row.code}
               </span>
               <dt className="md:col-span-4">
-                <div className="text-base font-medium" style={{ color: 'var(--ink)' }}>
+                <span className="text-base font-medium" style={{ color: 'var(--ink)' }}>
                   {row.title}
-                </div>
-                <div
-                  className="mono mt-2 text-[11px] leading-relaxed"
-                  style={{ color: 'var(--accent)' }}
-                >
-                  {row.spec}
-                </div>
+                </span>
+                <span className="ml-3 text-xs" style={{ color: 'var(--accent)' }}>
+                  {row.lead}
+                </span>
               </dt>
               <dd
                 className="m-0 text-sm leading-relaxed md:col-span-7"
                 style={{ color: 'var(--ink-secondary)' }}
               >
-                {row.detail}
+                <span className="key-sweep">{row.highlight}</span>
+                {row.rest}
               </dd>
             </div>
           ))}

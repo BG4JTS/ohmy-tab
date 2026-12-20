@@ -204,10 +204,22 @@ export function LiveStudioSection({ locale }: LiveStudioSectionProps) {
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-end">
           <div className="lg:col-span-7">
             <h2
-              className="text-3xl font-medium leading-[1.1] tracking-[-0.035em] sm:text-5xl lg:text-[56px]"
+              className="text-3xl font-medium leading-[1.14] tracking-[-0.035em] sm:text-5xl lg:text-[56px]"
               style={{ color: 'var(--ink)' }}
             >
-              {t.heading}
+              {locale === 'zh' ? (
+                <>
+                  把插件真正的{' '}
+                  <span className="key-sweep key-sweep-accent">主题工坊</span>
+                  ，直接搬到这里。
+                </>
+              ) : (
+                <>
+                  The real{' '}
+                  <span className="key-sweep key-sweep-accent">Theme Studio</span>,
+                  running live right here.
+                </>
+              )}
             </h2>
           </div>
           <div className="lg:col-span-5">
@@ -215,7 +227,21 @@ export function LiveStudioSection({ locale }: LiveStudioSectionProps) {
               className="text-sm leading-relaxed sm:text-base"
               style={{ color: 'var(--ink-secondary)' }}
             >
-              {t.sub}
+              {locale === 'zh' ? (
+                <>
+                  右侧直接运行扩展源码中的{' '}
+                  <span className="key-sweep">同一套 HCT 色彩引擎</span>
+                  ——点按壁纸、范式或色种，左侧画布与 OmniBar{' '}
+                  <span className="key-sweep key-sweep-d1">实时响应</span>。
+                </>
+              ) : (
+                <>
+                  Powered directly by the{' '}
+                  <span className="key-sweep">exact HCT color engine</span> from the
+                  extension source — switch anything and watch the canvas{' '}
+                  <span className="key-sweep key-sweep-d1">respond live</span>.
+                </>
+              )}
             </p>
           </div>
         </div>

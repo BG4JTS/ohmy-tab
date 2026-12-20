@@ -232,6 +232,91 @@ body {
   pointer-events: none;
 }
 
+/* Kinetic architectural keyword highlight: sweeps hairline + illuminates ink on reveal */
+.key-sweep {
+  position: relative;
+  display: inline;
+  color: var(--ink);
+  font-weight: 500;
+  padding-bottom: 2px;
+  background-image: linear-gradient(
+    90deg,
+    var(--accent) 0%,
+    rgba(var(--accent-rgb), 0.45) 100%
+  );
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  background-size: 0% 1.5px;
+  transition:
+    background-size 780ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 520ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.reveal[data-visible="true"] .key-sweep {
+  background-size: 100% 1.5px;
+}
+
+.key-sweep-d1 {
+  transition-delay: 140ms;
+}
+
+.key-sweep-d2 {
+  transition-delay: 300ms;
+}
+
+.key-sweep-d3 {
+  transition-delay: 460ms;
+}
+
+.key-sweep-accent {
+  color: var(--accent);
+}
+
+/* Sibling-dimming architectural spotlight list */
+.spotlight-list > .spotlight-item {
+  position: relative;
+  transition:
+    opacity 280ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 280ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.spotlight-list > .spotlight-item::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 1.5px;
+  background-color: var(--accent);
+  transition: width 360ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.spotlight-list:hover > .spotlight-item {
+  opacity: 0.42;
+}
+
+.spotlight-list > .spotlight-item:hover {
+  opacity: 1;
+}
+
+.spotlight-list > .spotlight-item:hover::before {
+  width: 100%;
+}
+
+/* Staggered punchline bar entrance */
+.punch-item {
+  opacity: 0;
+  transform: translateY(16px);
+  transition:
+    opacity 620ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 620ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.reveal[data-visible="true"] .punch-item {
+  opacity: 1;
+  transform: translateY(0);
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -241,9 +326,14 @@ body {
   .curtain-fade {
     animation: none;
   }
-  .reveal {
+  .reveal,
+  .punch-item {
     opacity: 1;
     transform: none;
+    transition: none;
+  }
+  .key-sweep {
+    background-size: 100% 1.5px;
     transition: none;
   }
   .crossfade-plate {
