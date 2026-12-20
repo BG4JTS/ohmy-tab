@@ -75,3 +75,25 @@ jobs:
             --title "OhMyTab $TAG" \
             --generate-notes \
             $PRERELEASE_FLAG
+
+      - name: Submit to Microsoft Edge Add-ons Publish API (optional)
+        if: ${{ !inputs.prerelease && !contains(github.ref_name, '-') }}
+        env:
+          EDGE_PRODUCT_ID: ${{ secrets.EDGE_PRODUCT_ID }}
+          EDGE_CLIENT_ID: ${{ secrets.EDGE_CLIENT_ID }}
+          EDGE_API_KEY: ${{ secrets.EDGE_API_KEY }}
+        shell: bash
+        run: |
+          if [[ -z "${EDGE_PRODUCT_ID}" || -z "${EDGE_CLIENT_ID}" || -z "${EDGE_API_KEY}" ]]; then
+            echo "Edge Publish API secrets not configured; skipping automated store submission."
+            exit 0
+          fi
+          EDGE_ZIP=$(ls release-assets/*-edge-full.zip | head -n 1)
+          echo "Uploading $EDGE_ZIP to Edge Add-ons Publish API v1.1..."
+          OPERATION_ID=$(curl -sS -D - -o /dev/null \
+            -X POST "https://api.addons.microsoftedge.microsoft.com/v1/products/${EDGE_PRODUCT_ID}/submissions/draft/package" \
+            -H "Authorization: ApiKey ${EDGE_API_KEY}" \
+            -H "X-ClientID: ${EDGE_CLIENT_ID}" \
+            -H "Content-Type: application/zip" \
+            --data-binary "@${EDGE_ZIP}" | awk -i IGNORECASE '/^Location:/ {print $2}' | tr -d '\r')
+          echo "Edge upload operation: ${OPERATION_ID:-submitted}"
