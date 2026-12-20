@@ -1,0 +1,67 @@
+{
+  "schemaVersion": 1,
+  "revision": 1,
+  "updatedAt": "2026-12-20T00:00:00.000Z",
+  "themeSeeds": [
+    {
+      "id": "seed-mineral-sage",
+      "name": { "en": "Mineral Sage", "zh": "矿石青灰" },
+      "paradigm": "zen-bento",
+      "seedColor": "#5E7B73",
+      "tags": ["calm", "default"]
+    },
+    {
+      "id": "seed-winter-solstice",
+      "name": { "en": "Winter Solstice", "zh": "冬至暖靛" },
+      "paradigm": "material-you-m3",
+      "seedColor": "#3F5AA6",
+      "tags": ["seasonal", "m3"]
+    },
+    {
+      "id": "seed-kyoto-matcha",
+      "name": { "en": "Kyoto Matcha", "zh": "京都抹茶" },
+      "paradigm": "material-you-m3",
+      "seedColor": "#52794A",
+      "tags": ["nature", "m3"]
+    },
+    {
+      "id": "seed-phosphor-green",
+      "name": { "en": "Phosphor Green", "zh": "荧光绿终端" },
+      "paradigm": "terminal-mono",
+      "seedColor": "#22C55E",
+      "tags": ["retro", "developer"]
+    }
+  ],
+  "workspaceTemplates": [
+    {
+      "id": "ws-daily-fun",
+      "name": { "en": "Daily Vibe & Focus", "zh": "趣味摸鱼与效率" },
+      "description": {
+        "en": "Pairs Pomodoro, Daily Fortune, Meal Decider, and Holiday Countdown.",
+        "zh": "组合番茄钟、每日运势、今天吃什么与摸鱼放假倒计时。"
+      },
+      "paradigm": "material-you-m3",
+      "widgets": [
+        { "widgetId": "core-pomodoro", "size": "2x2" },
+        { "widgetId": "daily-fortune", "size": "2x2" },
+        { "widgetId": "meal-decider", "size": "2x1" },
+        { "widgetId": "holiday-countdown", "size": "2x2" }
+      ]
+    },
+    {
+      "id": "ws-dev-pulse",
+      "name": { "en": "Developer Pulse", "zh": "开发者情报站" },
+      "description": {
+        "en": "GitHub Repo Pulse, Hacker News Top, World Clocks, and Daily Fun Fact.",
+        "zh": "聚合 GitHub 仓库看板、极客资讯、多时区时钟与每日冷知识。"
+      },
+      "paradigm": "terminal-mono",
+      "widgets": [
+        { "widgetId": "github-repo-pulse", "size": "2x2" },
+        { "widgetId": "hacker-news-top", "size": "4x2" },
+        { "widgetId": "world-clock-multi", "size": "2x2" },
+        { "widgetId": "daily-fun-fact", "size": "2x2" }
+      ]
+    }
+  ]
+}

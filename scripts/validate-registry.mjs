@@ -327,6 +327,141 @@ async function probeRemoteEntryUrl(url, label, errors) {
   }
 }
 
+export function validateVersionManifest(versionInfo, errors) {
+  checkNoForbiddenKeys(versionInfo, 'version.json', errors);
+  if (versionInfo.schemaVersion !== 1 && versionInfo.schemaVersion !== 2) {
+    errors.push('version.json: schemaVersion must be 1 or 2');
+  }
+  if (
+    typeof versionInfo.version !== 'string' ||
+    !/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(versionInfo.version)
+  ) {
+    errors.push(
+      `version.json: invalid semver version "${String(versionInfo.version)}"`,
+    );
+  }
+  if (!isSafeHttpsUrl(versionInfo.releaseUrl)) {
+    errors.push('version.json: releaseUrl must use https://');
+  }
+  if (versionInfo.channels && typeof versionInfo.channels === 'object') {
+    for (const [chName, ch] of Object.entries(versionInfo.channels)) {
+      if (!ch || typeof ch !== 'object') {
+        errors.push(`version.json.channels.${chName}: must be an object`);
+        continue;
+      }
+      if (
+        typeof ch.version !== 'string' ||
+        !/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(ch.version)
+      ) {
+        errors.push(
+          `version.json.channels.${chName}: invalid semver "${String(ch.version)}"`,
+        );
+      }
+      if (
+        ch.storeUrl !== undefined &&
+        ch.storeUrl !== null &&
+        !isSafeHttpsUrl(ch.storeUrl)
+      ) {
+        errors.push(
+          `version.json.channels.${chName}: storeUrl must be https:// or null`,
+        );
+      }
+      if (
+        ch.releaseUrl !== undefined &&
+        ch.releaseUrl !== null &&
+        !isSafeHttpsUrl(ch.releaseUrl)
+      ) {
+        errors.push(
+          `version.json.channels.${chName}: releaseUrl must be https:// or null`,
+        );
+      }
+    }
+  }
+  if (versionInfo.announcement) {
+    const ann = versionInfo.announcement;
+    if (!ann.id || !ann.text?.en || !ann.text?.zh) {
+      errors.push('version.json.announcement: requires id and bilingual text.{en,zh}');
+    }
+  }
+}
+
+export function validateOtaManifest(manifest, errors) {
+  checkNoForbiddenKeys(manifest, 'ota-manifest.json', errors);
+  if (manifest?.schemaVersion !== 1) {
+    errors.push('ota-manifest.json: schemaVersion must be 1');
+  }
+  if (!Number.isInteger(manifest?.revision) || manifest.revision < 1) {
+    errors.push('ota-manifest.json: revision must be a positive integer');
+  }
+  const resources = manifest?.resources;
+  if (!resources || typeof resources !== 'object' || !resources.catalog) {
+    errors.push('ota-manifest.json: missing resources.catalog');
+    return;
+  }
+  for (const [key, entry] of Object.entries(resources)) {
+    if (
+      !entry ||
+      typeof entry !== 'object' ||
+      typeof entry.path !== 'string' ||
+      !/^[a-zA-Z0-9._-]+\.json$/.test(entry.path)
+    ) {
+      errors.push(`ota-manifest.json.resources.${key}: invalid relative JSON path`);
+    }
+    if (!Number.isInteger(entry?.revision) || entry.revision < 1) {
+      errors.push(
+        `ota-manifest.json.resources.${key}: revision must be a positive integer`,
+      );
+    }
+  }
+}
+
+export function validateOtaPresets(presets, errors) {
+  checkNoForbiddenKeys(presets, 'presets.json', errors);
+  if (presets?.schemaVersion !== 1) {
+    errors.push('presets.json: schemaVersion must be 1');
+  }
+  for (const seed of presets?.themeSeeds ?? []) {
+    if (!seed?.id || !seed?.name?.en || !seed?.name?.zh) {
+      errors.push(`presets.json.themeSeeds[${String(seed?.id)}]: missing id/name`);
+    }
+    if (!/^#[0-9a-fA-F]{6}$/.test(seed?.seedColor ?? '')) {
+      errors.push(`presets.json.themeSeeds[${String(seed?.id)}]: invalid seedColor`);
+    }
+  }
+  for (const tpl of presets?.workspaceTemplates ?? []) {
+    if (!tpl?.id || !tpl?.name?.en || !tpl?.name?.zh || !Array.isArray(tpl?.widgets)) {
+      errors.push(
+        `presets.json.workspaceTemplates[${String(tpl?.id)}]: missing required fields`,
+      );
+    }
+  }
+}
+
+export function validateOtaRuntimeConfig(cfg, errors) {
+  checkNoForbiddenKeys(cfg, 'runtime-config.json', errors);
+  if (cfg?.schemaVersion !== 1) {
+    errors.push('runtime-config.json: schemaVersion must be 1');
+  }
+  for (const [group, urls] of Object.entries(cfg?.mirrors ?? {})) {
+    if (!Array.isArray(urls)) {
+      errors.push(`runtime-config.json.mirrors.${group}: must be an array`);
+      continue;
+    }
+    for (const url of urls) {
+      if (!isSafeHttpsUrl(url)) {
+        errors.push(`runtime-config.json.mirrors.${group}: URL must use https://`);
+      }
+    }
+  }
+  for (const engine of cfg?.recommendedSearchEngines ?? []) {
+    if (!isSafeHttpsUrl(engine?.urlTemplate)) {
+      errors.push(
+        `runtime-config.json.recommendedSearchEngines[${String(engine?.id)}]: urlTemplate must use https://`,
+      );
+    }
+  }
+}
+
 async function run() {
   const enableProbe = process.argv.includes('--probe');
   const errors = [];
@@ -336,8 +471,19 @@ async function run() {
   const curatedPath = join(REGISTRY_DIR, 'wallpapers-curated.json');
   const bingPath = join(REGISTRY_DIR, 'bing-daily.json');
   const versionPath = join(REGISTRY_DIR, 'version.json');
+  const otaManifestPath = join(REGISTRY_DIR, 'ota-manifest.json');
+  const presetsPath = join(REGISTRY_DIR, 'presets.json');
+  const runtimeConfigPath = join(REGISTRY_DIR, 'runtime-config.json');
 
-  for (const required of [catalogPath, curatedPath, bingPath, versionPath]) {
+  for (const required of [
+    catalogPath,
+    curatedPath,
+    bingPath,
+    versionPath,
+    otaManifestPath,
+    presetsPath,
+    runtimeConfigPath,
+  ]) {
     if (!existsSync(required)) {
       errors.push(`Missing required registry file: ${required}`);
     }
@@ -383,21 +529,22 @@ async function run() {
 
   if (existsSync(versionPath)) {
     const versionInfo = JSON.parse(readFileSync(versionPath, 'utf8'));
-    checkNoForbiddenKeys(versionInfo, 'version.json', errors);
-    if (versionInfo.schemaVersion !== 1) {
-      errors.push('version.json: schemaVersion must be 1');
-    }
-    if (
-      typeof versionInfo.version !== 'string' ||
-      !/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(versionInfo.version)
-    ) {
-      errors.push(
-        `version.json: invalid semver version "${String(versionInfo.version)}"`,
-      );
-    }
-    if (!isSafeHttpsUrl(versionInfo.releaseUrl)) {
-      errors.push('version.json: releaseUrl must use https://');
-    }
+    validateVersionManifest(versionInfo, errors);
+  }
+
+  if (existsSync(otaManifestPath)) {
+    const otaManifest = JSON.parse(readFileSync(otaManifestPath, 'utf8'));
+    validateOtaManifest(otaManifest, errors);
+  }
+
+  if (existsSync(presetsPath)) {
+    const presets = JSON.parse(readFileSync(presetsPath, 'utf8'));
+    validateOtaPresets(presets, errors);
+  }
+
+  if (existsSync(runtimeConfigPath)) {
+    const runtimeConfig = JSON.parse(readFileSync(runtimeConfigPath, 'utf8'));
+    validateOtaRuntimeConfig(runtimeConfig, errors);
   }
 
   const widgetsDir = join(REGISTRY_DIR, 'widgets');

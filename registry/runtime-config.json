@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "revision": 1,
+  "updatedAt": "2026-12-20T00:00:00.000Z",
+  "mirrors": {
+    "rsshub": ["https://rsshub.app", "https://rsshub.rssforever.com"],
+    "dailyHot": ["https://api-hot.imsyy.top"],
+    "newsNow": ["https://newsnow.busiyi.world"],
+    "iconCdn": ["https://cdn.jsdelivr.net"]
+  },
+  "recommendedSearchEngines": [
+    {
+      "id": "bing",
+      "name": "Bing",
+      "prefix": "b",
+      "urlTemplate": "https://www.bing.com/search?q={query}"
+    },
+    {
+      "id": "google",
+      "name": "Google",
+      "prefix": "g",
+      "urlTemplate": "https://www.google.com/search?q={query}"
+    },
+    {
+      "id": "github",
+      "name": "GitHub",
+      "prefix": "gh",
+      "urlTemplate": "https://github.com/search?q={query}"
+    }
+  ],
+  "fallbackQuotes": [
+    {
+      "text": "Simplicity is prerequisite for reliability.",
+      "author": "Edsger W. Dijkstra"
+    },
+    {
+      "text": "Make it work, make it right, make it fast.",
+      "author": "Kent Beck"
+    },
+    {
+      "text": "Stay hungry, stay foolish.",
+      "author": "Stewart Brand"
+    }
+  ]
+}

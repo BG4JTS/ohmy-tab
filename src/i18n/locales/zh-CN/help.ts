@@ -155,4 +155,7 @@ export const ZH_HELP = {
   'help.about.updateAvailable': '发现新版本 v{version}',
   'help.about.viewRelease': '查看更新说明',
   'help.about.updateCheckFailed': '暂时无法检查更新。',
+  'help.about.edgeReviewing':
+    'Edge 商店版本审核中：声明式小组件与预设已通过 OTA 抢先同步；如需核心新功能可前往 GitHub Releases 下载并配合 Dotfiles 无损升级。',
+  'help.about.chromeStoreOption': '或从 Chrome 商店安装',
 } as const satisfies ExactNamespaceDict<typeof EN_HELP>;

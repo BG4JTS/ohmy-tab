@@ -1,9 +1,34 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "version": "1.0.0",
   "releasedAt": "2026-12-19T00:00:00.000Z",
   "releaseUrl": "https://github.com/BG4JTS/ohmy-tab/releases",
-  "minRegistrySchemaVersion": 2,
+  "minRegistrySchemaVersion": 3,
+  "channels": {
+    "edge": {
+      "version": "1.0.0",
+      "status": "live",
+      "storeUrl": "https://microsoftedge.microsoft.com/addons/detail/ohmytab/loificcpdpeijdiobkndeajbemeegkka"
+    },
+    "chrome": {
+      "version": "1.0.0",
+      "status": "pending_developer",
+      "storeUrl": null
+    },
+    "github": {
+      "version": "1.0.0",
+      "status": "live",
+      "releaseUrl": "https://github.com/BG4JTS/ohmy-tab/releases"
+    }
+  },
+  "announcement": {
+    "id": "ann-2026-12-ota",
+    "expiresAt": "2027-02-28T00:00:00.000Z",
+    "text": {
+      "en": "Declarative widgets and theme presets now sync over-the-air without waiting for store review.",
+      "zh": "现已支持声明式小组件与主题预设免审核 OTA 热更新，无需等待商店审核。"
+    }
+  },
   "changelog": {
     "en": "OhMyTab v1.0.0 GA: Multi-paradigm themes (Zen Bento, Material Design 3, Terminal Mono), 3-layer CSS studio, Wallpaper Engine 3.0 with native .pkg WebGL2, declarative widgets, onboarding & help center, and Store-Safe MV3 compliance.",
     "zh": "OhMyTab v1.0.0 正式版：Zen Bento / Material Design 3 / Terminal Mono 多范式主题、三层样式工作室、原生 .pkg WebGL2 壁纸引擎 3.0、声明式小组件、入门引导与帮助中心，以及商店安全双轨 MV3 合规构建。"

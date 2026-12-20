@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "revision": 2,
+  "updatedAt": "2026-12-20T00:00:00.000Z",
+  "minAppVersion": "1.0.0",
+  "resources": {
+    "catalog": {
+      "path": "catalog.json",
+      "revision": 2,
+      "updatedAt": "2026-12-20T00:00:00.000Z",
+      "minAppVersion": "1.0.0"
+    },
+    "presets": {
+      "path": "presets.json",
+      "revision": 1,
+      "updatedAt": "2026-12-20T00:00:00.000Z",
+      "minAppVersion": "1.0.0"
+    },
+    "runtimeConfig": {
+      "path": "runtime-config.json",
+      "revision": 1,
+      "updatedAt": "2026-12-20T00:00:00.000Z",
+      "minAppVersion": "1.0.0"
+    },
+    "version": {
+      "path": "version.json",
+      "revision": 2,
+      "updatedAt": "2026-12-20T00:00:00.000Z",
+      "minAppVersion": "1.0.0"
+    }
+  }
+}

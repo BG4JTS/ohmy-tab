@@ -10,8 +10,32 @@ import {
 const UPDATE_CACHE_KEY = 'omt:cache:version-check:v1';
 const UPDATE_TTL_MS = 12 * 60 * 60 * 1000; // 12 hours
 
+export const ChannelStatusSchema = v.picklist([
+  'live',
+  'reviewing',
+  'pending_developer',
+  'unavailable',
+]);
+
+export const ChannelReleaseInfoSchema = v.object({
+  version: v.pipe(
+    v.string(),
+    v.trim(),
+    v.regex(/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/, 'Expected semver version'),
+  ),
+  status: ChannelStatusSchema,
+  storeUrl: v.optional(v.nullable(SafeHttpsUrlSchema)),
+  releaseUrl: v.optional(v.nullable(SafeHttpsUrlSchema)),
+});
+
+export const RemoteAnnouncementSchema = v.object({
+  id: v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(80)),
+  expiresAt: v.optional(v.string()),
+  text: LocaleTextSchema,
+});
+
 export const RemoteVersionManifestSchema = v.object({
-  schemaVersion: v.literal(1),
+  schemaVersion: v.union([v.literal(1), v.literal(2)]),
   version: v.pipe(
     v.string(),
     v.trim(),
@@ -20,9 +44,24 @@ export const RemoteVersionManifestSchema = v.object({
   releasedAt: v.string(),
   releaseUrl: SafeHttpsUrlSchema,
   minRegistrySchemaVersion: v.optional(v.pipe(v.number(), v.integer(), v.minValue(1))),
+  channels: v.optional(
+    v.object({
+      edge: v.optional(ChannelReleaseInfoSchema),
+      chrome: v.optional(ChannelReleaseInfoSchema),
+      github: v.optional(ChannelReleaseInfoSchema),
+    }),
+  ),
+  announcement: v.optional(RemoteAnnouncementSchema),
   changelog: v.optional(LocaleTextSchema),
 });
 
+export type RuntimeChannel = 'edge' | 'chrome' | 'github';
+export type ChannelAdvice =
+  | 'edge-reviewing'
+  | 'github-release'
+  | 'chrome-store'
+  | 'up-to-date'
+  | 'none';
 export type RemoteVersionManifest = v.InferOutput<typeof RemoteVersionManifestSchema>;
 
 interface CachedVersionRecord {
@@ -36,9 +75,64 @@ export interface UpdateCheckResult {
   hasUpdate: boolean;
   currentVersion: string;
   latestVersion: string;
+  channel: RuntimeChannel;
+  edgeReviewing: boolean;
+  channelAdvice: ChannelAdvice;
   manifest?: RemoteVersionManifest;
   source: 'remote' | 'cache' | 'error';
   sourceUrl?: string;
+}
+
+/**
+ * Best-effort detection of the active distribution channel.
+ */
+export function detectRuntimeChannel(): RuntimeChannel {
+  const isStore = typeof __OMT_STORE_BUILD__ !== 'undefined' && __OMT_STORE_BUILD__;
+  if (!isStore) return 'github';
+  if (typeof navigator !== 'undefined' && /\bEdg\//.test(navigator.userAgent)) {
+    return 'edge';
+  }
+  return 'chrome';
+}
+
+function buildUpdateResult(
+  manifest: RemoteVersionManifest,
+  currentVersion: string,
+  source: 'remote' | 'cache',
+  sourceUrl: string,
+  channel: RuntimeChannel,
+): UpdateCheckResult {
+  const hasUpdate = compareSemver(manifest.version, currentVersion) > 0;
+  const edgeInfo = manifest.channels?.edge;
+  const chromeInfo = manifest.channels?.chrome;
+  const edgeReviewing = Boolean(
+    hasUpdate && channel === 'edge' && edgeInfo?.status === 'reviewing',
+  );
+  let channelAdvice: ChannelAdvice = 'up-to-date';
+  if (hasUpdate) {
+    if (edgeReviewing) {
+      channelAdvice = 'edge-reviewing';
+    } else if (
+      channel === 'edge' &&
+      chromeInfo?.status === 'live' &&
+      chromeInfo.storeUrl
+    ) {
+      channelAdvice = 'chrome-store';
+    } else {
+      channelAdvice = 'github-release';
+    }
+  }
+  return {
+    hasUpdate,
+    currentVersion,
+    latestVersion: manifest.version,
+    channel,
+    edgeReviewing,
+    channelAdvice,
+    manifest,
+    source,
+    sourceUrl,
+  };
 }
 
 /**
@@ -100,22 +194,26 @@ function writeCachedVersion(record: CachedVersionRecord): void {
  */
 export async function checkForExtensionUpdate(
   currentVersion: string,
-  options: { registryBaseUrl?: string; forceRefresh?: boolean } = {},
+  options: {
+    registryBaseUrl?: string;
+    forceRefresh?: boolean;
+    channelOverride?: RuntimeChannel;
+  } = {},
 ): Promise<UpdateCheckResult> {
+  const channel = options.channelOverride ?? detectRuntimeChannel();
   const cached = readCachedVersion();
   if (
     cached &&
     !options.forceRefresh &&
     Date.now() - cached.fetchedAt < UPDATE_TTL_MS
   ) {
-    return {
-      hasUpdate: compareSemver(cached.manifest.version, currentVersion) > 0,
+    return buildUpdateResult(
+      cached.manifest,
       currentVersion,
-      latestVersion: cached.manifest.version,
-      manifest: cached.manifest,
-      source: 'cache',
-      sourceUrl: cached.sourceUrl,
-    };
+      'cache',
+      cached.sourceUrl,
+      channel,
+    );
   }
 
   const candidateBases: string[] = [];
@@ -138,14 +236,13 @@ export async function checkForExtensionUpdate(
       const res = await fetch(url, { headers });
       if (res.status === 304 && cached) {
         writeCachedVersion({ ...cached, fetchedAt: Date.now() });
-        return {
-          hasUpdate: compareSemver(cached.manifest.version, currentVersion) > 0,
+        return buildUpdateResult(
+          cached.manifest,
           currentVersion,
-          latestVersion: cached.manifest.version,
-          manifest: cached.manifest,
-          source: 'cache',
-          sourceUrl: url,
-        };
+          'cache',
+          url,
+          channel,
+        );
       }
       if (!res.ok) continue;
 
@@ -162,34 +259,35 @@ export async function checkForExtensionUpdate(
         manifest: validated.output,
       });
 
-      return {
-        hasUpdate: compareSemver(validated.output.version, currentVersion) > 0,
+      return buildUpdateResult(
+        validated.output,
         currentVersion,
-        latestVersion: validated.output.version,
-        manifest: validated.output,
-        source: 'remote',
-        sourceUrl: url,
-      };
+        'remote',
+        url,
+        channel,
+      );
     } catch {
       // Fail over to next CDN
     }
   }
 
   if (cached) {
-    return {
-      hasUpdate: compareSemver(cached.manifest.version, currentVersion) > 0,
+    return buildUpdateResult(
+      cached.manifest,
       currentVersion,
-      latestVersion: cached.manifest.version,
-      manifest: cached.manifest,
-      source: 'cache',
-      sourceUrl: cached.sourceUrl,
-    };
+      'cache',
+      cached.sourceUrl,
+      channel,
+    );
   }
 
   return {
     hasUpdate: false,
     currentVersion,
     latestVersion: currentVersion,
+    channel,
+    edgeReviewing: false,
+    channelAdvice: 'none',
     source: 'error',
   };
 }

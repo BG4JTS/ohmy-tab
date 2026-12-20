@@ -4,6 +4,11 @@ import { OnlineMarketCard } from '@/components/store/OnlineMarketCard';
 import { WidgetStoreTab } from '@/components/store/WidgetStoreTab';
 import { useI18n } from '@/i18n/use-i18n';
 import {
+  type OtaSyncSummary,
+  readCachedOtaState,
+  syncOtaContent,
+} from '@/marketplace/ota-manager';
+import {
   fetchFederatedCatalogs,
   fetchRegistryCatalog,
   type RegistryFetchResult,
@@ -71,6 +76,21 @@ export function OnlineMarketTab({
   const desktopItems = useSettingsStore((s) => s.layout.desktopItems);
 
   const [result, setResult] = useState<RegistryFetchResult | null>(null);
+  const [otaSummary, setOtaSummary] = useState<OtaSyncSummary | null>(() => {
+    const cached = readCachedOtaState();
+    return cached
+      ? {
+          status: 'cached',
+          revision: cached.revision,
+          lastSyncedAt: cached.syncedAt,
+          addedWidgetIds: [],
+          updatedWidgetIds: [],
+          presetsUpdated: false,
+          runtimeConfigUpdated: false,
+          sourceUrl: cached.sourceUrl,
+        }
+      : null;
+  });
   const [federatedSpecs, setFederatedSpecs] = useState<DeclarativeWidgetSpec[]>([]);
   const [loading, setLoading] = useState(false);
   const [categoryFilter, setCategoryFilter] = useState<'all' | WidgetCategory>('all');
@@ -87,6 +107,10 @@ export function OnlineMarketTab({
     async (force = false) => {
       setLoading(true);
       try {
+        const ota = force
+          ? await syncOtaContent({ registryBaseUrl, forceRefresh: true })
+          : null;
+        if (ota) setOtaSummary(ota);
         const [res, fed] = await Promise.all([
           fetchRegistryCatalog({ registryBaseUrl, forceRefresh: force }),
           federatedUrls.length > 0
@@ -189,6 +213,12 @@ export function OnlineMarketTab({
             </Badge>
           ) : null}
 
+          {otaSummary && otaSummary.revision > 0 ? (
+            <Badge tone="primary" className="tabular-nums">
+              {`OTA r${otaSummary.revision}`}
+            </Badge>
+          ) : null}
+
           {!isStoreBuild ? (
             <>
               <Button
@@ -222,13 +252,30 @@ export function OnlineMarketTab({
             pill
             variant="tonal"
             disabled={loading}
-            aria-label={isZh ? '刷新线上组件目录' : 'Refresh online catalog'}
+            aria-label={isZh ? '检查内容更新（OTA）' : 'Check OTA content updates'}
             onClick={() => void loadCatalog(true)}
           >
             <ArrowClockwise size={14} aria-hidden="true" />
           </IconButton>
         </div>
       </div>
+
+      {otaSummary &&
+      (otaSummary.status === 'updated' || otaSummary.status === 'up-to-date') ? (
+        <p
+          role="status"
+          className="text-[11px]"
+          style={{ color: 'var(--omt-on-surface-variant)' }}
+        >
+          {otaSummary.status === 'updated'
+            ? isZh
+              ? `OTA 已同步至 r${otaSummary.revision}（新增 ${otaSummary.addedWidgetIds.length} · 更新 ${otaSummary.updatedWidgetIds.length}）`
+              : `OTA synced r${otaSummary.revision} (+${otaSummary.addedWidgetIds.length} added · ${otaSummary.updatedWidgetIds.length} updated)`
+            : isZh
+              ? `内容包已是最新（r${otaSummary.revision}）`
+              : `Content pack is up to date (r${otaSummary.revision})`}
+        </p>
+      ) : null}
 
       {!isStoreBuild && customMode !== 'none' ? (
         <Suspense fallback={null}>

@@ -33,7 +33,13 @@ type UpdateState =
   | { status: 'idle' }
   | { status: 'checking' }
   | { status: 'up-to-date' }
-  | { status: 'available'; version: string; url: string }
+  | {
+      status: 'available';
+      version: string;
+      url: string;
+      edgeReviewing: boolean;
+      chromeStoreUrl?: string | null;
+    }
   | { status: 'error' };
 
 export function FeedbackAboutTab() {
@@ -110,6 +116,11 @@ export function FeedbackAboutTab() {
         status: 'available',
         version: res.latestVersion,
         url: res.manifest?.releaseUrl ?? RELEASES_URL,
+        edgeReviewing: res.edgeReviewing,
+        chromeStoreUrl:
+          res.channelAdvice === 'chrome-store'
+            ? (res.manifest?.channels?.chrome?.storeUrl ?? null)
+            : null,
       });
     } else {
       setUpdateState({ status: 'up-to-date' });
@@ -275,20 +286,42 @@ export function FeedbackAboutTab() {
             {t('help.about.upToDate')}
           </p>
         ) : updateState.status === 'available' ? (
-          <div className="flex items-center gap-2 text-xs">
-            <span style={{ color: 'var(--omt-primary)' }}>
-              {t('help.about.updateAvailable', { version: updateState.version })}
-            </span>
-            <a
-              href={updateState.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 font-medium underline"
-              style={{ color: 'var(--omt-primary)' }}
-            >
-              {t('help.about.viewRelease')}
-              <ArrowSquareOut size={12} aria-hidden="true" />
-            </a>
+          <div className="flex flex-col gap-1.5 text-xs">
+            <div className="flex flex-wrap items-center gap-2">
+              <span style={{ color: 'var(--omt-primary)' }}>
+                {t('help.about.updateAvailable', { version: updateState.version })}
+              </span>
+              <a
+                href={updateState.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 font-medium underline"
+                style={{ color: 'var(--omt-primary)' }}
+              >
+                {t('help.about.viewRelease')}
+                <ArrowSquareOut size={12} aria-hidden="true" />
+              </a>
+              {updateState.chromeStoreUrl ? (
+                <a
+                  href={updateState.chromeStoreUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 font-medium underline"
+                  style={{ color: 'var(--omt-primary)' }}
+                >
+                  {t('help.about.chromeStoreOption')}
+                  <ArrowSquareOut size={12} aria-hidden="true" />
+                </a>
+              ) : null}
+            </div>
+            {updateState.edgeReviewing ? (
+              <p
+                className="text-[11px] leading-relaxed"
+                style={{ color: 'var(--omt-on-surface-variant)' }}
+              >
+                {t('help.about.edgeReviewing')}
+              </p>
+            ) : null}
           </div>
         ) : updateState.status === 'error' ? (
           <p className="text-xs" style={{ color: 'var(--omt-on-surface-variant)' }}>
