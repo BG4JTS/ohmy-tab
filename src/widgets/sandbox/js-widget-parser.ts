@@ -150,7 +150,7 @@ export function buildJsWidgetWrapperHtml(
   let seq = 0;
   const pending = new Map();
   const subs = { theme: new Set(), resize: new Set(), lifecycle: new Set(), config: new Set(), init: new Set() };
-  const emit = (k, v) => { for (const fn of subs[k]) { try { fn(v); } catch {} } };
+  const emit = (k, v) => { for (const fn of subs[k]) { try { fn(v); } catch (err) { console.warn('[OhMyTab Widget] Listener error for "' + k + '":', err); } } };
   const applyTheme = (t) => {
     if (!t || typeof t !== 'object') return;
     const r = document.documentElement;
@@ -183,7 +183,7 @@ export function buildJsWidgetWrapperHtml(
       applyTheme(m.payload);
       emit('theme', m.payload);
     } else if (m.type === 'omt:resize') {
-      emit('resize', m);
+      emit('resize', m.payload ?? m);
     } else if (m.type === 'omt:lifecycle') {
       emit('lifecycle', m);
     } else if (m.type === 'omt:config') {

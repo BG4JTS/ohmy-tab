@@ -555,6 +555,8 @@ el.textContent = 'Hello JS Widget';
     );
     expect(wrapperHtml).toContain('window.omt');
     expect(wrapperHtml).toContain('if (ev.source !== window.parent) return;');
+    expect(wrapperHtml).toContain("emit('resize', m.payload ?? m);");
+    expect(wrapperHtml).toContain('[OhMyTab Widget] Listener error');
     expect(wrapperHtml).toContain('./widget.js');
 
     // Rejects unsafe wildcard/localhost domains declared in JS header

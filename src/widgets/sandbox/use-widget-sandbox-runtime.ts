@@ -49,6 +49,7 @@ export function useWidgetSandboxRuntime({
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const stageContainerRef = useRef<HTMLDivElement | null>(null);
   const sandboxReadyRef = useRef(false);
+  const rpcEpochRef = useRef(0);
 
   const [loading, setLoading] = useState(true);
   const [fallbackReason, setFallbackReason] = useState<string | null>(null);
@@ -91,6 +92,7 @@ export function useWidgetSandboxRuntime({
       );
       return;
     }
+    rpcEpochRef.current += 1;
     postSandboxPackLoad(target, manifest.source.entryFile, files);
   }, [isZh, manifest.source]);
 
@@ -137,6 +139,7 @@ export function useWidgetSandboxRuntime({
 
   // Listen for postMessage from this iframe (ready + RPC + local sandbox loader)
   useEffect(() => {
+    let cancelled = false;
     const onMessage = (event: MessageEvent) => {
       const win = iframeRef.current?.contentWindow;
       if (!win || event.source !== win) return;
@@ -173,19 +176,31 @@ export function useWidgetSandboxRuntime({
       }
 
       if (parsed.data.type === 'omt:rpc') {
+        const sourceWin = win;
+        const requestEpoch = rpcEpochRef.current;
         void handleSandboxRpcRequest(parsed.data, {
           instanceId,
           permissions: manifest.permissions,
           developerOptions: useSettingsStore.getState().developer,
           sourceKind: manifest.source.kind,
         }).then((response) => {
+          if (
+            cancelled ||
+            rpcEpochRef.current !== requestEpoch ||
+            iframeRef.current?.contentWindow !== sourceWin
+          ) {
+            return;
+          }
           postToIframe(response);
         });
       }
     };
 
     window.addEventListener('message', onMessage);
-    return () => window.removeEventListener('message', onMessage);
+    return () => {
+      cancelled = true;
+      window.removeEventListener('message', onMessage);
+    };
   }, [
     instanceId,
     isLocalPack,
@@ -204,6 +219,7 @@ export function useWidgetSandboxRuntime({
     const onPackUpdated = (ev: Event) => {
       const detail = (ev as CustomEvent<{ packId?: string }>).detail;
       if (detail?.packId !== packId) return;
+      rpcEpochRef.current += 1;
       setFallbackReason(null);
       setLoading(true);
       if (sandboxReadyRef.current) {
@@ -282,6 +298,7 @@ export function useWidgetSandboxRuntime({
   );
 
   const handleRetry = useCallback(() => {
+    rpcEpochRef.current += 1;
     sandboxReadyRef.current = false;
     setFallbackReason(null);
     setLoading(true);

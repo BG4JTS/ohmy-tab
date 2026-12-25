@@ -2,6 +2,7 @@ import {
   isPrivateOrLocalHost,
   SAFE_FETCH_DEFAULT_TIMEOUT_MS,
   SAFE_FETCH_MAX_RESPONSE_BYTES,
+  SAFE_FETCH_MAX_TIMEOUT_MS,
   SafeFetchError,
   type SafeFetchErrorCode,
   type SafeFetchRequest,
@@ -10,7 +11,7 @@ import {
 } from '@/utils/safe-fetch';
 
 export const WIDGET_FETCH_DEFAULT_TIMEOUT_MS = SAFE_FETCH_DEFAULT_TIMEOUT_MS;
-export const WIDGET_FETCH_MAX_TIMEOUT_MS = 10_000;
+export const WIDGET_FETCH_MAX_TIMEOUT_MS = SAFE_FETCH_MAX_TIMEOUT_MS;
 export const WIDGET_FETCH_MAX_RESPONSE_BYTES = SAFE_FETCH_MAX_RESPONSE_BYTES;
 
 export { isPrivateOrLocalHost };

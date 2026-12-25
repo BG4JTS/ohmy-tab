@@ -10,6 +10,7 @@ import {
   extractSeedColorForWallpaper,
   extractSeedColorFromUrl,
 } from '@/themes/wallpaper-quantizer';
+import { ambientAudio } from '@/utils/ambient-audio';
 import {
   computeNextRotationPatch,
   fetchWallpapersByProvider,
@@ -18,6 +19,7 @@ import {
   shouldRotateWallpaper,
   WALLHAVEN_ORIGIN_PATTERN,
 } from '@/wallpapers';
+import { packAudioBridge } from '@/wallpapers/pack-audio-bridge';
 
 describe('Phase 2: Wallpaper Engine 2.0, Quantizer Fallback & Rotation', () => {
   beforeEach(() => {
@@ -183,5 +185,91 @@ describe('Phase 2: Wallpaper Engine 2.0, Quantizer Fallback & Rotation', () => {
         ),
       ).toBe(true);
     }
+  });
+
+  it('stops active mic capture and closes AudioContext after last spectrum subscriber leaves (SLOP-P1-03)', async () => {
+    vi.useFakeTimers();
+    const stopTrack = vi.fn();
+    const closeCtx = vi.fn().mockResolvedValue(undefined);
+    const fakeStream = {
+      getTracks: () => [{ stop: stopTrack }],
+      getAudioTracks: () => [{ stop: stopTrack, onended: null }],
+      getVideoTracks: () => [],
+      removeTrack: () => {},
+    };
+
+    class FakeAudioContext {
+      state = 'running';
+      createChannelSplitter = () => ({ connect: () => {} });
+      createAnalyser = () => ({
+        fftSize: 256,
+        smoothingTimeConstant: 0.78,
+        frequencyBinCount: 128,
+        getByteFrequencyData: () => {},
+        connect: () => {},
+      });
+      createMediaStreamSource = () => ({ connect: () => {} });
+      close = closeCtx;
+    }
+
+    vi.stubGlobal('AudioContext', FakeAudioContext);
+    Object.defineProperty(navigator, 'mediaDevices', {
+      configurable: true,
+      value: { getUserMedia: vi.fn().mockResolvedValue(fakeStream) },
+    });
+
+    const unsub = packAudioBridge.subscribeSpectrum(() => {});
+    const started = await packAudioBridge.start('mic');
+    expect(started).toBe(true);
+    expect(packAudioBridge.getState().mode).toBe('mic');
+
+    unsub();
+    expect(stopTrack).not.toHaveBeenCalled();
+
+    vi.advanceTimersByTime(300);
+    expect(stopTrack).toHaveBeenCalledTimes(1);
+    expect(closeCtx).toHaveBeenCalledTimes(1);
+    expect(packAudioBridge.getState().mode).toBe('off');
+
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
+  it('releases old media AudioContext when re-attaching a new audio element (SLOP-P1-03)', () => {
+    const closeCalls: number[] = [];
+    const disconnectCalls: number[] = [];
+
+    class FakeMediaAudioContext {
+      state = 'running';
+      destination = {};
+      createMediaElementSource = () => ({
+        connect: () => {},
+        disconnect: () => disconnectCalls.push(1),
+      });
+      createAnalyser = () => ({
+        fftSize: 256,
+        smoothingTimeConstant: 0.78,
+        frequencyBinCount: 128,
+        connect: () => {},
+        disconnect: () => disconnectCalls.push(2),
+      });
+      close = () => {
+        closeCalls.push(1);
+        return Promise.resolve();
+      };
+    }
+
+    vi.stubGlobal('AudioContext', FakeMediaAudioContext);
+    const el1 = document.createElement('audio');
+    const el2 = document.createElement('audio');
+
+    ambientAudio.attachMediaElement(el1);
+    ambientAudio.attachMediaElement(el2);
+    expect(closeCalls).toHaveLength(1);
+    expect(disconnectCalls.length).toBeGreaterThanOrEqual(2);
+
+    ambientAudio.releaseMediaElement(el2);
+    expect(closeCalls).toHaveLength(2);
+    vi.unstubAllGlobals();
   });
 });

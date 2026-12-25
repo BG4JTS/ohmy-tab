@@ -58,17 +58,25 @@ export function createDebouncedStorage(debounceMs = 300): DebouncedStorageContro
   let timer: ReturnType<typeof setTimeout> | null = null;
 
   const commitOne = async (name: string, value: string): Promise<void> => {
-    lastWritten.set(name, value);
     const extStorage = getExtensionLocalStorage();
     if (extStorage) {
-      await extStorage.set({ [name]: value });
+      try {
+        await extStorage.set({ [name]: value });
+        lastWritten.set(name, value);
+      } catch (err) {
+        console.warn(
+          `[OhMyTab] Failed to persist "${name}" to extension storage:`,
+          err,
+        );
+      }
       return;
     }
     if (typeof localStorage !== 'undefined') {
       try {
         localStorage.setItem(name, value);
-      } catch {
-        // Ignore storage quota errors
+        lastWritten.set(name, value);
+      } catch (err) {
+        console.warn(`[OhMyTab] Failed to persist "${name}" to localStorage:`, err);
       }
     }
   };

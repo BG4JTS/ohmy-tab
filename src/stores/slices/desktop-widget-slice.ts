@@ -652,11 +652,21 @@ export function createDesktopWidgetSlice(
       if (target?.kind === 'sandbox-js') {
         void import('@/widgets/sandbox/capabilities/widget-storage')
           .then((m) => m.clearWidgetInstanceStorage(id))
-          .catch(() => {});
+          .catch((err) => {
+            console.warn(
+              `[OhMyTab] Failed to clear sandbox widget storage for "${id}":`,
+              err,
+            );
+          });
       } else if (target?.kind === 'declarative') {
         void import('@/widgets/declarative/data-pipeline')
           .then((m) => m.clearDeclarativeKv(id))
-          .catch(() => {});
+          .catch((err) => {
+            console.warn(
+              `[OhMyTab] Failed to clear declarative KV storage for "${id}":`,
+              err,
+            );
+          });
       }
     },
 

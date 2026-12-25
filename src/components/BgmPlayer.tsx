@@ -44,34 +44,47 @@ export function BgmPlayer({ compact = false }: BgmPlayerProps) {
   const audioElRef = useRef<HTMLAudioElement | null>(null);
   const localObjUrlRef = useRef<string | null>(null);
   const settingsBtnRef = useRef<HTMLButtonElement>(null);
+  const playGenRef = useRef(0);
+  const mountedRef = useRef(true);
 
-  const stopAll = useCallback(async () => {
-    if (audioElRef.current) {
-      audioElRef.current.pause();
-      audioElRef.current.src = '';
+  const clearAudioEl = useCallback((el: HTMLAudioElement | null) => {
+    if (el) {
+      el.pause();
+      el.src = '';
     }
     if (localObjUrlRef.current) {
       URL.revokeObjectURL(localObjUrlRef.current);
       localObjUrlRef.current = null;
     }
-    try {
-      const { ambientAudio } = await import('@/utils/ambient-audio');
-      ambientAudio.stop();
-    } catch {
-      // Ignore cleanup errors
-    }
   }, []);
+
+  const stopAll = useCallback(
+    async (bumpGen = true) => {
+      if (bumpGen) playGenRef.current += 1;
+      clearAudioEl(audioElRef.current);
+      try {
+        const { ambientAudio } = await import('@/utils/ambient-audio');
+        ambientAudio.stop();
+      } catch {}
+    },
+    [clearAudioEl],
+  );
 
   const startPlayback = async (
     nextSource = bgm.source,
     nextAmbient = bgm.ambientId,
     nextUrl = bgm.streamUrl,
   ) => {
+    const gen = ++playGenRef.current;
+    const isStale = () => !mountedRef.current || gen !== playGenRef.current;
+
     setStatusError(null);
-    await stopAll();
+    await stopAll(false);
+    if (isStale()) return;
 
     if (nextSource === 'ambient') {
       const { ambientAudio } = await import('@/utils/ambient-audio');
+      if (isStale()) return;
       ambientAudio.start(nextAmbient, bgm.volume);
       setPlaying(true);
       return;
@@ -85,16 +98,20 @@ export function BgmPlayer({ compact = false }: BgmPlayerProps) {
 
     if (nextSource === 'local') {
       const blob = await loadLocalAudio();
+      if (isStale()) return;
       if (!blob) {
         setStatusError(t('bgm.noLocalFile'));
         setPlaying(false);
         return;
       }
+      const el = audioElRef.current;
+      if (!el) return;
       const objUrl = URL.createObjectURL(blob);
       localObjUrlRef.current = objUrl;
-      audioElRef.current.src = objUrl;
+      el.src = objUrl;
       void import('@/utils/ambient-audio').then(({ ambientAudio }) => {
-        ambientAudio.attachMediaElement(audioElRef.current);
+        if (isStale()) return;
+        ambientAudio.attachMediaElement(el);
       });
     } else {
       if (!isSafeHttpUrl(nextUrl.trim())) {
@@ -105,31 +122,49 @@ export function BgmPlayer({ compact = false }: BgmPlayerProps) {
       audioElRef.current.src = nextUrl.trim();
     }
 
+    const activeEl = audioElRef.current;
+    if (!activeEl) return;
     try {
-      await audioElRef.current.play();
+      await activeEl.play();
+      if (isStale()) {
+        activeEl.pause();
+        return;
+      }
       setPlaying(true);
     } catch {
+      if (isStale()) return;
       setStatusError(t('bgm.playFailed'));
       setPlaying(false);
     }
   };
 
   useEffect(() => {
-    if (audioElRef.current) {
-      audioElRef.current.volume = bgm.volume;
-    }
+    if (audioElRef.current) audioElRef.current.volume = bgm.volume;
     if (playing && bgm.source === 'ambient') {
-      void import('@/utils/ambient-audio').then(({ ambientAudio }) => {
-        ambientAudio.setVolume(bgm.volume);
-      });
+      void import('@/utils/ambient-audio').then((m) =>
+        m.ambientAudio.setVolume(bgm.volume),
+      );
     }
   }, [bgm.volume, bgm.source, playing]);
 
   useEffect(() => {
+    mountedRef.current = true;
     return () => {
-      void stopAll();
+      mountedRef.current = false;
+      playGenRef.current += 1;
+      const el = audioElRef.current;
+      audioElRef.current = null;
+      clearAudioEl(el);
+      void import('@/utils/ambient-audio')
+        .then(({ ambientAudio }) => {
+          ambientAudio.stop();
+          ambientAudio.releaseMediaElement(el);
+        })
+        .catch((err) => {
+          console.debug('[OhMyTab] Failed to clean up ambient audio on unmount:', err);
+        });
     };
-  }, [stopAll]);
+  }, [clearAudioEl]);
 
   const togglePlay = () => {
     if (playing) {
@@ -164,33 +199,20 @@ export function BgmPlayer({ compact = false }: BgmPlayerProps) {
     label: t(`bgm.source.${src}`),
   }));
 
+  const triggerStyle = {
+    backgroundColor: playing
+      ? 'var(--omt-primary-container)'
+      : compact
+        ? 'transparent'
+        : 'var(--omt-surface-high)',
+    color: playing ? 'var(--omt-on-primary-container)' : 'var(--omt-on-surface)',
+    borderRadius: 'var(--omt-radius-pill)',
+    ...(compact ? {} : { border: '1px solid var(--omt-outline-variant)' }),
+  };
+
   return (
     <div className="relative flex items-center">
-      <div
-        className="inline-flex items-center overflow-hidden"
-        style={
-          compact
-            ? {
-                backgroundColor: playing
-                  ? 'var(--omt-primary-container)'
-                  : 'transparent',
-                color: playing
-                  ? 'var(--omt-on-primary-container)'
-                  : 'var(--omt-on-surface)',
-                borderRadius: 'var(--omt-radius-pill)',
-              }
-            : {
-                backgroundColor: playing
-                  ? 'var(--omt-primary-container)'
-                  : 'var(--omt-surface-high)',
-                color: playing
-                  ? 'var(--omt-on-primary-container)'
-                  : 'var(--omt-on-surface)',
-                borderRadius: 'var(--omt-radius-pill)',
-                border: '1px solid var(--omt-outline-variant)',
-              }
-        }
-      >
+      <div className="inline-flex items-center overflow-hidden" style={triggerStyle}>
         {compact ? (
           <IconButton
             onClick={togglePlay}

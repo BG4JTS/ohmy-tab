@@ -102,6 +102,8 @@ class PackAudioBridge {
   private bL: Uint8Array<ArrayBuffer> | null = null;
   private bR: Uint8Array<ArrayBuffer> | null = null;
   private rafId: number | null = null;
+  private idleStopTimer: ReturnType<typeof setTimeout> | null = null;
+  private startEpoch = 0;
   private out: number[] = new Array<number>(128).fill(0);
   private ambientMod: typeof import('@/utils/ambient-audio') | null = null;
   private gain = 1;
@@ -134,12 +136,38 @@ class PackAudioBridge {
   }
 
   subscribeSpectrum(fn: (f: number[]) => void) {
+    this.clearIdleStopTimer();
     this.spectrumListeners.add(fn);
     if (this.state.active) this.ensureLoop();
     return () => {
       this.spectrumListeners.delete(fn);
-      if (this.spectrumListeners.size === 0) this.stopLoop();
+      if (this.spectrumListeners.size === 0) {
+        this.stopLoop();
+        if (this.state.mode === 'mic' || this.state.mode === 'display') {
+          this.scheduleIdleStop();
+        }
+      }
     };
+  }
+
+  private clearIdleStopTimer() {
+    if (this.idleStopTimer !== null) {
+      clearTimeout(this.idleStopTimer);
+      this.idleStopTimer = null;
+    }
+  }
+
+  private scheduleIdleStop() {
+    this.clearIdleStopTimer();
+    this.idleStopTimer = setTimeout(() => {
+      this.idleStopTimer = null;
+      if (
+        this.spectrumListeners.size === 0 &&
+        (this.state.mode === 'mic' || this.state.mode === 'display')
+      ) {
+        this.stop(null);
+      }
+    }, 250);
   }
 
   private setState(next: PackAudioBridgeState) {
@@ -169,6 +197,7 @@ class PackAudioBridge {
   }
 
   private cleanup() {
+    this.clearIdleStopTimer();
     this.stopLoop();
     if (this.stream) {
       for (const t of this.stream.getTracks()) {
@@ -186,6 +215,7 @@ class PackAudioBridge {
   }
 
   stop(error: string | null = null) {
+    this.startEpoch += 1;
     this.cleanup();
     this.emit(ZERO_SPECTRUM);
     this.setState({ mode: 'off', active: false, error });
@@ -196,10 +226,12 @@ class PackAudioBridge {
       this.stop(null);
       return true;
     }
+    const epoch = ++this.startEpoch;
     this.cleanup();
 
     if (mode === 'bgm') {
       this.ambientMod ??= await import('@/utils/ambient-audio');
+      if (epoch !== this.startEpoch) return false;
       this.setState({ mode: 'bgm', active: true, error: null });
       this.ensureLoop();
       return true;
@@ -230,6 +262,15 @@ class PackAudioBridge {
                 autoGainControl: false,
               },
             });
+
+      if (epoch !== this.startEpoch) {
+        for (const t of stream.getTracks()) {
+          try {
+            t.stop();
+          } catch {}
+        }
+        return false;
+      }
 
       if (mode === 'display') {
         for (const vt of stream.getVideoTracks()) {

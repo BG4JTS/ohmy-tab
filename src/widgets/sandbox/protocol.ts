@@ -1,5 +1,6 @@
 import * as v from 'valibot';
 import { hasPrototypePollutionKey } from '@/marketplace/registry-schema';
+import { SAFE_FETCH_MAX_TIMEOUT_MS } from '@/utils/safe-fetch';
 
 export const SANDBOX_PROTOCOL_VERSION = 1 as const;
 
@@ -140,7 +141,12 @@ export const OmtRpcFetchSchema = v.object({
       ),
     ),
     timeoutMs: v.optional(
-      v.pipe(v.number(), v.integer(), v.minValue(500), v.maxValue(15000)),
+      v.pipe(
+        v.number(),
+        v.integer(),
+        v.minValue(500),
+        v.maxValue(SAFE_FETCH_MAX_TIMEOUT_MS),
+      ),
     ),
   }),
 });

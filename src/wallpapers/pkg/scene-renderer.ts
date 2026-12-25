@@ -414,7 +414,11 @@ function createProgram(
   const vs = compileShader(gl, gl.VERTEX_SHADER, vsSrc);
   const fs = compileShader(gl, gl.FRAGMENT_SHADER, fsSrc);
   const prog = gl.createProgram();
-  if (!prog) throw new Error('Failed to create WebGL2 program');
+  if (!prog) {
+    gl.deleteShader(vs);
+    gl.deleteShader(fs);
+    throw new Error('Failed to create WebGL2 program');
+  }
   gl.attachShader(prog, vs);
   gl.attachShader(prog, fs);
   gl.linkProgram(prog);
@@ -510,11 +514,15 @@ export class WebGl2SceneRenderer {
     this.initParticles(files);
   }
 
-  private uploadDecodedTex(decoded: DecodedTex): {
+  private uploadDecodedTex(
+    decoded: DecodedTex,
+    options?: { allowVideo?: boolean },
+  ): {
     texture: WebGLTexture;
     videoEl: HTMLVideoElement | null;
     videoUrl: string | null;
   } {
+    const allowVideo = options?.allowVideo ?? true;
     const gl = this.gl;
     const texture = gl.createTexture();
     if (!texture) throw new Error('Failed to allocate WebGL2 texture.');
@@ -616,7 +624,7 @@ export class WebGl2SceneRenderer {
       gl.UNSIGNED_BYTE,
       new Uint8Array([0, 0, 0, 0]),
     );
-    if (decoded.isVideo && typeof document !== 'undefined') {
+    if (allowVideo && decoded.isVideo && typeof document !== 'undefined') {
       const blob = new Blob([decoded.data.slice()], { type: decoded.mimeType });
       const videoUrl = URL.createObjectURL(blob);
       const videoEl = document.createElement('video');
@@ -631,7 +639,9 @@ export class WebGl2SceneRenderer {
       const blob = new Blob([decoded.data.slice()], { type: decoded.mimeType });
       void createImageBitmap(blob)
         .then((bitmap) => {
-          if (this.disposed) {
+          const contextLost =
+            typeof gl.isContextLost === 'function' && gl.isContextLost();
+          if (this.disposed || contextLost) {
             bitmap.close();
             return;
           }
@@ -672,7 +682,13 @@ export class WebGl2SceneRenderer {
             maskResolved?.texPath ?? findFileKey(lookup, [spec.effect.maskPath]);
           const maskRaw = maskKey ? files.get(maskKey) : undefined;
           if (maskRaw) {
-            maskTexture = this.uploadDecodedTex(decodeTexBinary(maskRaw)).texture;
+            const maskDecoded = decodeTexBinary(maskRaw);
+            const isVideoMask = maskDecoded.kind === 'embedded' && maskDecoded.isVideo;
+            if (!isVideoMask) {
+              maskTexture = this.uploadDecodedTex(maskDecoded, {
+                allowVideo: false,
+              }).texture;
+            }
           }
         }
         this.layers.push({
@@ -945,9 +961,12 @@ export class WebGl2SceneRenderer {
     this.disposed = true;
     this.setPaused(true);
     const gl = this.gl;
+    const contextLost = typeof gl.isContextLost === 'function' && gl.isContextLost();
     for (const layer of this.layers) {
-      gl.deleteTexture(layer.texture);
-      if (layer.maskTexture) gl.deleteTexture(layer.maskTexture);
+      if (!contextLost) {
+        gl.deleteTexture(layer.texture);
+        if (layer.maskTexture) gl.deleteTexture(layer.maskTexture);
+      }
       if (layer.videoEl) {
         layer.videoEl.pause();
         layer.videoEl.removeAttribute('src');
@@ -957,11 +976,13 @@ export class WebGl2SceneRenderer {
     }
     this.layers = [];
     this.particleLayers = [];
-    gl.deleteBuffer(this.vbo);
-    gl.deleteVertexArray(this.vao);
-    gl.deleteProgram(this.program);
-    gl.deleteBuffer(this.particleVbo);
-    gl.deleteVertexArray(this.particleVao);
-    gl.deleteProgram(this.particleProgram);
+    if (!contextLost) {
+      gl.deleteBuffer(this.vbo);
+      gl.deleteVertexArray(this.vao);
+      gl.deleteProgram(this.program);
+      gl.deleteBuffer(this.particleVbo);
+      gl.deleteVertexArray(this.particleVao);
+      gl.deleteProgram(this.particleProgram);
+    }
   }
 }

@@ -256,6 +256,21 @@ export function evaluatePackCondition(
 ): boolean {
   if (!condition?.trim()) return true;
 
+  const parseBoolValue = (val: string | number | boolean | undefined): boolean => {
+    if (typeof val === 'boolean') return val;
+    if (typeof val === 'number') return val !== 0;
+    if (typeof val === 'string') {
+      const normalized = val.trim().toLowerCase();
+      if (normalized === 'false' || normalized === '0' || normalized === '') {
+        return false;
+      }
+      if (normalized === 'true' || normalized === '1') {
+        return true;
+      }
+    }
+    return Boolean(val);
+  };
+
   const evalAtom = (clause: string): boolean => {
     const trimmed = clause
       .trim()
@@ -272,21 +287,21 @@ export function evaluatePackCondition(
       const lhsStr = lhs === undefined ? '' : String(lhs);
       const eq =
         rhsRaw === 'true'
-          ? Boolean(lhs) === true
+          ? parseBoolValue(lhs) === true
           : rhsRaw === 'false'
-            ? Boolean(lhs) === false
+            ? parseBoolValue(lhs) === false
             : lhsStr === rhsRaw;
       return op === '!=' || op === '!==' ? !eq : eq;
     }
 
     const neg = /^!\s*([a-zA-Z0-9_]+)\.value$/.exec(trimmed);
     if (neg) {
-      return !values[neg[1] ?? ''];
+      return !parseBoolValue(values[neg[1] ?? '']);
     }
 
     const truthy = /^([a-zA-Z0-9_]+)\.value$/.exec(trimmed);
     if (truthy) {
-      return Boolean(values[truthy[1] ?? '']);
+      return parseBoolValue(values[truthy[1] ?? '']);
     }
 
     return true;

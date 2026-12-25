@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   computeNormalizedPointer,
   createLerpPointerTracker,
+  evaluatePackCondition,
   postPackContext,
   postPackMediaEvent,
   postPackPointer,
@@ -93,5 +94,29 @@ describe('Pack Pointer Bridge 2.0 & WE Context/Media Messaging', () => {
       { type: 'omt:pack:media', kind: 'properties', data: { title: 'Track 1' } },
       '*',
     );
+  });
+
+  it('evaluates string "false" and "0" as falsy in evaluatePackCondition (SLOP-P2-02)', () => {
+    expect(evaluatePackCondition('show.value == false', { show: 'false' })).toBe(true);
+    expect(evaluatePackCondition('show.value == false', { show: '0' })).toBe(true);
+    expect(evaluatePackCondition('show.value == false', { show: false })).toBe(true);
+    expect(evaluatePackCondition('show.value == false', { show: 0 })).toBe(true);
+    expect(evaluatePackCondition('show.value == false', { show: 'true' })).toBe(false);
+    expect(evaluatePackCondition('show.value == true', { show: 'false' })).toBe(false);
+    expect(evaluatePackCondition('show.value == true', { show: '1' })).toBe(true);
+    expect(evaluatePackCondition('!show.value', { show: 'false' })).toBe(true);
+    expect(evaluatePackCondition('show.value', { show: '0' })).toBe(false);
+    expect(
+      evaluatePackCondition('show.value && mode.value == "dark"', {
+        show: 'true',
+        mode: 'dark',
+      }),
+    ).toBe(true);
+    expect(
+      evaluatePackCondition('show.value && mode.value == "dark"', {
+        show: 'false',
+        mode: 'dark',
+      }),
+    ).toBe(false);
   });
 });

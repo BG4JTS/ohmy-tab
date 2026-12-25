@@ -121,7 +121,8 @@ export default function PkgSceneBackdrop({
         } else {
           renderer.start();
         }
-      } catch {
+      } catch (err) {
+        console.warn('[OhMyTab] Failed to initialize WebGL2 scene renderer:', err);
         renderer = null;
         rendererRef.current = null;
       }

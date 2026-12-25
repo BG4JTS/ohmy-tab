@@ -97,8 +97,15 @@ class AmbientAudioEngine {
   }
 
   attachMediaElement(el: HTMLAudioElement | null) {
+    if (!el) {
+      this.releaseMediaElement();
+      return;
+    }
+    if (this.mediaEl === el && this.mediaSource) return;
+    if (this.mediaEl && this.mediaEl !== el) {
+      this.releaseMediaElement();
+    }
     this.mediaEl = el;
-    if (!el || this.mediaSource) return;
     const AudioCtx =
       window.AudioContext ??
       (window as unknown as { webkitAudioContext?: typeof AudioContext })
@@ -121,6 +128,27 @@ class AmbientAudioEngine {
     } catch {
       // Cross-origin streams or already-attached elements fall back cleanly
     }
+  }
+
+  releaseMediaElement(el?: HTMLAudioElement | null) {
+    if (el && this.mediaEl && el !== this.mediaEl) return;
+    try {
+      this.mediaSource?.disconnect();
+    } catch {
+      // Ignore disconnect errors
+    }
+    try {
+      this.mediaAnalyser?.disconnect();
+    } catch {
+      // Ignore disconnect errors
+    }
+    if (this.mediaCtx) {
+      void this.mediaCtx.close().catch(() => {});
+    }
+    this.mediaEl = null;
+    this.mediaSource = null;
+    this.mediaAnalyser = null;
+    this.mediaCtx = null;
   }
 
   /**

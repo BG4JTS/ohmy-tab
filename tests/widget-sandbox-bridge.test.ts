@@ -3,6 +3,8 @@ import { createElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SandboxedWidgetManifest } from '@/marketplace/registry-schema';
 import { useSettingsStore } from '@/stores/use-settings-store';
+import { SAFE_FETCH_MAX_TIMEOUT_MS } from '@/utils/safe-fetch';
+import { WIDGET_FETCH_MAX_TIMEOUT_MS } from '@/widgets/sandbox/capabilities/widget-fetch-proxy';
 import {
   buildWidgetKvKey,
   createWidgetStorageService,
@@ -16,6 +18,7 @@ import {
   handleSandboxRpcRequest,
   postSandboxPackLoad,
 } from '@/widgets/sandbox/host-bridge';
+import { parseSandboxToHostMessage } from '@/widgets/sandbox/protocol';
 import {
   broadcastThemeToSandboxes,
   extractSandboxThemePayload,
@@ -417,5 +420,95 @@ describe('WidgetSandboxHost component & protocol handshake', () => {
     expect(Array.isArray(transferables)).toBe(true);
     expect(transferables).toHaveLength(1);
     expect(transferables[0]).not.toBe(htmlBuf);
+  });
+
+  it('aligns protocol fetch timeoutMs with WIDGET_FETCH_MAX_TIMEOUT_MS / SAFE_FETCH_MAX_TIMEOUT_MS (SLOP-P2-02)', () => {
+    expect(WIDGET_FETCH_MAX_TIMEOUT_MS).toBe(SAFE_FETCH_MAX_TIMEOUT_MS);
+
+    const ok = parseSandboxToHostMessage({
+      type: 'omt:rpc',
+      id: 'rpc-timeout-ok',
+      method: 'fetch',
+      params: {
+        url: 'https://api.github.com/zen',
+        timeoutMs: WIDGET_FETCH_MAX_TIMEOUT_MS,
+      },
+    });
+    expect(ok.ok).toBe(true);
+
+    const tooHigh = parseSandboxToHostMessage({
+      type: 'omt:rpc',
+      id: 'rpc-timeout-bad',
+      method: 'fetch',
+      params: {
+        url: 'https://api.github.com/zen',
+        timeoutMs: WIDGET_FETCH_MAX_TIMEOUT_MS + 1,
+      },
+    });
+    expect(tooHigh.ok).toBe(false);
+  });
+
+  it('drops stale async RPC responses when unmounted before completion (SLOP-P1-05)', async () => {
+    const manifest = makeRemoteManifest();
+    const { container, unmount } = render(
+      createElement(WidgetSandboxHost, {
+        manifest,
+        instanceId: 'ow-stale-rpc',
+        size: '2x2',
+        editMode: false,
+      }),
+    );
+
+    const iframe = container.querySelector('iframe') as HTMLIFrameElement;
+    const postMessageSpy = vi.fn();
+    const fakeWin = { postMessage: postMessageSpy };
+    Object.defineProperty(iframe, 'contentWindow', {
+      configurable: true,
+      value: fakeWin,
+    });
+
+    const hostBridge = await import('@/widgets/sandbox/host-bridge');
+    const deferred: {
+      resolve?: (res: {
+        type: 'omt:rpc:res';
+        id: string;
+        ok: boolean;
+        data: string;
+      }) => void;
+    } = {};
+    vi.spyOn(hostBridge, 'handleSandboxRpcRequest').mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          deferred.resolve = resolve;
+        }),
+    );
+
+    const rpcEvent = new MessageEvent('message', {
+      data: {
+        type: 'omt:rpc',
+        id: 'rpc-stale',
+        method: 'storage.get',
+        params: { key: 'k' },
+      },
+    });
+    Object.defineProperty(rpcEvent, 'source', { value: fakeWin });
+    act(() => {
+      window.dispatchEvent(rpcEvent);
+    });
+
+    unmount();
+    deferred.resolve?.({
+      type: 'omt:rpc:res',
+      id: 'rpc-stale',
+      ok: true,
+      data: 'late',
+    });
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(postMessageSpy).not.toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'omt:rpc:res', id: 'rpc-stale' }),
+      '*',
+    );
   });
 });

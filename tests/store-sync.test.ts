@@ -48,6 +48,49 @@ describe('Phase 1: Debounced Storage, Cross-Tab Sync & Multi-Instance Config', (
     setItemSpy.mockRestore();
   });
 
+  it('does not update lastWritten and warns when localStorage or extension storage writes fail', async () => {
+    vi.useFakeTimers();
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const setItemSpy = vi
+      .spyOn(Storage.prototype, 'setItem')
+      .mockImplementationOnce(() => {
+        throw new Error('QuotaExceededError');
+      });
+
+    const controller = createDebouncedStorage(50);
+    controller.storage.setItem('omt:test:quota', '{"saved":true}');
+    await controller.flush();
+
+    expect(controller.getLastWritten('omt:test:quota')).toBeNull();
+    expect(warnSpy).toHaveBeenCalledWith(
+      expect.stringContaining('omt:test:quota'),
+      expect.any(Error),
+    );
+
+    setItemSpy.mockRestore();
+    await controller.flush();
+
+    const extSet = vi.fn().mockRejectedValueOnce(new Error('ext quota'));
+    vi.stubGlobal('chrome', {
+      storage: {
+        local: { get: vi.fn(), set: extSet, remove: vi.fn() },
+      },
+    });
+    controller.storage.setItem('omt:test:ext', '{"ext":1}');
+    await controller.flush();
+
+    expect(extSet).toHaveBeenCalledTimes(1);
+    expect(controller.getLastWritten('omt:test:ext')).toBeNull();
+    expect(warnSpy).toHaveBeenCalledWith(
+      expect.stringContaining('omt:test:ext'),
+      expect.any(Error),
+    );
+
+    controller.dispose();
+    vi.unstubAllGlobals();
+    warnSpy.mockRestore();
+  });
+
   it('flushes pending debounced writes immediately on pagehide', async () => {
     vi.useFakeTimers();
     const setItemSpy = vi.spyOn(Storage.prototype, 'setItem');
