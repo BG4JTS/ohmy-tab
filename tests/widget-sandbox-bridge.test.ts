@@ -1,6 +1,18 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { createElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  clearSandboxEvents,
+  DEFAULT_DEVELOPER_OPTIONS,
+  getSandboxEvents,
+} from '@/developer/schema';
 import type { SandboxedWidgetManifest } from '@/marketplace/registry-schema';
 import { useSettingsStore } from '@/stores/use-settings-store';
 import { SAFE_FETCH_MAX_TIMEOUT_MS } from '@/utils/safe-fetch';
@@ -15,10 +27,19 @@ import {
   type WidgetStorageError,
 } from '@/widgets/sandbox/capabilities/widget-storage';
 import {
+  buildLifecycleMessage,
+  getReducedMotionPreference,
+  getWidgetSandboxUrl,
   handleSandboxRpcRequest,
   postSandboxPackLoad,
+  WIDGET_SANDBOX_PATH,
 } from '@/widgets/sandbox/host-bridge';
-import { parseSandboxToHostMessage } from '@/widgets/sandbox/protocol';
+import {
+  isOmtProtocolMessage,
+  type OmtRpcRequestMessage,
+  parseHostToSandboxMessage,
+  parseSandboxToHostMessage,
+} from '@/widgets/sandbox/protocol';
 import {
   broadcastThemeToSandboxes,
   extractSandboxThemePayload,
@@ -242,6 +263,7 @@ describe('WidgetSandboxHost component & protocol handshake', () => {
   });
 
   afterEach(() => {
+    cleanup();
     useSettingsStore.getState().resetDefaults();
     vi.restoreAllMocks();
   });
@@ -387,7 +409,7 @@ describe('WidgetSandboxHost component & protocol handshake', () => {
     fireEvent.click(configBtn);
 
     const dialog = await screen.findByRole('dialog');
-    expect(dialog).toBeTruthy();
+    expect(dialog).toBeInTheDocument();
 
     const input = screen.getByLabelText(/Repository|仓库/i) as HTMLInputElement;
     fireEvent.change(input, { target: { value: 'octocat/hello-world' } });
@@ -510,5 +532,481 @@ describe('WidgetSandboxHost component & protocol handshake', () => {
       expect.objectContaining({ type: 'omt:rpc:res', id: 'rpc-stale' }),
       '*',
     );
+  });
+});
+
+describe('host-bridge helpers & RPC security boundaries (SLOP-P0-04)', () => {
+  afterEach(() => {
+    clearSandboxEvents();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('resolves sandbox URL via chrome.runtime.getURL with safe fallbacks', () => {
+    expect(getWidgetSandboxUrl()).toBe(WIDGET_SANDBOX_PATH);
+
+    vi.stubGlobal('chrome', {
+      runtime: {
+        getURL: (p: string) => `chrome-extension://abc123${p}`,
+      },
+    });
+    expect(getWidgetSandboxUrl()).toBe(
+      `chrome-extension://abc123${WIDGET_SANDBOX_PATH}`,
+    );
+
+    vi.stubGlobal('chrome', {
+      runtime: {
+        getURL: () => {
+          throw new Error('runtime unavailable');
+        },
+      },
+    });
+    expect(getWidgetSandboxUrl()).toBe(WIDGET_SANDBOX_PATH);
+  });
+
+  it('reads reduced-motion preference and builds lifecycle payload', () => {
+    const origMatchMedia = window.matchMedia;
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      value: undefined,
+    });
+    expect(getReducedMotionPreference()).toBe(false);
+
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      value: () => ({ matches: true }),
+    });
+    expect(getReducedMotionPreference()).toBe(true);
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      value: origMatchMedia,
+    });
+
+    expect(buildLifecycleMessage(false, true)).toEqual({
+      type: 'omt:lifecycle',
+      visible: false,
+      reducedMotion: true,
+    });
+  });
+
+  it('enforces Developer Options kill switch, storage RPC toggle, and network proxy toggle', async () => {
+    const { backend } = createMemoryBackend();
+    const svc = createWidgetStorageService(backend);
+
+    // Sandbox disabled
+    const blocked = await handleSandboxRpcRequest(
+      {
+        type: 'omt:rpc',
+        id: 'pol-1',
+        method: 'storage.get',
+        params: { key: 'k' },
+      },
+      {
+        instanceId: 'inst-pol',
+        permissions: { storage: true, domains: [] },
+        storage: svc,
+        developerOptions: {
+          ...DEFAULT_DEVELOPER_OPTIONS,
+          enabled: false,
+          securityLevel: 'disabled',
+        },
+      },
+    );
+    expect(blocked).toMatchObject({ ok: false, id: 'pol-1' });
+    expect(blocked.error).toContain('disabled');
+
+    // Remote blocked under strict-local
+    const remoteBlocked = await handleSandboxRpcRequest(
+      {
+        type: 'omt:rpc',
+        id: 'pol-2',
+        method: 'fetch',
+        params: { url: 'https://api.github.com/zen', method: 'GET' },
+      },
+      {
+        instanceId: 'inst-pol',
+        permissions: { storage: true, domains: ['api.github.com'] },
+        storage: svc,
+        sourceKind: 'remote',
+        developerOptions: {
+          ...DEFAULT_DEVELOPER_OPTIONS,
+          enabled: true,
+          securityLevel: 'strict-local',
+          allowStorageRpc: true,
+          allowNetworkProxy: true,
+        },
+      },
+    );
+    expect(remoteBlocked).toMatchObject({ ok: false, id: 'pol-2' });
+    expect(remoteBlocked.error).toContain('strict-local');
+
+    // Storage RPC disabled
+    const storageOff = await handleSandboxRpcRequest(
+      {
+        type: 'omt:rpc',
+        id: 'pol-3',
+        method: 'storage.get',
+        params: { key: 'k' },
+      },
+      {
+        instanceId: 'inst-pol',
+        permissions: { storage: true, domains: [] },
+        storage: svc,
+        developerOptions: {
+          ...DEFAULT_DEVELOPER_OPTIONS,
+          enabled: true,
+          securityLevel: 'allowlisted',
+          allowStorageRpc: false,
+          allowNetworkProxy: true,
+        },
+      },
+    );
+    expect(storageOff).toMatchObject({
+      ok: false,
+      id: 'pol-3',
+      error: 'Storage RPC is disabled in Developer Options.',
+    });
+
+    // Network proxy disabled
+    const netOff = await handleSandboxRpcRequest(
+      {
+        type: 'omt:rpc',
+        id: 'pol-4',
+        method: 'fetch',
+        params: { url: 'https://api.github.com/zen', method: 'GET' },
+      },
+      {
+        instanceId: 'inst-pol',
+        permissions: { storage: true, domains: ['api.github.com'] },
+        storage: svc,
+        developerOptions: {
+          ...DEFAULT_DEVELOPER_OPTIONS,
+          enabled: true,
+          securityLevel: 'allowlisted',
+          allowStorageRpc: true,
+          allowNetworkProxy: false,
+        },
+      },
+    );
+    expect(netOff).toMatchObject({
+      ok: false,
+      id: 'pol-4',
+      error: 'Network proxy RPC is disabled in Developer Options.',
+    });
+
+    expect(getSandboxEvents().filter((e) => e.kind === 'violation')).toHaveLength(4);
+  });
+
+  it('handles storage.get/set/remove/clear permissions and happy paths', async () => {
+    const { backend } = createMemoryBackend();
+    const svc = createWidgetStorageService(backend);
+    const deniedCtx = {
+      instanceId: 'inst-kv',
+      permissions: { storage: false, domains: [] as string[] },
+      storage: svc,
+    };
+    const allowedCtx = {
+      instanceId: 'inst-kv',
+      permissions: { storage: true, domains: [] as string[] },
+      storage: svc,
+    };
+
+    for (const req of [
+      { type: 'omt:rpc', id: 'd-get', method: 'storage.get', params: { key: 'a' } },
+      {
+        type: 'omt:rpc',
+        id: 'd-rm',
+        method: 'storage.remove',
+        params: { key: 'a' },
+      },
+      { type: 'omt:rpc', id: 'd-clr', method: 'storage.clear' },
+    ] satisfies OmtRpcRequestMessage[]) {
+      const res = await handleSandboxRpcRequest(req, deniedCtx);
+      expect(res.ok).toBe(false);
+      expect(res.error).toContain('permission');
+    }
+
+    expect(
+      await handleSandboxRpcRequest(
+        {
+          type: 'omt:rpc',
+          id: 'ok-set',
+          method: 'storage.set',
+          params: { key: 'a', value: { count: 42 } },
+        },
+        allowedCtx,
+      ),
+    ).toEqual({ type: 'omt:rpc:res', id: 'ok-set', ok: true, data: true });
+
+    expect(
+      await handleSandboxRpcRequest(
+        { type: 'omt:rpc', id: 'ok-get', method: 'storage.get', params: { key: 'a' } },
+        allowedCtx,
+      ),
+    ).toEqual({ type: 'omt:rpc:res', id: 'ok-get', ok: true, data: { count: 42 } });
+
+    expect(
+      await handleSandboxRpcRequest(
+        {
+          type: 'omt:rpc',
+          id: 'ok-rm',
+          method: 'storage.remove',
+          params: { key: 'a' },
+        },
+        allowedCtx,
+      ),
+    ).toEqual({ type: 'omt:rpc:res', id: 'ok-rm', ok: true, data: true });
+
+    expect(
+      await handleSandboxRpcRequest(
+        { type: 'omt:rpc', id: 'ok-get2', method: 'storage.get', params: { key: 'a' } },
+        allowedCtx,
+      ),
+    ).toEqual({ type: 'omt:rpc:res', id: 'ok-get2', ok: true, data: null });
+
+    await svc.set('inst-kv', 'b', 'val');
+    expect(
+      await handleSandboxRpcRequest(
+        { type: 'omt:rpc', id: 'ok-clr', method: 'storage.clear' },
+        allowedCtx,
+      ),
+    ).toEqual({ type: 'omt:rpc:res', id: 'ok-clr', ok: true, data: true });
+    expect(await svc.get('inst-kv', 'b')).toBeNull();
+  });
+
+  it('proxies allowed fetch requests and maps storage/fetch/generic/unknown errors', async () => {
+    const mockFetch: typeof fetch = vi.fn<typeof fetch>(
+      async () =>
+        new Response('zen output', {
+          status: 200,
+          statusText: 'OK',
+          headers: { 'content-type': 'text/plain' },
+        }),
+    );
+
+    const fetchOk = await handleSandboxRpcRequest(
+      {
+        type: 'omt:rpc',
+        id: 'f-ok',
+        method: 'fetch',
+        params: { url: 'https://api.github.com/zen', method: 'GET' },
+      },
+      {
+        instanceId: 'inst-f',
+        permissions: { storage: false, domains: ['api.github.com'] },
+        fetchImpl: mockFetch,
+      },
+    );
+    expect(fetchOk).toMatchObject({
+      ok: true,
+      status: 200,
+      body: 'zen output',
+      data: {
+        status: 200,
+        statusText: 'OK',
+        contentType: 'text/plain',
+      },
+    });
+
+    // WidgetFetchError mapping (disallowed domain)
+    const fetchErr = await handleSandboxRpcRequest(
+      {
+        type: 'omt:rpc',
+        id: 'f-err',
+        method: 'fetch',
+        params: { url: 'https://evil.example/data', method: 'GET' },
+      },
+      {
+        instanceId: 'inst-f',
+        permissions: { storage: false, domains: ['api.github.com'] },
+        fetchImpl: mockFetch,
+      },
+    );
+    expect(fetchErr.ok).toBe(false);
+    expect(fetchErr.error).toContain('DOMAIN_NOT_ALLOWED:');
+
+    // WidgetStorageError mapping (invalid key)
+    const { backend } = createMemoryBackend();
+    const svc = createWidgetStorageService(backend);
+    const storageErr = await handleSandboxRpcRequest(
+      {
+        type: 'omt:rpc',
+        id: 's-err',
+        method: 'storage.set',
+        params: { key: 'k', value: undefined },
+      },
+      {
+        instanceId: 'inst-f',
+        permissions: { storage: true, domains: [] },
+        storage: svc,
+      },
+    );
+    expect(storageErr.ok).toBe(false);
+    expect(storageErr.error).toContain('INVALID_VALUE:');
+
+    // Generic Error mapping (truncated to 512 chars)
+    const throwingStorage = {
+      ...svc,
+      get: vi.fn().mockRejectedValueOnce(new Error('X'.repeat(600))),
+      remove: vi.fn().mockRejectedValueOnce('raw-string-failure'),
+    };
+    const genericErr = await handleSandboxRpcRequest(
+      {
+        type: 'omt:rpc',
+        id: 'g-err',
+        method: 'storage.get',
+        params: { key: 'k' },
+      },
+      {
+        instanceId: 'inst-f',
+        permissions: { storage: true, domains: [] },
+        storage: throwingStorage,
+      },
+    );
+    expect(genericErr.ok).toBe(false);
+    expect(genericErr.error).toHaveLength(512);
+
+    const nonError = await handleSandboxRpcRequest(
+      {
+        type: 'omt:rpc',
+        id: 'n-err',
+        method: 'storage.remove',
+        params: { key: 'k' },
+      },
+      {
+        instanceId: 'inst-f',
+        permissions: { storage: true, domains: [] },
+        storage: throwingStorage,
+      },
+    );
+    expect(nonError).toEqual({
+      type: 'omt:rpc:res',
+      id: 'n-err',
+      ok: false,
+      error: 'RPC failed',
+    });
+
+    // Unsupported method
+    const unsupportedReq = JSON.parse(
+      '{"type":"omt:rpc","id":"u-err","method":"shell.exec"}',
+    ) as OmtRpcRequestMessage;
+    const unsupported = await handleSandboxRpcRequest(unsupportedReq, {
+      instanceId: 'inst-f',
+      permissions: { storage: true, domains: [] },
+      storage: svc,
+    });
+    expect(unsupported).toEqual({
+      type: 'omt:rpc:res',
+      id: 'u-err',
+      ok: false,
+      error: 'Unsupported RPC method.',
+    });
+  });
+});
+
+describe('protocol runtime validators (SLOP-P0-04)', () => {
+  it('validates isOmtProtocolMessage guards', () => {
+    expect(isOmtProtocolMessage(null)).toBe(false);
+    expect(isOmtProtocolMessage('omt:ready')).toBe(false);
+    expect(isOmtProtocolMessage([])).toBe(false);
+    expect(isOmtProtocolMessage({ type: 123 })).toBe(false);
+    expect(isOmtProtocolMessage({ type: 'other:msg' })).toBe(false);
+    expect(isOmtProtocolMessage({ type: 'omt:ready' })).toBe(true);
+  });
+
+  it('parses and rejects Sandbox -> Host messages including prototype keys and schema errors', () => {
+    expect(parseSandboxToHostMessage({ type: 'not-omt' })).toEqual({
+      ok: false,
+      error: 'Not an omt:* protocol message.',
+    });
+
+    const protoMsg = JSON.parse(
+      '{"type":"omt:rpc","id":"1","method":"storage.set","params":{"key":"k","value":{"__proto__":{"polluted":true}}}}',
+    );
+    expect(parseSandboxToHostMessage(protoMsg)).toEqual({
+      ok: false,
+      error: 'Forbidden prototype key detected.',
+    });
+
+    const badKey = parseSandboxToHostMessage({
+      type: 'omt:rpc',
+      id: '1',
+      method: 'storage.get',
+      params: { key: 'invalid key with spaces!' },
+    });
+    expect(badKey.ok).toBe(false);
+    if (!badKey.ok) {
+      expect(badKey.error).toContain('params.key');
+    }
+
+    expect(parseSandboxToHostMessage({ type: 'omt:ready', sdkVersion: 1 }).ok).toBe(
+      true,
+    );
+    expect(
+      parseSandboxToHostMessage({ type: 'omt:rpc', id: 'c1', method: 'storage.clear' })
+        .ok,
+    ).toBe(true);
+    expect(parseSandboxToHostMessage({ type: 'omt:ready', sdkVersion: 99 }).ok).toBe(
+      false,
+    );
+  });
+
+  it('parses and rejects Host -> Sandbox messages including forbidden config keys', () => {
+    expect(parseHostToSandboxMessage(null)).toEqual({
+      ok: false,
+      error: 'Not an omt:* protocol message.',
+    });
+
+    const protoHost = JSON.parse('{"type":"omt:config","config":{"__proto__":"evil"}}');
+    expect(parseHostToSandboxMessage(protoHost)).toEqual({
+      ok: false,
+      error: 'Forbidden prototype key detected.',
+    });
+
+    const badStatus = parseHostToSandboxMessage({
+      type: 'omt:rpc:res',
+      id: 'r1',
+      ok: true,
+      status: 999,
+    });
+    expect(badStatus.ok).toBe(false);
+    if (!badStatus.ok) {
+      expect(badStatus.error).toContain('status');
+    }
+
+    const okInit = parseHostToSandboxMessage({
+      type: 'omt:init',
+      instanceId: 'ow-1',
+      size: { tileSize: '2x2', width: 320, height: 240 },
+      locale: 'en-US',
+      theme: {
+        paradigm: 'zen-bento',
+        mode: 'dark',
+        tokens: { '--omt-bg': '#111111' },
+      },
+      config: { city: 'Tokyo', refresh: 60, enabled: true },
+      lifecycle: { visible: true, reducedMotion: false },
+    });
+    expect(okInit.ok).toBe(true);
+
+    const okConfig = parseHostToSandboxMessage({
+      type: 'omt:config',
+      config: { city: 'Osaka' },
+    });
+    expect(okConfig.ok).toBe(true);
+
+    expect(
+      parseHostToSandboxMessage({
+        type: 'omt:config',
+        config: { constructor: 'bad' },
+      }),
+    ).toEqual({
+      ok: false,
+      error: 'Forbidden prototype key detected.',
+    });
+
+    // Format issue without path (root-level variant error)
+    const badVariant = parseHostToSandboxMessage({ type: 'omt:unknown' });
+    expect(badVariant.ok).toBe(false);
   });
 });

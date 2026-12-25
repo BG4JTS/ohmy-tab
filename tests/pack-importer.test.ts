@@ -6,6 +6,7 @@ import {
   checkVideoCodecSupport,
   evaluatePackCondition,
   importLocalDynamicPack,
+  normalizeDirectoryFiles,
   normalizePackProperties,
   type PackInputFile,
   sanitizePackRelativePath,
@@ -387,5 +388,162 @@ describe('Phase 3: Local Dynamic Wallpaper Pack Importer & MV3 Sandbox', () => {
     expect(savedArg?.mediaKind).toBe('video');
     expect(savedArg?.blob.type).toBe('video/mp4');
     saveSpy.mockRestore();
+  });
+
+  it('covers folder validation, normalization, property edge cases, and importer error paths (SLOP-P1-09)', async () => {
+    expect((await importLocalDynamicPack([])).ok).toBe(false);
+
+    const tooMany = Array.from({ length: 251 }, (_, i) =>
+      makeInputFile(`f${i}.txt`, 'x'),
+    );
+    expect((await importLocalDynamicPack(tooMany)).error).toMatch(/too many files/i);
+
+    const oversized = makeInputFile('big.mp4', new Uint8Array([1]));
+    oversized.size = 600 * 1024 * 1024;
+    expect((await importLocalDynamicPack([oversized])).error).toMatch(/limit/i);
+
+    expect(
+      (await importLocalDynamicPack([makeInputFile('other.txt', 'hi')])).error,
+    ).toMatch(/project\.json/i);
+
+    expect(
+      (await importLocalDynamicPack([makeInputFile('project.json', '{bad')])).error,
+    ).toMatch(/JSON syntax/i);
+
+    expect(
+      (await importLocalDynamicPack([makeInputFile('project.json', '[]')])).error,
+    ).toMatch(/schema/i);
+
+    // normalizeDirectoryFiles strips common root prefix
+    const f1 = new File(['a'], 'project.json', { type: 'application/json' });
+    Object.defineProperty(f1, 'webkitRelativePath', { value: 'my-pack/project.json' });
+    const f2 = new File(['b'], 'index.html', { type: 'text/html' });
+    Object.defineProperty(f2, 'webkitRelativePath', { value: 'my-pack/index.html' });
+    const normalized = normalizeDirectoryFiles([f1, f2]);
+    expect(normalized.map((f) => f.relativePath)).toEqual([
+      'project.json',
+      'index.html',
+    ]);
+
+    // Unsupported video containers
+    expect(checkVideoCodecSupport('video/avi', 'a.avi').supported).toBe(false);
+    expect(checkVideoCodecSupport('video/quicktime', 'a.mov').supported).toBe(false);
+
+    // normalizePackProperties edge cases
+    const edgeProps = normalizePackProperties({
+      __proto__: { type: 'bool', value: true },
+      flag: { type: 'bool', text: 'Flag', value: true },
+      badSlider: { type: 'slider', text: 'Bad', value: 'not-a-num', min: 2, max: 10 },
+      strSlider: { type: 'slider', text: 'Str', value: '4.5' },
+      boolCombo: {
+        type: 'combo',
+        text: 'Toggle',
+        options: [{ label: 'Yes', value: true }],
+      },
+      emptyCombo: { type: 'combo', text: 'Empty', options: [] },
+      emptySection: { type: 'text', text: '<div></div>' },
+      input: { type: 'textinput', text: 'Label', value: 'abc' },
+    });
+    expect(edgeProps.some((p) => p.key === 'flag' && p.type === 'bool')).toBe(true);
+    expect(edgeProps.find((p) => p.key === 'badSlider')?.value).toBe(2);
+    expect(edgeProps.find((p) => p.key === 'strSlider')?.value).toBe(4.5);
+    expect(edgeProps.find((p) => p.key === 'boolCombo')?.value).toBe('true');
+    expect(edgeProps.some((p) => p.key === 'emptyCombo')).toBe(false);
+    expect(edgeProps.some((p) => p.key === 'emptySection')).toBe(false);
+    expect(edgeProps.find((p) => p.key === 'input')?.type).toBe('text');
+
+    // Video pack error branches
+    expect(
+      (
+        await importLocalDynamicPack([
+          makeInputFile(
+            'project.json',
+            JSON.stringify({ type: 'video', file: '../bad.mp4' }),
+          ),
+        ])
+      ).error,
+    ).toMatch(/invalid or unsafe/i);
+    expect(
+      (
+        await importLocalDynamicPack([
+          makeInputFile(
+            'project.json',
+            JSON.stringify({ type: 'video', file: 'missing.mp4' }),
+          ),
+        ])
+      ).error,
+    ).toMatch(/not found/i);
+    expect(
+      (
+        await importLocalDynamicPack([
+          makeInputFile('project.json', JSON.stringify({ type: 'video' })),
+        ])
+      ).error,
+    ).toMatch(/No playable MP4/i);
+    expect(
+      (
+        await importLocalDynamicPack([
+          makeInputFile(
+            'project.json',
+            JSON.stringify({ type: 'video', file: 'clip.mkv' }),
+          ),
+          makeInputFile('clip.mkv', new Uint8Array([1, 2]), 'video/x-matroska'),
+        ])
+      ).error,
+    ).toMatch(/not natively playable/i);
+
+    // Web pack happy path + save failure
+    const bundleSpy = vi.spyOn(wallpaperDb, 'saveLocalPackBundle').mockResolvedValue({
+      id: 'pack-web-1',
+      title: 'Web Pack',
+      mimeType: 'text/html',
+      mediaKind: 'pack-web',
+      sizeBytes: 10,
+      storageBackend: 'opfs',
+      opfsPath: 'omt-packs/pack-web-1',
+      packType: 'web',
+      entryFile: 'index.html',
+      createdAt: Date.now(),
+    });
+    const webOk = await importLocalDynamicPack([
+      makeInputFile(
+        'project.json',
+        JSON.stringify({ title: 'Web Pack', type: 'web', file: 'index.html' }),
+      ),
+      makeInputFile('index.html', '<h1>hi</h1>', 'text/html'),
+      makeInputFile('drop.exe', new Uint8Array([0x4d, 0x5a])),
+    ]);
+    expect(webOk.ok).toBe(true);
+    bundleSpy.mockResolvedValueOnce(null);
+    const webFail = await importLocalDynamicPack([
+      makeInputFile(
+        'project.json',
+        JSON.stringify({ title: 'Web Fail', type: 'web', file: 'index.html' }),
+      ),
+      makeInputFile('index.html', '<h1>hi</h1>', 'text/html'),
+    ]);
+    expect(webFail.ok).toBe(false);
+    bundleSpy.mockRestore();
+
+    // Application pack without preview fails cleanly
+    expect(
+      (
+        await importLocalDynamicPack([
+          makeInputFile(
+            'project.json',
+            JSON.stringify({ title: 'App Only', type: 'application', file: 'run.exe' }),
+          ),
+        ])
+      ).error,
+    ).toMatch(/No plaintext preview/i);
+
+    // Standalone corrupt .pkg import fails cleanly
+    expect(
+      (
+        await importLocalDynamicPack([
+          makeInputFile('broken.pkg', new Uint8Array([1, 2, 3, 4])),
+        ])
+      ).ok,
+    ).toBe(false);
   });
 });

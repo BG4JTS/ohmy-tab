@@ -1,5 +1,5 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import HelpCenterModal from '@/components/help/HelpCenterModal';
 import { preloadI18nSync } from '@/i18n/test-helpers';
 import { useSettingsStore } from '@/stores/use-settings-store';
@@ -58,6 +58,11 @@ describe('HelpCenterModal', () => {
     preloadI18nSync(['en-US', 'zh-CN']);
   });
 
+  afterEach(() => {
+    cleanup();
+    Reflect.deleteProperty(globalThis, 'chrome');
+  });
+
   it('switches cleanly across all 4 tabs including shortcuts and privacy', async () => {
     const removeMock = vi.fn().mockResolvedValue(true);
     const getAllMock = vi.fn().mockResolvedValue({
@@ -81,16 +86,16 @@ describe('HelpCenterModal', () => {
 
     render(<HelpCenterModal initialTab="quickstart" onClose={vi.fn()} />);
 
-    expect(screen.getByText(/OmniBar Tricks/i)).toBeTruthy();
+    expect(screen.getByText(/OmniBar Tricks/i)).toBeInTheDocument();
 
     // Switch to Shortcuts tab
     fireEvent.click(screen.getByRole('tab', { name: /Shortcuts/i }));
-    expect(screen.getByText(/Hold Space/i)).toBeTruthy();
+    expect(screen.getByText(/Hold Space/i)).toBeInTheDocument();
 
     // Switch to FAQ & Privacy tab
     fireEvent.click(screen.getByRole('tab', { name: /FAQ & Privacy/i }));
     await waitFor(() => {
-      expect(screen.getByText('https://api.example.com/*')).toBeTruthy();
+      expect(screen.getByText('https://api.example.com/*')).toBeInTheDocument();
     });
 
     // Revoke the granted origin
@@ -106,8 +111,9 @@ describe('HelpCenterModal', () => {
 
     // Switch to Feedback & About tab
     fireEvent.click(screen.getByRole('tab', { name: /Feedback & About/i }));
-    expect(screen.getByText(/Zero-Telemetry Feedback/i)).toBeTruthy();
-
-    delete (globalThis as unknown as { chrome?: unknown }).chrome;
+    expect(screen.getByText(/Zero-Telemetry Feedback/i)).toBeInTheDocument();
+    await waitFor(() => {
+      expect(getAllMock).toHaveBeenCalledTimes(2);
+    });
   });
 });

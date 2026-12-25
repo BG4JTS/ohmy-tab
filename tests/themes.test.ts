@@ -12,6 +12,12 @@ import {
   THEME_CSS_VARS,
   type ThemeTokens,
 } from '@/themes';
+import {
+  computeContrastRatio,
+  evaluateContrast,
+  parseCssColor,
+  suggestAccessibleColor,
+} from '@/themes/contrast-advisor';
 import { SEED_COLOR_PRESETS } from '@/themes/studio-presets';
 
 type Rgba = readonly [number, number, number, number];
@@ -229,5 +235,52 @@ describe('Multi-Paradigm Theme Engine & Google Material Design 3', () => {
 
     expect(combinationsChecked).toBe(36);
     expect(failures).toEqual([]);
+  });
+
+  it('parses colors, evaluates WCAG contrast, and suggests accessible colors (SLOP-P1-09)', () => {
+    expect(parseCssColor('#fff')).toEqual({ r: 255, g: 255, b: 255, a: 1 });
+    expect(parseCssColor('#00ff00')).toEqual({ r: 0, g: 255, b: 0, a: 1 });
+    expect(parseCssColor('#0000ff80')?.a).toBeCloseTo(128 / 255, 3);
+    expect(parseCssColor('rgba(10, 20, 30, 50%)')).toEqual({
+      r: 10,
+      g: 20,
+      b: 30,
+      a: 0.5,
+    });
+    expect(parseCssColor('rgb(300, 0, 0)')).toEqual({ r: 255, g: 0, b: 0, a: 1 });
+    expect(parseCssColor('not-a-color')).toBeNull();
+
+    expect(computeContrastRatio('bad', '#000')).toBeNull();
+    expect(
+      computeContrastRatio('rgba(255,255,255,0.5)', 'rgba(0,0,0,0.8)', 'bad'),
+    ).toBeGreaterThan(1);
+
+    expect(evaluateContrast('bad', '#000')).toBeNull();
+    expect(evaluateContrast('#ffffff', '#000000')?.level).toBe('AAA');
+    expect(evaluateContrast('#767676', '#ffffff')?.level).toBe('AA');
+    expect(evaluateContrast('#aaaaaa', '#ffffff')?.level).toBe('fail');
+    expect(evaluateContrast('#888888', '#ffffff', { largeText: true })?.passesAA).toBe(
+      true,
+    );
+    expect(evaluateContrast('#767676', '#ffffff', { largeText: true })?.level).toBe(
+      'AAA',
+    );
+
+    expect(suggestAccessibleColor('bad', '#000')).toBeNull();
+    const lightFix = suggestAccessibleColor('#444444', '#111111', 4.5);
+    expect(lightFix).not.toBeNull();
+    expect(computeContrastRatio(lightFix ?? '', '#111111')).toBeGreaterThanOrEqual(4.5);
+
+    const darkFix = suggestAccessibleColor('#cccccc', '#ffffff', 4.5);
+    expect(darkFix).not.toBeNull();
+    expect(computeContrastRatio(darkFix ?? '', '#ffffff')).toBeGreaterThanOrEqual(4.5);
+
+    const translucentBgFix = suggestAccessibleColor(
+      '#888888',
+      'rgba(0, 0, 0, 0.5)',
+      7,
+      'invalid-backdrop',
+    );
+    expect(translucentBgFix).not.toBeNull();
   });
 });

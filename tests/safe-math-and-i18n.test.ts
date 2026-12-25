@@ -3,7 +3,7 @@ import { ALL_TEST_MESSAGES, translateForTest } from '@/i18n/test-helpers';
 import { I18N_NAMESPACES } from '@/i18n/types';
 import { evaluateSafeMath } from '@/utils/safe-math';
 
-describe('v0.2 Utilities: Safe Math & i18n Parity', () => {
+describe('Safe Math & i18n Parity', () => {
   it('evaluates arithmetic expressions safely without eval', () => {
     expect(evaluateSafeMath('2 + 3 * 4')).toBe('14');
     expect(evaluateSafeMath('(1920 / 16) * 9')).toBe('1080');

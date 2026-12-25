@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { CustomizeTab } from '@/components/studio/CustomizeTab';
 import { CssDeclarationsEditor } from '@/components/style-editor/CssDeclarationsEditor';
@@ -18,6 +18,7 @@ beforeAll(() => {
 });
 
 afterEach(() => {
+  cleanup();
   useSettingsStore.getState().resetDefaults();
   useStyleEditorStore.setState({
     activeScope: 'all',
@@ -60,11 +61,11 @@ describe('Style Editor UI Components & Undo/Redo Store (C3–C5)', () => {
 
   it('renders CustomizeTab with 5 groups, scope switcher, recipes, and launches L2/L3', () => {
     render(<CustomizeTab />);
-    expect(screen.getByText('OmniBar')).toBeTruthy();
-    expect(screen.getByText('Hero Clock')).toBeTruthy();
-    expect(screen.getByText('Cards & Grid')).toBeTruthy();
-    expect(screen.getByText('Dock & Motion')).toBeTruthy();
-    expect(screen.getByText('Colors & Typography')).toBeTruthy();
+    expect(screen.getByText('OmniBar')).toBeInTheDocument();
+    expect(screen.getByText('Hero Clock')).toBeInTheDocument();
+    expect(screen.getByText('Cards & Grid')).toBeInTheDocument();
+    expect(screen.getByText('Dock & Motion')).toBeInTheDocument();
+    expect(screen.getByText('Colors & Typography')).toBeInTheDocument();
 
     fireEvent.click(screen.getByText('Swiss Sharp'));
     expect(
@@ -94,7 +95,9 @@ describe('Style Editor UI Components & Undo/Redo Store (C3–C5)', () => {
   it('renders ElementPickerOverlay and VisualStyleInspector and edits CSS declarations', () => {
     useStyleEditorStore.setState({ pickerActive: true });
     render(<ElementPickerOverlay />);
-    expect(screen.getByText(/Hover and click any OhMyTab element/i)).toBeTruthy();
+    expect(
+      screen.getByText(/Hover and click any OhMyTab element/i),
+    ).toBeInTheDocument();
 
     act(() => {
       useStyleEditorStore.getState().selectPickedTarget({
@@ -106,7 +109,7 @@ describe('Style Editor UI Components & Undo/Redo Store (C3–C5)', () => {
     });
 
     render(<VisualStyleInspector />);
-    expect(screen.getByText('Element Inspector')).toBeTruthy();
+    expect(screen.getByText('Element Inspector')).toBeInTheDocument();
 
     const onChange = (next: Record<string, string>) => {
       useSettingsStore.getState().upsertElementStyle({
@@ -124,7 +127,7 @@ describe('Style Editor UI Components & Undo/Redo Store (C3–C5)', () => {
         onJumpToProCss={() => useStyleEditorStore.getState().openProCss()}
       />,
     );
-    expect(screen.getByDisplayValue('20px')).toBeTruthy();
+    expect(screen.getByDisplayValue('20px')).toBeInTheDocument();
   });
 
   it('renders ProCssStudio, supports Tab indent, and shows live diagnostics', () => {
@@ -138,12 +141,12 @@ describe('Style Editor UI Components & Undo/Redo Store (C3–C5)', () => {
     fireEvent.change(editor, {
       target: { value: '@import url("https://evil.test/a.css");', selectionStart: 39 },
     });
-    expect(screen.getByText(/2 issue/i)).toBeTruthy();
+    expect(screen.getByText(/2 issue/i)).toBeInTheDocument();
 
     fireEvent.change(editor, {
       target: { value: '[data-omt-part="dock"] {\n}', selectionStart: 25 },
     });
-    expect(screen.getByText('No issues')).toBeTruthy();
+    expect(screen.getByText('No issues')).toBeInTheDocument();
   });
 
   it('closes ProCssStudio and VisualStyleInspector via Close button without drag capture swallowing click', () => {

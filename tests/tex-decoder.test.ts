@@ -318,3 +318,260 @@ describe('LZ4 Block Decompressor & TEX Binary Decoder', () => {
     });
   });
 });
+
+describe('LZ4 & TEX boundary and pixel-format coverage (SLOP-P1-09)', () => {
+  it('handles extended literal/match lengths, zero size, partial output, and all error paths in LZ4', () => {
+    expect(decompressLz4Block(new Uint8Array(), 0)).toEqual(new Uint8Array(0));
+    expect(() => decompressLz4Block(new Uint8Array(), -1)).toThrow(/uncompressedSize/i);
+    expect(() => decompressLz4Block(new Uint8Array(), 1.5)).toThrow(
+      /uncompressedSize/i,
+    );
+
+    // Extended literal length: token 0xF0, extra 255 + 5 => 275 literals
+    const litPayload = new Uint8Array(275).fill(65);
+    const extLitBlock = concatBytes([new Uint8Array([0xf0, 255, 5]), litPayload]);
+    const litOut = decompressLz4Block(extLitBlock, 300); // partial output path
+    expect(litOut.length).toBe(275);
+    expect(litOut[274]).toBe(65);
+
+    // Extended match length: 1 literal 'A', offset 1, matchLen = 15 + 255 + 1 + 4 = 275
+    const extMatchBlock = new Uint8Array([0x1f, 65, 1, 0, 255, 1]);
+    const matchOut = decompressLz4Block(extMatchBlock, 276);
+    expect(matchOut.length).toBe(276);
+    expect(matchOut[275]).toBe(65);
+
+    // Error paths
+    expect(() => decompressLz4Block(new Uint8Array([0xf0]), 10)).toThrow(
+      /Truncated LZ4 literal length/i,
+    );
+    expect(() => decompressLz4Block(new Uint8Array([0x30, 1, 2, 3]), 2)).toThrow(
+      /literal overflow/i,
+    );
+    expect(() => decompressLz4Block(new Uint8Array([0x10, 65, 1]), 10)).toThrow(
+      /Truncated LZ4 match offset/i,
+    );
+    expect(() => decompressLz4Block(new Uint8Array([0x10, 65, 5, 0]), 10)).toThrow(
+      /Invalid LZ4 match offset/i,
+    );
+    expect(() => decompressLz4Block(new Uint8Array([0x1f, 65, 1, 0]), 100)).toThrow(
+      /Truncated LZ4 match length/i,
+    );
+    expect(() => decompressLz4Block(new Uint8Array([0x15, 65, 1, 0]), 5)).toThrow(
+      /match overflow/i,
+    );
+  });
+
+  it('rejects malformed TEX headers and truncated mipmaps', () => {
+    expect(() => decodeTexBinary(cstr('BADM0001'))).toThrow(/TEXV/i);
+    expect(() =>
+      decodeTexBinary(concatBytes([cstr('TEXV0005'), cstr('BADI0001')])),
+    ).toThrow(/TEXI/i);
+    expect(() =>
+      decodeTexBinary(concatBytes([cstr('TEXV0005'), cstr('TEXI0001'), u32(0)])),
+    ).toThrow(/Truncated TEXI/i);
+    expect(() =>
+      decodeTexBinary(
+        concatBytes([
+          cstr('TEXV0005'),
+          cstr('TEXI0001'),
+          u32(0),
+          u32(0),
+          u32(1),
+          u32(1),
+          u32(1),
+          u32(1),
+          u32(0),
+          cstr('BADB0001'),
+        ]),
+      ),
+    ).toThrow(/TEXB/i);
+
+    const header = concatBytes([
+      cstr('TEXV0005'),
+      cstr('TEXI0001'),
+      u32(0),
+      u32(0),
+      u32(1),
+      u32(1),
+      u32(1),
+      u32(1),
+      u32(0),
+    ]);
+    expect(() =>
+      decodeTexBinary(concatBytes([header, cstr('TEXB0001'), u32(1), u32(1), u32(1)])),
+    ).toThrow(/Truncated TEXB mipmap header/i);
+    expect(() =>
+      decodeTexBinary(
+        concatBytes([header, cstr('TEXB0002'), u32(1), u32(1), u32(1), u32(1), u32(0)]),
+      ),
+    ).toThrow(/Truncated TEXB LZ4/i);
+    expect(() =>
+      decodeTexBinary(
+        concatBytes([
+          header,
+          cstr('TEXB0002'),
+          u32(1),
+          u32(1),
+          u32(1),
+          u32(1),
+          u32(0),
+          u32(0),
+        ]),
+      ),
+    ).toThrow(/Truncated TEXB mipmap length/i);
+    expect(() =>
+      decodeTexBinary(
+        concatBytes([
+          header,
+          cstr('TEXB0001'),
+          u32(1),
+          u32(1),
+          u32(1),
+          u32(1),
+          u32(99),
+          new Uint8Array([1, 2]),
+        ]),
+      ),
+    ).toThrow(/Truncated TEXB mipmap payload/i);
+    expect(() =>
+      decodeTexBinary(concatBytes([header, cstr('TEXB0001'), u32(0)])),
+    ).toThrow(/no readable mipmap/i);
+  });
+
+  it('decodes DXT1 transparent mode, DXT3, DXT5 alpha branches, and all raw/float formats', () => {
+    // DXT1 transparent (c0 <= c1): c0 = 0x0000, c1 = 0xFFFF, all pixels code=3 (transparent)
+    const dxt1Trans = new Uint8Array([0x00, 0x00, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff]);
+    const tOut = decodeDxtToRgba(dxt1Trans, 4, 4, 'dxt1');
+    expect(tOut[3]).toBe(0);
+
+    // DXT3 alpha nibbles: first byte 0xF0 => px0 alpha=0, px1 alpha=255
+    const dxt3 = new Uint8Array(16);
+    dxt3[0] = 0xf0;
+    const dxt3Out = decodeDxtToRgba(dxt3, 4, 4, 'dxt3');
+    expect(dxt3Out[3]).toBe(0);
+    expect(dxt3Out[7]).toBe(255);
+
+    // DXT5 a0 > a1 and a0 <= a1
+    const dxt5Hi = new Uint8Array(16);
+    dxt5Hi[0] = 200;
+    dxt5Hi[1] = 20;
+    expect(decodeDxtToRgba(dxt5Hi, 4, 4, 'dxt5')[3]).toBe(200);
+    const dxt5Lo = new Uint8Array(16);
+    dxt5Lo[0] = 20;
+    dxt5Lo[1] = 200;
+    // code 6 => 0, code 7 => 255
+    dxt5Lo[2] = 0b00111110;
+    const dxt5LoOut = decodeDxtToRgba(dxt5Lo, 4, 4, 'dxt5');
+    expect(dxt5LoOut[3]).toBe(0);
+    expect(dxt5LoOut[7]).toBe(255);
+
+    // Truncated DXT block skipped cleanly
+    expect(decodeDxtToRgba(new Uint8Array(4), 4, 4, 'dxt1')).toEqual(
+      new Uint8ClampedArray(64),
+    );
+
+    const makeRawTex = (fmt: number, payload: Uint8Array) =>
+      concatBytes([
+        cstr('TEXV0005'),
+        cstr('TEXI0001'),
+        u32(fmt),
+        u32(0),
+        u32(1),
+        u32(1),
+        u32(1),
+        u32(1),
+        u32(0),
+        cstr('TEXB0001'),
+        u32(1),
+        u32(1),
+        u32(1),
+        u32(1),
+        u32(payload.length),
+        payload,
+      ]);
+
+    const rg88 = decodeTexBinary(makeRawTex(8, new Uint8Array([100, 180])));
+    expect(decodeTexToRgba(rg88)?.rgba).toEqual(
+      new Uint8ClampedArray([100, 100, 100, 180]),
+    );
+
+    const r8 = decodeTexBinary(makeRawTex(9, new Uint8Array([77])));
+    expect(decodeTexToRgba(r8)?.rgba).toEqual(new Uint8ClampedArray([77, 77, 77, 255]));
+
+    // Float16 1.0 = 0x3C00, 0.0 = 0x0000
+    const rgba16f = decodeTexBinary(
+      makeRawTex(10, new Uint8Array([0x00, 0x3c, 0x00, 0x00, 0x00, 0x3c, 0x00, 0x3c])),
+    );
+    expect(decodeTexToRgba(rgba16f)?.rgba).toEqual(
+      new Uint8ClampedArray([255, 0, 255, 255]),
+    );
+
+    const r16f = decodeTexBinary(makeRawTex(11, new Uint8Array([0x00, 0x3c])));
+    expect(decodeTexToRgba(r16f)?.rgba).toEqual(
+      new Uint8ClampedArray([255, 255, 255, 255]),
+    );
+
+    const rg16f = decodeTexBinary(
+      makeRawTex(12, new Uint8Array([0x00, 0x3c, 0x00, 0x00])),
+    );
+    expect(decodeTexToRgba(rg16f)?.rgba).toEqual(
+      new Uint8ClampedArray([255, 0, 0, 255]),
+    );
+
+    const f32Buf = new Uint8Array(16);
+    const dv = new DataView(f32Buf.buffer);
+    dv.setFloat32(0, 1, true);
+    dv.setFloat32(4, 0, true);
+    dv.setFloat32(8, 0.5, true);
+    dv.setFloat32(12, 1, true);
+    const rgba32f = decodeTexBinary(makeRawTex(15, f32Buf));
+    expect(decodeTexToRgba(rgba32f)?.rgba).toEqual(
+      new Uint8ClampedArray([255, 0, 128, 255]),
+    );
+
+    // BC7 returns null on software decode
+    const bc7 = decodeTexBinary(makeRawTex(16, new Uint8Array(16)));
+    expect(decodeTexToRgba(bc7)).toBeNull();
+
+    // Embedded PNG / GIF / BMP magic detection + TEXS0001 non-affine trailer
+    const pngMagic = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    const gifMagic = new Uint8Array([0x47, 0x49, 0x46, 0x38, 0x39, 0x61, 0, 0]);
+    const bmpMagic = new Uint8Array(14);
+    bmpMagic[0] = 0x42;
+    bmpMagic[1] = 0x4d;
+    expect(decodeTexBinary(makeRawTex(0, pngMagic))).toMatchObject({
+      kind: 'embedded',
+      mimeType: 'image/png',
+    });
+    expect(decodeTexBinary(makeRawTex(0, gifMagic))).toMatchObject({
+      kind: 'embedded',
+      mimeType: 'image/gif',
+    });
+    expect(decodeTexBinary(makeRawTex(0, bmpMagic))).toMatchObject({
+      kind: 'embedded',
+      mimeType: 'image/bmp',
+    });
+    expect(decodeTexToRgba(decodeTexBinary(makeRawTex(0, pngMagic)))).toBeNull();
+
+    const f32 = (val: number): Uint8Array => {
+      const b = new Uint8Array(4);
+      new DataView(b.buffer).setFloat32(0, val, true);
+      return b;
+    };
+    const texs1 = concatBytes([
+      makeRawTex(9, new Uint8Array([128])),
+      cstr('TEXS0001'),
+      u32(1),
+      u32(0),
+      f32(0.1),
+      f32(1),
+      f32(2),
+      f32(16),
+      f32(32),
+    ]);
+    const decodedTexs1 = decodeTexBinary(texs1);
+    expect(decodedTexs1.sprites).toHaveLength(1);
+    expect(decodedTexs1.sprites[0]?.width).toBe(16);
+    expect(decodedTexs1.sprites[0]?.height).toBe(32);
+  });
+});

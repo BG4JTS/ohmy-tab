@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { isReservedBrowserShortcut } from '@/commands/command-catalog';
 import {
@@ -18,6 +18,7 @@ beforeAll(() => {
 });
 
 afterEach(() => {
+  cleanup();
   useSettingsStore.getState().resetDefaults();
 });
 
@@ -55,7 +56,7 @@ describe('Phase 2 & 3: Custom Shortcuts & FloatingDock Customizer', () => {
 
     const studioBadge = screen.getByText('Alt+,');
     fireEvent.click(studioBadge);
-    expect(screen.getByText('Press keys...')).toBeTruthy();
+    expect(screen.getByText('Press keys...')).toBeInTheDocument();
 
     // Reserved browser shortcut is rejected
     fireEvent.keyDown(window, { ctrlKey: true, code: 'KeyW', key: 'w' });
@@ -63,7 +64,7 @@ describe('Phase 2 & 3: Custom Shortcuts & FloatingDock Customizer', () => {
 
     // Conflict with Alt+Z (Zen Mode) shows overwrite prompt
     fireEvent.keyDown(window, { altKey: true, code: 'KeyZ', key: 'z' });
-    expect(screen.getByText('Overwrite')).toBeTruthy();
+    expect(screen.getByText('Overwrite')).toBeInTheDocument();
     fireEvent.click(screen.getByText('Overwrite'));
 
     expect(useSettingsStore.getState().shortcuts['studio.open']).toBe('Alt+Z');
@@ -100,7 +101,9 @@ describe('Phase 2 & 3: Custom Shortcuts & FloatingDock Customizer', () => {
     expect(buttons).toHaveLength(2);
     expect(buttons[0]?.getAttribute('title')).toContain('Alt+S');
 
-    useSettingsStore.getState().updateDock({ visibility: 'hidden' });
+    act(() => {
+      useSettingsStore.getState().updateDock({ visibility: 'hidden' });
+    });
     rerender(
       <FloatingDock
         editDesktop={false}
@@ -119,7 +122,7 @@ describe('Phase 2 & 3: Custom Shortcuts & FloatingDock Customizer', () => {
     useSettingsStore.getState().setShortcut('studio.open', 'Alt+P');
 
     render(<DockCustomizer />);
-    expect(screen.getByText(/Alt\+P/)).toBeTruthy();
+    expect(screen.getByText(/Alt\+P/)).toBeInTheDocument();
 
     const exported = useSettingsStore.getState().exportDotfilesJson();
     const parsed = parseDotfilesJson(exported);
