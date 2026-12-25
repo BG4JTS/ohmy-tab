@@ -5,6 +5,7 @@ import {
   type SandboxedWidgetManifest,
   SandboxedWidgetManifestSchema,
 } from '@/marketplace/registry-schema';
+import { sanitizeRelativePackPath } from '@/utils/pack-path-utils';
 import {
   buildJsWidgetWrapperHtml,
   buildManifestFromJsSource,
@@ -102,34 +103,7 @@ function guessMimeType(path: string, fallbackType: string): string {
  * absolute paths, Windows drive prefixes, NUL bytes, or encoded traversal segments.
  */
 export function sanitizeWidgetPackPath(rawPath: string): string | null {
-  const normalized = rawPath.replaceAll('\\', '/').trim();
-  if (
-    !normalized ||
-    normalized.startsWith('/') ||
-    /^[a-zA-Z]:/.test(normalized) ||
-    normalized.includes('\0')
-  ) {
-    return null;
-  }
-  const segments = normalized.split('/').filter((s) => s.length > 0);
-  if (segments.length === 0) return null;
-  for (const seg of segments) {
-    if (seg === '.' || seg === '..') return null;
-    try {
-      const decoded = decodeURIComponent(seg);
-      if (
-        decoded === '.' ||
-        decoded === '..' ||
-        decoded.includes('/') ||
-        decoded.includes('\\')
-      ) {
-        return null;
-      }
-    } catch {
-      return null;
-    }
-  }
-  return segments.join('/');
+  return sanitizeRelativePackPath(rawPath);
 }
 
 export function normalizeWidgetDirectoryFiles(

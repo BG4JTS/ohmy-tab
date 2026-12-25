@@ -47,44 +47,30 @@ describe('OTA Manager & Channel-Aware Update Checker', () => {
     const presets = loadRegistryJson('presets.json');
     const runtimeConfig = loadRegistryJson('runtime-config.json');
 
+    const jsonResponse = (data: unknown, headers: Record<string, string> = {}) =>
+      new Response(JSON.stringify(data), {
+        status: 200,
+        headers: { 'content-type': 'application/json', ...headers },
+      });
+
     const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
       const headers = new Headers(init?.headers);
       if (url.endsWith('/ota-manifest.json')) {
-        if (headers.get('If-None-Match') === '"rev-2"') {
-          return { ok: false, status: 304, headers: new Headers() };
+        if (headers.get('if-none-match') === '"rev-2"') {
+          return new Response(null, { status: 304 });
         }
-        return {
-          ok: true,
-          status: 200,
-          headers: new Headers({ etag: '"rev-2"' }),
-          json: async () => manifest,
-        };
+        return jsonResponse(manifest, { etag: '"rev-2"' });
       }
       if (url.endsWith('/catalog.json')) {
-        return {
-          ok: true,
-          status: 200,
-          headers: new Headers(),
-          json: async () => catalog,
-        };
+        return jsonResponse(catalog);
       }
       if (url.endsWith('/presets.json')) {
-        return {
-          ok: true,
-          status: 200,
-          headers: new Headers(),
-          json: async () => presets,
-        };
+        return jsonResponse(presets);
       }
       if (url.endsWith('/runtime-config.json')) {
-        return {
-          ok: true,
-          status: 200,
-          headers: new Headers(),
-          json: async () => runtimeConfig,
-        };
+        return jsonResponse(runtimeConfig);
       }
-      return { ok: false, status: 404, headers: new Headers() };
+      return new Response(null, { status: 404 });
     });
     vi.stubGlobal('fetch', fetchMock);
 
@@ -105,13 +91,13 @@ describe('OTA Manager & Channel-Aware Update Checker', () => {
     // Polluted payload rolls back cleanly keeping previous valid state
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => ({
-        ok: true,
-        status: 200,
-        headers: new Headers(),
-        json: async () =>
-          JSON.parse('{"__proto__":{"polluted":true},"schemaVersion":1}'),
-      })),
+      vi.fn(
+        async () =>
+          new Response('{"__proto__":{"polluted":true},"schemaVersion":1}', {
+            status: 200,
+            headers: { 'content-type': 'application/json' },
+          }),
+      ),
     );
     const bad = await syncOtaContent({ forceRefresh: true });
     expect(bad.status).toBe('error');
@@ -155,11 +141,8 @@ describe('OTA Manager & Channel-Aware Update Checker', () => {
       'fetch',
       vi.fn(async (url: string) => {
         if (url.endsWith('/ota-manifest.json')) {
-          return {
-            ok: true,
-            status: 200,
-            headers: new Headers(),
-            json: async () => ({
+          return new Response(
+            JSON.stringify({
               schemaVersion: 1,
               revision: 9,
               updatedAt: '2026-12-20T00:00:00.000Z',
@@ -171,20 +154,19 @@ describe('OTA Manager & Channel-Aware Update Checker', () => {
                 },
               },
             }),
-          };
+            { status: 200, headers: { 'content-type': 'application/json' } },
+          );
         }
-        return {
-          ok: true,
-          status: 200,
-          headers: new Headers(),
-          json: async () => ({
+        return new Response(
+          JSON.stringify({
             schemaVersion: 3,
             updatedAt: '2026-12-20T00:00:00.000Z',
             declarativeWidgets: [specV2],
             widgets: [],
             curatedApps: [],
           }),
-        };
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        );
       }),
     );
 

@@ -1,4 +1,9 @@
 import * as v from 'valibot';
+import {
+  SAFE_FETCH_DEFAULT_TIMEOUT_MS,
+  SAFE_FETCH_MAX_RESPONSE_BYTES,
+  safeFetch,
+} from '@/utils/safe-fetch';
 import { registerRegistryDeclarativeSpecs } from '@/widgets/declarative/core-blueprints';
 import {
   type DeclarativeWidgetSpec,
@@ -161,7 +166,10 @@ export async function fetchRegistryCatalog(
       if (cached?.etag && cached.sourceUrl === url) {
         headers['If-None-Match'] = cached.etag;
       }
-      const res = await fetch(url, { headers });
+      const res = await safeFetch(
+        { url, headers, timeoutMs: SAFE_FETCH_DEFAULT_TIMEOUT_MS },
+        { maxResponseBytes: SAFE_FETCH_MAX_RESPONSE_BYTES },
+      );
       if (res.status === 304 && cached) {
         writeCachedCatalog({ ...cached, fetchedAt: Date.now() });
         const specs = extractDeclarativeSpecsFromCatalog(cached.catalog);
@@ -173,14 +181,14 @@ export async function fetchRegistryCatalog(
           sourceUrl: url,
         };
       }
-      if (!res.ok) continue;
+      if (res.status < 200 || res.status >= 300) continue;
 
-      const json: unknown = await res.json();
+      const json: unknown = JSON.parse(res.body);
       if (hasPrototypePollutionKey(json)) continue;
       const validated = v.safeParse(OnlineRegistryCatalogSchema, json);
       if (!validated.success) continue;
 
-      const etag = res.headers.get('etag') ?? undefined;
+      const etag = res.headers.etag ?? undefined;
       writeCachedCatalog({
         fetchedAt: Date.now(),
         etag,
@@ -234,12 +242,12 @@ export async function fetchFederatedCatalogs(
       .slice(0, 16)
       .map(async (url) => {
         try {
-          const res = await fetch(url, {
-            credentials: 'omit',
-            referrerPolicy: 'no-referrer',
-          });
-          if (!res.ok) return;
-          const json: unknown = await res.json();
+          const res = await safeFetch(
+            { url, timeoutMs: SAFE_FETCH_DEFAULT_TIMEOUT_MS },
+            { maxResponseBytes: SAFE_FETCH_MAX_RESPONSE_BYTES },
+          );
+          if (res.status < 200 || res.status >= 300) return;
+          const json: unknown = JSON.parse(res.body);
           if (hasPrototypePollutionKey(json)) return;
           const validated = v.safeParse(OnlineRegistryCatalogSchema, json);
           if (!validated.success) return;

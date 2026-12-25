@@ -7,7 +7,12 @@
 <style>html,body,iframe{margin:0;padding:0;width:100%;height:100%;border:0;overflow:hidden;background:transparent}</style>
 </head>
 <body>
-<iframe id="omt-pack-stage" title="Local Dynamic Wallpaper"></iframe>
+<iframe
+  id="omt-pack-stage"
+  title="Local Dynamic Wallpaper"
+  sandbox="allow-scripts allow-forms allow-popups"
+  referrerpolicy="no-referrer"
+></iframe>
 <script>
 (() => {
   const stage = document.getElementById('omt-pack-stage');
@@ -26,9 +31,17 @@
     return out;
   }
 
+  function buildCspMeta() {
+    return `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob:; style-src 'unsafe-inline' blob: data:; img-src blob: data:; font-src blob: data:; media-src blob: data:; connect-src blob: data:; worker-src blob:;" />`;
+  }
+
+  function normalizePath(p) {
+    return String(p || '').replace(/\\/g, '/').replace(/^\.?\//, '');
+  }
+
   function buildBridge(initialProps) {
-    const encoded = JSON.stringify(wrapProps(initialProps));
-    return `<script>(()=>{let aL=[],mStatus=[],mProps=[],mThumb=[],mPlay=[],mTime=[],paused=false,props=${encoded},lRef;const oR=window.requestAnimationFrame.bind(window),qR=[];window.requestAnimationFrame=(c)=>{if(paused){qR.push(c);return 0;}return oR(c);};window.wallpaperRegisterAudioListener=(f)=>{if(typeof f==='function'&&!aL.includes(f))aL.push(f);};window.wallpaperRegisterMediaStatusListener=(f)=>{if(typeof f==='function'&&!mStatus.includes(f))mStatus.push(f);};window.wallpaperRegisterMediaPropertiesListener=(f)=>{if(typeof f==='function'&&!mProps.includes(f))mProps.push(f);};window.wallpaperRegisterMediaThumbnailListener=(f)=>{if(typeof f==='function'&&!mThumb.includes(f))mThumb.push(f);};window.wallpaperRegisterMediaPlaybackListener=(f)=>{if(typeof f==='function'&&!mPlay.includes(f))mPlay.push(f);};window.wallpaperRegisterMediaTimelineListener=(f)=>{if(typeof f==='function'&&!mTime.includes(f))mTime.push(f);};window.omtContext=null;window.omtPointer={x:0,y:0,nx:0.5,ny:0.5,movementX:0,movementY:0};const ap=(l,p)=>{if(l&&typeof l.applyUserProperties==='function'){try{l.applyUserProperties(p||{});}catch{}}};try{Object.defineProperty(window,'wallpaperPropertyListener',{configurable:true,get(){return lRef;},set(v){lRef=v;if(v&&typeof v.applyUserProperties==='function')Promise.resolve().then(()=>ap(v,props));}});}catch{}const dp=(m)=>{const x=+m.x||0,y=+m.y||0,b=+m.buttons||0,btn=+m.button||0;window.omtPointer={x,y,nx:typeof m.nx==='number'?m.nx:0.5,ny:typeof m.ny==='number'?m.ny:0.5,movementX:+m.movementX||0,movementY:+m.movementY||0};const t=document.elementFromPoint(x,y)||document.body||document.documentElement;if(!t)return;const init={bubbles:true,cancelable:true,view:window,clientX:x,clientY:y,screenX:x,screenY:y,movementX:+m.movementX||0,movementY:+m.movementY||0,buttons:b,button:btn,altKey:Boolean(m.altKey),ctrlKey:Boolean(m.ctrlKey),shiftKey:Boolean(m.shiftKey),metaKey:Boolean(m.metaKey)};try{if(m.kind==='wheel'){t.dispatchEvent(new WheelEvent('wheel',{...init,deltaX:+m.deltaX||0,deltaY:+m.deltaY||0}));}else if(m.kind==='click'||m.kind==='dblclick'){t.dispatchEvent(new MouseEvent(m.kind,init));}else if(m.kind==='enter'||m.kind==='leave'){t.dispatchEvent(new MouseEvent('mouse'+m.kind,{...init,bubbles:false}));}else{const k=m.kind==='down'?'down':m.kind==='up'?'up':'move';t.dispatchEvent(new MouseEvent('mouse'+k,init));if(typeof PointerEvent==='function')t.dispatchEvent(new PointerEvent('pointer'+k,{...init,pointerId:1,pointerType:'mouse',isPrimary:true}));}}catch{}};window.addEventListener('message',(e)=>{const m=e.data;if(!m||typeof m!=='object')return;const l=window.wallpaperPropertyListener;if(m.type==='omt:pack:properties'){props=m.properties||{};ap(l,props);}else if(m.type==='omt:pack:general'){if(l&&typeof l.applyGeneralProperties==='function'){try{l.applyGeneralProperties(m.properties||{});}catch{}}}else if(m.type==='omt:pack:directory'){const fn=m.action==='removed'?l?.userDirectoryFilesRemoved:l?.userDirectoryFilesAddedOrChanged;if(typeof fn==='function'){try{fn(m.propertyName,m.files||[]);}catch{}}}else if(m.type==='omt:pack:pointer'){dp(m);}else if(m.type==='omt:pack:audio'&&Array.isArray(m.spectrum)){for(const f of aL){try{f(m.spectrum);}catch{}}}else if(m.type==='omt:pack:media'){const list=m.kind==='status'?mStatus:m.kind==='properties'?mProps:m.kind==='thumbnail'?mThumb:m.kind==='playback'?mPlay:mTime;for(const f of list){try{f(m.data||{});}catch{}}}else if(m.type==='omt:pack:context'){window.omtContext=m.context||null;try{window.dispatchEvent(new CustomEvent('omt:context',{detail:window.omtContext}));}catch{}}else if(m.type==='omt:pack:pause'){paused=Boolean(m.paused);document.documentElement.style.animationPlayState=paused?'paused':'running';if(l&&typeof l.setPaused==='function'){try{l.setPaused(paused);}catch{}}if(!paused){while(qR.length)oR(qR.shift());}}});window.addEventListener('DOMContentLoaded',()=>ap(window.wallpaperPropertyListener,props));window.addEventListener('load',()=>ap(window.wallpaperPropertyListener,props));})();${'</' + 'script>'}`;
+    const encoded = JSON.stringify(wrapProps(initialProps)).replace(/</g, '\\u003c');
+    return `<script>(()=>{let aL=[],mStatus=[],mProps=[],mThumb=[],mPlay=[],mTime=[],paused=false,props=${encoded},lRef;const oR=window.requestAnimationFrame.bind(window),qR=[];window.requestAnimationFrame=(c)=>{if(paused){qR.push(c);return 0;}return oR(c);};window.wallpaperRegisterAudioListener=(f)=>{if(typeof f==='function'&&!aL.includes(f))aL.push(f);};window.wallpaperRegisterMediaStatusListener=(f)=>{if(typeof f==='function'&&!mStatus.includes(f))mStatus.push(f);};window.wallpaperRegisterMediaPropertiesListener=(f)=>{if(typeof f==='function'&&!mProps.includes(f))mProps.push(f);};window.wallpaperRegisterMediaThumbnailListener=(f)=>{if(typeof f==='function'&&!mThumb.includes(f))mThumb.push(f);};window.wallpaperRegisterMediaPlaybackListener=(f)=>{if(typeof f==='function'&&!mPlay.includes(f))mPlay.push(f);};window.wallpaperRegisterMediaTimelineListener=(f)=>{if(typeof f==='function'&&!mTime.includes(f))mTime.push(f);};window.omtContext=null;window.omtPointer={x:0,y:0,nx:0.5,ny:0.5,movementX:0,movementY:0};const ap=(l,p)=>{if(l&&typeof l.applyUserProperties==='function'){try{l.applyUserProperties(p||{});}catch{}}};try{Object.defineProperty(window,'wallpaperPropertyListener',{configurable:true,get(){return lRef;},set(v){lRef=v;if(v&&typeof v.applyUserProperties==='function')Promise.resolve().then(()=>ap(v,props));}});}catch{}const dp=(m)=>{const x=+m.x||0,y=+m.y||0,b=+m.buttons||0,btn=+m.button||0;window.omtPointer={x,y,nx:typeof m.nx==='number'?m.nx:0.5,ny:typeof m.ny==='number'?m.ny:0.5,movementX:+m.movementX||0,movementY:+m.movementY||0};const t=document.elementFromPoint(x,y)||document.body||document.documentElement;if(!t)return;const init={bubbles:true,cancelable:true,view:window,clientX:x,clientY:y,screenX:x,screenY:y,movementX:+m.movementX||0,movementY:+m.movementY||0,buttons:b,button:btn,altKey:Boolean(m.altKey),ctrlKey:Boolean(m.ctrlKey),shiftKey:Boolean(m.shiftKey),metaKey:Boolean(m.metaKey)};try{if(m.kind==='wheel'){t.dispatchEvent(new WheelEvent('wheel',{...init,deltaX:+m.deltaX||0,deltaY:+m.deltaY||0}));}else if(m.kind==='click'||m.kind==='dblclick'){t.dispatchEvent(new MouseEvent(m.kind,init));}else if(m.kind==='enter'||m.kind==='leave'){t.dispatchEvent(new MouseEvent('mouse'+m.kind,{...init,bubbles:false}));}else{const k=m.kind==='down'?'down':m.kind==='up'?'up':'move';t.dispatchEvent(new MouseEvent('mouse'+k,init));if(typeof PointerEvent==='function')t.dispatchEvent(new PointerEvent('pointer'+k,{...init,pointerId:1,pointerType:'mouse',isPrimary:true}));}}catch{}};window.addEventListener('message',(e)=>{if(e.source!==window.parent)return;const m=e.data;if(!m||typeof m!=='object')return;const l=window.wallpaperPropertyListener;if(m.type==='omt:pack:properties'){props=m.properties||{};ap(l,props);}else if(m.type==='omt:pack:general'){if(l&&typeof l.applyGeneralProperties==='function'){try{l.applyGeneralProperties(m.properties||{});}catch{}}}else if(m.type==='omt:pack:directory'){const fn=m.action==='removed'?l?.userDirectoryFilesRemoved:l?.userDirectoryFilesAddedOrChanged;if(typeof fn==='function'){try{fn(m.propertyName,m.files||[]);}catch{}}}else if(m.type==='omt:pack:pointer'){dp(m);}else if(m.type==='omt:pack:audio'&&Array.isArray(m.spectrum)){for(const f of aL){try{f(m.spectrum);}catch{}}}else if(m.type==='omt:pack:media'){const list=m.kind==='status'?mStatus:m.kind==='properties'?mProps:m.kind==='thumbnail'?mThumb:m.kind==='playback'?mPlay:mTime;for(const f of list){try{f(m.data||{});}catch{}}}else if(m.type==='omt:pack:context'){window.omtContext=m.context||null;try{window.dispatchEvent(new CustomEvent('omt:context',{detail:window.omtContext}));}catch{}}else if(m.type==='omt:pack:pause'){paused=Boolean(m.paused);document.documentElement.style.animationPlayState=paused?'paused':'running';if(l&&typeof l.setPaused==='function'){try{l.setPaused(paused);}catch{}}if(!paused){while(qR.length)oR(qR.shift());}}});window.addEventListener('DOMContentLoaded',()=>ap(window.wallpaperPropertyListener,props));window.addEventListener('load',()=>ap(window.wallpaperPropertyListener,props));})();${'</' + 'script>'}`;
   }
 
   function rewriteAssets(text, urlMap) {
@@ -42,24 +55,27 @@
   }
 
   window.addEventListener('message', (ev) => {
+    if (ev.source !== window.parent) return;
     const m = ev.data;
-    if (!m || typeof m !== 'object') return;
+    if (!m || typeof m !== 'object' || typeof m.type !== 'string') return;
     if (m.type === 'omt:pack:load' && Array.isArray(m.files)) {
       cleanup();
       latestProps = m.properties || {};
       const urlMap = new Map();
       const cssFiles = [];
       let entryHtml = '';
-      const entryKey = String(m.entryFile || 'index.html').toLowerCase();
+      const entryKey = normalizePath(m.entryFile || 'index.html').toLowerCase();
       for (const f of m.files) {
         if (!f || typeof f.path !== 'string' || !(f.buffer instanceof ArrayBuffer)) continue;
-        const lp = f.path.toLowerCase();
+        const cleanPath = normalizePath(f.path);
+        if (!cleanPath || cleanPath.includes('..')) continue;
+        const lp = cleanPath.toLowerCase();
         if (lp === entryKey) entryHtml = new TextDecoder().decode(new Uint8Array(f.buffer));
-        else if (lp.endsWith('.css') || f.mimeType === 'text/css') cssFiles.push(f);
+        else if (lp.endsWith('.css') || f.mimeType === 'text/css') cssFiles.push({ path: cleanPath, buffer: f.buffer });
         else {
           const u = URL.createObjectURL(new Blob([f.buffer], { type: f.mimeType || 'application/octet-stream' }));
           urls.push(u);
-          urlMap.set(f.path, u);
+          urlMap.set(cleanPath, u);
         }
       }
       for (const cf of cssFiles) {
@@ -69,8 +85,8 @@
       }
       if (!entryHtml) return;
       const rw = rewriteAssets(entryHtml, urlMap);
-      const bridge = buildBridge(latestProps);
-      const html = /<head[^>]*>/i.test(rw) ? rw.replace(/<head[^>]*>/i, (h) => h + bridge) : bridge + rw;
+      const inject = buildCspMeta() + buildBridge(latestProps);
+      const html = /<head[^>]*>/i.test(rw) ? rw.replace(/<head[^>]*>/i, (h) => h + inject) : inject + rw;
       const u = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
       urls.push(u);
       stage.src = u;
@@ -94,6 +110,8 @@
     }
   });
 
+  window.addEventListener('pagehide', cleanup);
+  window.addEventListener('unload', cleanup);
   window.parent?.postMessage({ type: 'omt:pack:ready' }, '*');
 })();
 </script>

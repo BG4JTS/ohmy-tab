@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import * as wallpaperDb from '@/storage/wallpaper-db';
 import {
@@ -44,13 +46,110 @@ function makeInputFile(
 }
 
 describe('Phase 3: Local Dynamic Wallpaper Pack Importer & MV3 Sandbox', () => {
-  it('blocks path traversal and absolute paths in sanitizePackRelativePath', () => {
+  it('blocks path traversal, encoded traversal, and absolute paths in sanitizePackRelativePath', () => {
     expect(sanitizePackRelativePath('../secret.txt')).toBeNull();
     expect(sanitizePackRelativePath('assets/../../etc/passwd')).toBeNull();
+    expect(sanitizePackRelativePath('assets/%2e%2e/escape.js')).toBeNull();
+    expect(sanitizePackRelativePath('assets/a%2fb.js')).toBeNull();
+    expect(sanitizePackRelativePath('assets/a%5cb.js')).toBeNull();
+    expect(sanitizePackRelativePath('assets/%252e%252e/escape.js')).toBeNull();
+    expect(sanitizePackRelativePath('assets/%E0%A4%A.js')).toBeNull();
+    expect(sanitizePackRelativePath('index.html%00.png')).toBeNull();
     expect(sanitizePackRelativePath('/etc/hosts')).toBeNull();
     expect(sanitizePackRelativePath('C:\\Windows\\System32')).toBeNull();
     expect(sanitizePackRelativePath('assets\\bg\\loop.mp4')).toBe('assets/bg/loop.mp4');
     expect(sanitizePackRelativePath('index.html')).toBe('index.html');
+  });
+
+  it('enforces sandbox, CSP meta, ev.source checks, and pagehide cleanup in pack-sandbox.html', () => {
+    const html = readFileSync(
+      join(process.cwd(), 'public', 'pack-sandbox.html'),
+      'utf8',
+    );
+    expect(html).toContain('sandbox="allow-scripts allow-forms allow-popups"');
+    expect(html).toContain('referrerpolicy="no-referrer"');
+    expect(html).toContain('http-equiv="Content-Security-Policy"');
+    expect(html).toContain('if (ev.source !== window.parent) return;');
+    expect(html).toContain('if(e.source!==window.parent)return;');
+    expect(html).toContain("window.addEventListener('pagehide', cleanup)");
+    expect(html).toContain("window.addEventListener('unload', cleanup)");
+  });
+
+  it('deletes unpacked OPFS pkg directory when saveLibraryWallpaper returns null', async () => {
+    const enc = new TextEncoder();
+    const magic = enc.encode('PKGV0018');
+    const pathBytes = enc.encode('scene.json');
+    const payload = enc.encode('{}');
+    const total = 4 + 8 + 4 + 4 + pathBytes.length + 4 + 4 + payload.length;
+    const buf = new Uint8Array(total);
+    const dv = new DataView(buf.buffer);
+    let off = 0;
+    dv.setUint32(off, 8, true);
+    off += 4;
+    buf.set(magic, off);
+    off += 8;
+    dv.setUint32(off, 1, true);
+    off += 4;
+    dv.setUint32(off, pathBytes.length, true);
+    off += 4;
+    buf.set(pathBytes, off);
+    off += pathBytes.length;
+    dv.setUint32(off, 0, true);
+    off += 4;
+    dv.setUint32(off, payload.length, true);
+    off += 4;
+    buf.set(payload, off);
+
+    const removeEntry = vi.fn(async () => {});
+    const mockDir: FileSystemDirectoryHandle = {
+      kind: 'directory',
+      name: 'mock',
+      getDirectoryHandle: vi.fn(async () => mockDir),
+      getFileHandle: vi.fn(async () => ({
+        kind: 'file',
+        name: 'scene.json',
+        createWritable: async () => ({
+          write: async () => {},
+          close: async () => {},
+        }),
+      })),
+      removeEntry,
+    } as unknown as FileSystemDirectoryHandle;
+
+    const prevStorage = Object.getOwnPropertyDescriptor(navigator, 'storage');
+    Object.defineProperty(navigator, 'storage', {
+      configurable: true,
+      value: { getDirectory: async () => mockDir },
+    });
+    const saveSpy = vi
+      .spyOn(wallpaperDb, 'saveLibraryWallpaper')
+      .mockResolvedValue(null);
+
+    try {
+      const res = await importLocalDynamicPack([
+        makeInputFile(
+          'project.json',
+          JSON.stringify({ title: 'Scene Fail', type: 'scene', file: 'scene.pkg' }),
+          'application/json',
+        ),
+        makeInputFile('scene.pkg', buf, 'application/octet-stream'),
+      ]);
+      expect(res.ok).toBe(false);
+      expect(saveSpy).toHaveBeenCalledTimes(1);
+      expect(removeEntry).toHaveBeenCalledWith(expect.stringMatching(/^pkg-/), {
+        recursive: true,
+      });
+    } finally {
+      saveSpy.mockRestore();
+      if (prevStorage) {
+        Object.defineProperty(navigator, 'storage', prevStorage);
+      } else {
+        Object.defineProperty(navigator, 'storage', {
+          configurable: true,
+          value: undefined,
+        });
+      }
+    }
   });
 
   it('rejects packs containing path traversal entries before reading project.json', async () => {

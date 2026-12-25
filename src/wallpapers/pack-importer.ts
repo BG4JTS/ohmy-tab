@@ -1,9 +1,11 @@
 import {
+  deletePkgOpfsDir,
   type LocalWallpaperMeta,
   type PackPropertySpec,
   saveLibraryWallpaper,
   saveLocalPackBundle,
 } from '@/storage/wallpaper-db';
+import { sanitizeRelativePackPath } from '@/utils/pack-path-utils';
 import { scanPackAudioSupport } from './pack-audio-bridge';
 import { evaluatePackCondition, rgbFloatToHex } from './pack-sandbox-runtime';
 import type { PkgDiagnosticSummary, PkgIndex } from './pkg/pkg-unpacker';
@@ -98,21 +100,7 @@ function parseProjectJson(raw: unknown): ParsedProjectJson | null {
  * or absolute root paths. Returns null if unsafe.
  */
 export function sanitizePackRelativePath(rawPath: string): string | null {
-  let normalized = rawPath.replaceAll('\\', '/').trim();
-  if (!normalized || normalized.startsWith('/') || /^[a-zA-Z]:/.test(normalized)) {
-    return null;
-  }
-  while (normalized.startsWith('./')) {
-    normalized = normalized.slice(2);
-  }
-  const segments = normalized.split('/').filter((s) => s.length > 0);
-  if (segments.length === 0) return null;
-  for (const seg of segments) {
-    if (seg === '.' || seg === '..' || seg.includes('\0')) {
-      return null;
-    }
-  }
-  return segments.join('/');
+  return sanitizeRelativePackPath(rawPath, { stripLeadingDotSlash: true });
 }
 
 /**
@@ -730,9 +718,11 @@ export async function importLocalDynamicPack(
       : undefined;
 
   if (packType === 'scene' && pkgEntry) {
+    const packId = `pkg-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+    let unpackAttempted = false;
     try {
       const { streamUnpackPkgBlobToOpfs } = await import('./pkg/pkg-unpacker');
-      const packId = `pkg-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+      unpackAttempted = true;
       const unpacked = await streamUnpackPkgBlobToOpfs(packId, pkgEntry.file);
       const diag = unpacked.index.diagnostics;
       let resolvedThumb = previewFile?.file;
@@ -762,6 +752,9 @@ export async function importLocalDynamicPack(
         notice,
       });
       if (!meta) {
+        if (unpacked.opfsRootPath) {
+          await deletePkgOpfsDir(packId);
+        }
         return {
           ok: false,
           packType: 'scene',
@@ -776,6 +769,9 @@ export async function importLocalDynamicPack(
         notice,
       };
     } catch (err) {
+      if (unpackAttempted) {
+        await deletePkgOpfsDir(packId);
+      }
       return {
         ok: false,
         packType: 'scene',

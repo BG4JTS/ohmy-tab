@@ -1,4 +1,9 @@
 import * as v from 'valibot';
+import {
+  SAFE_FETCH_DEFAULT_TIMEOUT_MS,
+  SAFE_FETCH_MAX_RESPONSE_BYTES,
+  safeFetch,
+} from '@/utils/safe-fetch';
 import { registerRegistryDeclarativeSpecs } from '@/widgets/declarative/core-blueprints';
 import {
   type DeclarativeWidgetSpec,
@@ -151,9 +156,12 @@ async function fetchValidatedResource<T>(
   validator: (input: unknown) => { ok: true; data: T } | { ok: false; error: string },
 ): Promise<T | null> {
   try {
-    const res = await fetch(`${base}/${path}`);
-    if (!res.ok) return null;
-    const json: unknown = await res.json();
+    const res = await safeFetch(
+      { url: `${base}/${path}`, timeoutMs: SAFE_FETCH_DEFAULT_TIMEOUT_MS },
+      { maxResponseBytes: SAFE_FETCH_MAX_RESPONSE_BYTES },
+    );
+    if (res.status < 200 || res.status >= 300) return null;
+    const json: unknown = JSON.parse(res.body);
     const parsed = validator(json);
     return parsed.ok ? parsed.data : null;
   } catch {
@@ -216,7 +224,10 @@ export async function syncOtaContent(
       if (cached?.etag && cached.sourceUrl === manifestUrl) {
         headers['If-None-Match'] = cached.etag;
       }
-      const res = await fetch(manifestUrl, { headers });
+      const res = await safeFetch(
+        { url: manifestUrl, headers, timeoutMs: SAFE_FETCH_DEFAULT_TIMEOUT_MS },
+        { maxResponseBytes: SAFE_FETCH_MAX_RESPONSE_BYTES },
+      );
       if (res.status === 304 && cached) {
         writeJsonToStorage(OTA_STATE_CACHE_KEY, { ...cached, checkedAt: now });
         return {
@@ -230,15 +241,15 @@ export async function syncOtaContent(
           sourceUrl: manifestUrl,
         };
       }
-      if (!res.ok) continue;
+      if (res.status < 200 || res.status >= 300) continue;
 
-      const json: unknown = await res.json();
+      const json: unknown = JSON.parse(res.body);
       const parsed = parseOtaManifest(json);
       if (!parsed.ok) continue;
 
       activeBase = base;
       remoteManifest = parsed.data;
-      nextEtag = res.headers.get('etag') ?? undefined;
+      nextEtag = res.headers.etag ?? undefined;
       break;
     } catch {
       // Try next mirror

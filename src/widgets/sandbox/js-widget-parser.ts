@@ -168,6 +168,7 @@ export function buildJsWidgetWrapperHtml(
     window.parent.postMessage({ type: 'omt:rpc', id, method, params }, '*');
   });
   window.addEventListener('message', (ev) => {
+    if (ev.source !== window.parent) return;
     const m = ev.data;
     if (!m || typeof m !== 'object') return;
     if (m.type === 'omt:init') {

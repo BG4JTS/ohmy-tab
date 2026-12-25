@@ -6,6 +6,7 @@ import * as v from 'valibot';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { OnlineMarketTab } from '@/components/store/OnlineMarketTab';
 import {
+  fetchFederatedCatalogs,
   fetchRegistryCatalog,
   OFFLINE_FALLBACK_CATALOG,
 } from '@/marketplace/registry-client';
@@ -125,18 +126,43 @@ describe('Registry v2 Schema, Validation CI & Market UI (V040-P4-01 / P4-03)', (
 
     vi.stubGlobal(
       'fetch',
-      vi.fn().mockResolvedValue({
-        ok: true,
-        status: 200,
-        headers: new Headers(),
-        json: async () =>
-          JSON.parse(
-            '{"schemaVersion":2,"updatedAt":"2026-01-01","widgets":[],"__proto__":{"bad":1}}',
-          ),
-      }),
+      vi
+        .fn()
+        .mockImplementation(
+          async () =>
+            new Response(
+              '{"schemaVersion":2,"updatedAt":"2026-01-01","widgets":[],"__proto__":{"bad":1}}',
+              { status: 200, headers: { 'content-type': 'application/json' } },
+            ),
+        ),
     );
     const rejected = await fetchRegistryCatalog({ forceRefresh: true });
     expect(rejected.source).toBe('offline-fallback');
+  });
+
+  it('blocks private/loopback URLs and oversized payloads in fetchFederatedCatalogs via safeFetch', async () => {
+    const fetchSpy = vi.fn().mockImplementation(
+      async () =>
+        new Response('{}', {
+          status: 200,
+          headers: {
+            'content-type': 'application/json',
+            'content-length': String(2 * 1024 * 1024),
+          },
+        }),
+    );
+    vi.stubGlobal('fetch', fetchSpy);
+
+    const res = await fetchFederatedCatalogs([
+      'https://127.0.0.1/catalog.json',
+      'https://192.168.1.1/catalog.json',
+      'https://example.com/oversized-catalog.json',
+    ]);
+    expect(res).toEqual([]);
+    // Private/loopback URLs must be rejected before global fetch is ever called
+    const calledUrls = fetchSpy.mock.calls.map((c) => String(c[0]));
+    expect(calledUrls.some((u) => u.includes('127.0.0.1'))).toBe(false);
+    expect(calledUrls.some((u) => u.includes('192.168.1.1'))).toBe(false);
   });
 
   it('renders style filters, badges, and portal consent modal in OnlineMarketTab', async () => {

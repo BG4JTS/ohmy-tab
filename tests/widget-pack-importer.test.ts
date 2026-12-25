@@ -554,6 +554,7 @@ el.textContent = 'Hello JS Widget';
       loaded?.find((f) => f.path === 'index.html')?.data,
     );
     expect(wrapperHtml).toContain('window.omt');
+    expect(wrapperHtml).toContain('if (ev.source !== window.parent) return;');
     expect(wrapperHtml).toContain('./widget.js');
 
     // Rejects unsafe wildcard/localhost domains declared in JS header

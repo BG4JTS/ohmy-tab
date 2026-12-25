@@ -407,14 +407,19 @@ export async function loadLibraryWallpaperThumb(id: string): Promise<Blob | null
   return null;
 }
 
+export async function deletePkgOpfsDir(pkgOpfsId: string): Promise<void> {
+  if (!pkgOpfsId) return;
+  const safePkgId = pkgOpfsId.replace(/[^a-zA-Z0-9_-]/g, '_');
+  await removeOpfsEntry(['packs', safePkgId], true);
+}
+
 export async function deleteLibraryWallpaper(id: string): Promise<void> {
   const meta = await getLibraryWallpaperMeta(id);
   if (meta?.opfsPath) {
     await removeOpfsEntry(meta.opfsPath.split('/'));
   }
   if (meta?.pkgOpfsId) {
-    const safePkgId = meta.pkgOpfsId.replace(/[^a-zA-Z0-9_-]/g, '_');
-    await removeOpfsEntry(['packs', safePkgId], true);
+    await deletePkgOpfsDir(meta.pkgOpfsId);
   }
   await removeOpfsEntry(['local-packs', id], true);
   await deleteIdbValue(BLOB_STORE, `item:${id}`);
