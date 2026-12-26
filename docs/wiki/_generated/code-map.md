@@ -18,7 +18,7 @@ Controlled source files: **261**
 | `public/pack-sandbox.html` | 119 | [05-wallpaper-engine.md](../topics/05-wallpaper-engine.md) |
 | `public/widget-sandbox.html` | 130 | [06-widgets-and-sandbox.md](../topics/06-widgets-and-sandbox.md) |
 
-## `scripts` (10 files, 3372 lines)
+## `scripts` (10 files, 3408 lines)
 
 | File | Lines | Topic |
 | :--- | ---: | :--- |
@@ -27,7 +27,7 @@ Controlled source files: **261**
 | `scripts/generate-icons.mjs` | 210 | [08-build-testing-and-gates.md](../topics/08-build-testing-and-gates.md) |
 | `scripts/i18n-audit-gate.mjs` | 353 | [08-build-testing-and-gates.md](../topics/08-build-testing-and-gates.md) |
 | `scripts/quality-gate.mjs` | 352 | [08-build-testing-and-gates.md](../topics/08-build-testing-and-gates.md) |
-| `scripts/smart-gate.mjs` | 582 | [08-build-testing-and-gates.md](../topics/08-build-testing-and-gates.md) |
+| `scripts/smart-gate.mjs` | 618 | [08-build-testing-and-gates.md](../topics/08-build-testing-and-gates.md) |
 | `scripts/validate-commit-msg.mjs` | 20 | [08-build-testing-and-gates.md](../topics/08-build-testing-and-gates.md) |
 | `scripts/validate-registry.mjs` | 615 | [08-build-testing-and-gates.md](../topics/08-build-testing-and-gates.md) |
 | `scripts/wiki-audit-gate.mjs` | 287 | [08-build-testing-and-gates.md](../topics/08-build-testing-and-gates.md) |

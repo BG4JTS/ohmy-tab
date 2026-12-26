@@ -5,17 +5,34 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
+    inputs:
+      full:
+        description: "Force full 10-layer gate + store compliance audit"
+        required: false
+        default: true
+        type: boolean
 
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  LEFTHOOK: "0"
+
 jobs:
   gate:
-    name: Lint, Typecheck, Test, MV3 Build & Budget Gate
+    name: Smart Quality Gate
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
@@ -29,36 +46,21 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile --config.strict-dep-builds=false
 
-      - name: Gate 1 - Biome Format & Lint
-        run: pnpm check
-
-      - name: Gate 2 - TypeScript Strict Check
-        run: pnpm typecheck
-
-      - name: Gate 6 - Design Hygiene Static Audit
-        run: pnpm audit:hygiene
-
-      - name: i18n Audit Gate
-        run: pnpm audit:i18n
-
-      - name: Gate 10 - LLM Repo Wiki Freshness & Coverage Audit
-        run: pnpm audit:wiki
-
-      - name: Registry Validation
-        run: pnpm validate:registry
-
-      - name: Gate 3 & 7 - Vitest Unit, Component & WCAG Contrast Matrix
-        run: pnpm test:run
-
-      - name: Gate 4 - Build Chrome & MS Edge MV3 Targets
+      - name: Run Smart Quality Gate
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+          FORCE_FULL: ${{ inputs.full }}
         run: |
-          pnpm build
-          pnpm build:edge
-
-      - name: Gate 5 - Bundle Size & Zero-Sensitive-Permission Audit
-        run: pnpm audit:budget
-
-      - name: Store-Safe Build & Compliance Audit
-        run: |
-          pnpm build:store
-          pnpm audit:budget:store
+          if [[ "$EVENT_NAME" == "workflow_dispatch" && "$FORCE_FULL" == "true" ]]; then
+            node scripts/smart-gate.mjs --full
+            pnpm build:store && pnpm audit:budget:store
+          elif [[ "$EVENT_NAME" == "pull_request" ]]; then
+            node scripts/smart-gate.mjs --base "$PR_BASE_SHA"
+          elif [[ "$EVENT_NAME" == "push" ]]; then
+            node scripts/smart-gate.mjs --base "$PUSH_BEFORE_SHA"
+          else
+            node scripts/smart-gate.mjs --full
+          fi

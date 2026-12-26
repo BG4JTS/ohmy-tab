@@ -41,7 +41,9 @@ See `docs/wiki/_generated/gates-and-scripts.md` for exact current thresholds and
   - `pre-commit`: `pnpm check`, `pnpm typecheck`, `pnpm audit:wiki`
   - `commit-msg`: `node scripts/validate-commit-msg.mjs` (Conventional Commits)
   - `pre-push`: `pnpm test:run` + wiki semantic drift advisory
-- **`.github/workflows/ci.yml`**: Runs Gates 1–7, Registry validation, Gate 10 Wiki audit, Chrome + Edge MV3 builds, and Playwright Gates 8–9 on every push/PR to `main`.
+- **`.github/workflows/ci.yml`**: Runs `node scripts/smart-gate.mjs` (T0–T3 diff-aware routing against PR base / push `before`, fail-closed to T3 when git base is unavailable or `.github/workflows/ci.yml` changes) with concurrency cancellation and optional manual `full` dispatch (`--full` + store-safe audit).
+- **`.github/workflows/release.yml`**: Runs static/unit gates (1, 2, 3, 6, 7, 10, i18n, registry), packages Chrome full / Edge full / Chrome store-safe zips once each (auditing the exact `.output/` artifacts via `audit:budget` and `audit:budget:store`), and publishes the GitHub Release.
+- **`.github/workflows/deploy-pages.yml`**: Validates the registry, builds `site/`, assembles `_site`, and deploys to GitHub Pages (skipping failed `Sync Bing` `workflow_run` completions).
 
 ## 4. Utility Scripts (`scripts/`)
 

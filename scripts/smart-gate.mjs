@@ -30,6 +30,7 @@ const T3_EXACT_FILES = new Set([
   'public/boot.js',
   'public/pack-sandbox.html',
   'public/widget-sandbox.html',
+  '.github/workflows/ci.yml',
 ]);
 
 const T3_PREFIXES = ['src/entrypoints/', 'src/stores/', 'src/themes/', 'public/icon/'];
@@ -40,6 +41,7 @@ const SANDBOX_STORE_PREFIXES = [
   'public/pack-sandbox.html',
   'public/widget-sandbox.html',
   'wxt.config.ts',
+  'scripts/quality-gate.mjs',
 ];
 
 const HYGIENE_PREFIXES = [
@@ -118,25 +120,41 @@ function runGit(args) {
 function detectChangedFiles(base) {
   const files = new Set();
   const collect = (args) => {
+    const out = runGit(args);
+    for (const line of out.split(/\r?\n/)) {
+      const trimmed = line.trim().replaceAll('\\', '/');
+      if (trimmed) files.add(trimmed);
+    }
+  };
+  const collectOptional = (args) => {
     try {
-      const out = runGit(args);
-      for (const line of out.split(/\r?\n/)) {
-        const trimmed = line.trim().replaceAll('\\', '/');
-        if (trimmed) files.add(trimmed);
-      }
+      collect(args);
     } catch {
-      // Ignore if git ref is unavailable (e.g. shallow clone)
+      // Ignore if working tree query fails (e.g. unborn HEAD)
     }
   };
 
   if (base === 'HEAD') {
-    collect(['diff', '--name-only', 'HEAD']);
+    collectOptional(['diff', '--name-only', '--no-renames', 'HEAD']);
   } else {
-    collect(['diff', '--name-only', `${base}...HEAD`]);
-    collect(['diff', '--name-only', 'HEAD']);
+    if (!base || /^0+$/.test(base)) {
+      return {
+        files: [],
+        fallbackReason: `Initial or empty git base "${base}" — fail-closed to T3`,
+      };
+    }
+    try {
+      collect(['diff', '--name-only', '--no-renames', `${base}...HEAD`]);
+    } catch {
+      return {
+        files: [],
+        fallbackReason: `Git diff against base "${base}" unavailable — fail-closed to T3`,
+      };
+    }
+    collectOptional(['diff', '--name-only', '--no-renames', 'HEAD']);
   }
-  collect(['ls-files', '--others', '--exclude-standard']);
-  return [...files].sort();
+  collectOptional(['ls-files', '--others', '--exclude-standard']);
+  return { files: [...files].sort(), fallbackReason: null };
 }
 
 function stableJson(val) {
@@ -265,6 +283,19 @@ function buildPlan(files, opts) {
   if (opts.forceFull) {
     plan.tier = 3;
     plan.reasons.push('--full flag passed');
+    plan.steps.push({ label: 'Full 10-layer gate', cmd: 'pnpm gate' });
+    if (opts.visual) {
+      plan.steps.push({
+        label: 'Playwright visual/a11y gate',
+        cmd: 'pnpm gate:visual',
+      });
+    }
+    return plan;
+  }
+
+  if (opts.fallbackReason) {
+    plan.tier = 3;
+    plan.reasons.push(opts.fallbackReason);
     plan.steps.push({ label: 'Full 10-layer gate', cmd: 'pnpm gate' });
     if (opts.visual) {
       plan.steps.push({
@@ -522,7 +553,12 @@ function runCommand(cmd) {
 function main() {
   const startMs = performance.now();
   const opts = parseArgs(process.argv.slice(2));
-  const files = opts.explicitFiles ?? detectChangedFiles(opts.base);
+  let files = opts.explicitFiles;
+  if (!files) {
+    const detected = detectChangedFiles(opts.base);
+    files = detected.files;
+    opts.fallbackReason = detected.fallbackReason;
+  }
   const plan = buildPlan(files, opts);
 
   console.log(`\n=== OhMyTab Smart Quality Gate (Tier T${plan.tier}) ===`);
