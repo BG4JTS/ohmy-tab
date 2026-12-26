@@ -67,10 +67,33 @@ describe('Immersive Showcase Mode (useShowcaseMode + ShowcaseOverlay)', () => {
     });
     expect(screen.getByTestId('status').textContent).toBe('active:quick-look:free');
 
+    // OS auto-repeat keydown events while Space stays held must not exit Quick Look
+    act(() => {
+      fireEvent.keyDown(window, { code: 'Space', key: ' ', repeat: true });
+      fireEvent.keyDown(window, { code: 'Space', key: ' ', repeat: true });
+    });
+    expect(screen.getByTestId('status').textContent).toBe('active:quick-look:free');
+
     act(() => {
       fireEvent.keyUp(window, { code: 'Space', key: ' ' });
     });
     expect(screen.getByTestId('status').textContent).toBe('inactive');
+  });
+
+  it('ignores repeated keydown events for exitOnKeyPress in idle showcase', () => {
+    const onTypeahead = vi.fn();
+    render(<ShowcaseHarness onTypeahead={onTypeahead} />);
+
+    act(() => {
+      vi.advanceTimersByTime(5_100);
+    });
+    expect(screen.getByTestId('status').textContent).toBe('active:idle:free');
+
+    act(() => {
+      fireEvent.keyDown(window, { key: ' ', code: 'Space', repeat: true });
+    });
+    expect(screen.getByTestId('status').textContent).toBe('active:idle:free');
+    expect(onTypeahead).not.toHaveBeenCalled();
   });
 
   it('enters on smart idle timer and passes first typed character through on exit', () => {
