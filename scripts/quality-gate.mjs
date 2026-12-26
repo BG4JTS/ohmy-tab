@@ -22,10 +22,16 @@ const MAX_EXT_DESCRIPTION_CHARS = 132;
 const MAX_BOOT_JS_RAW_KB = 1.5;
 const MAX_ENTRY_JS_GZIP_KB = 32;
 const MAX_SINGLE_JS_CHUNK_GZIP_KB = 80;
-const MAX_TOTAL_CODE_GZIP_KB = 435;
-const MAX_TOTAL_BUNDLE_GZIP_KB = 450;
+const MAX_COLD_PRELOAD_GZIP_KB = 125;
+const MAX_TOTAL_CODE_GZIP_KB = 428;
+const MAX_TOTAL_BUNDLE_GZIP_KB = 442;
 const FORBIDDEN_COLD_PRELOADS = [
   'm3-color-engine',
+  'core-blueprints',
+  'registry-schema',
+  'wallpaper-db',
+  'opfs-idb-helpers',
+  'icons-secondary',
   'WallpaperGalleryModal',
   'PkgSceneBackdrop',
   'pack-importer',
@@ -63,6 +69,26 @@ function collectFiles(dir) {
     }
   }
   return results;
+}
+
+function collectColdStartAssetPaths(html) {
+  const assets = new Set();
+  for (const match of html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"[^>]*>/gi)) {
+    const src = match[1]?.trim();
+    if (src && !/^(https?:)?\/\//i.test(src)) {
+      assets.add(src.replace(/^\/+/, ''));
+    }
+  }
+  for (const match of html.matchAll(/<link\b[^>]*>/gi)) {
+    const tag = match[0];
+    const rel = /\brel="([^"]+)"/i.exec(tag)?.[1]?.toLowerCase() ?? '';
+    if (rel !== 'modulepreload' && rel !== 'stylesheet') continue;
+    const href = /\bhref="([^"]+)"/i.exec(tag)?.[1]?.trim();
+    if (href && !/^(https?:)?\/\//i.test(href)) {
+      assets.add(href.replace(/^\/+/, ''));
+    }
+  }
+  return [...assets];
 }
 
 function formatKb(bytes) {
@@ -228,6 +254,8 @@ function runQualityGate() {
     }
   }
 
+  let coldPreloadGzipBytes = 0;
+  let coldPreloadAssetCount = 0;
   const newtabHtmlPath = join(OUTPUT_DIR, 'newtab.html');
   if (existsSync(newtabHtmlPath)) {
     const html = readFileSync(newtabHtmlPath, 'utf8');
@@ -243,6 +271,18 @@ function runQualityGate() {
           `${chunkName} must be lazily loaded on demand, not modulepreloaded on cold start.`,
         );
       }
+    }
+    const coldAssets = collectColdStartAssetPaths(html);
+    coldPreloadAssetCount = coldAssets.length;
+    for (const relPath of coldAssets) {
+      const fullAssetPath = join(OUTPUT_DIR, relPath);
+      if (!existsSync(fullAssetPath)) {
+        errors.push(
+          `Cold-start asset "${relPath}" referenced in newtab.html not found.`,
+        );
+        continue;
+      }
+      coldPreloadGzipBytes += gzipSync(readFileSync(fullAssetPath)).length;
     }
   } else {
     errors.push('Missing newtab.html in build output.');
@@ -286,6 +326,7 @@ function runQualityGate() {
     );
   }
 
+  const coldPreloadGzipKb = coldPreloadGzipBytes / 1024;
   const entryJsKb = entryJsGzipBytes / 1024;
   const largestJsKb = largestJsChunkGzipBytes / 1024;
   const totalCodeGzipKb = totalCodeGzipBytes / 1024;
@@ -294,6 +335,9 @@ function runQualityGate() {
   console.log('-------------------------------------------------');
   console.log(
     `  Synchronous L1 boot.js: ${bootRawKb.toFixed(2)} KB raw (budget <= ${MAX_BOOT_JS_RAW_KB} KB)`,
+  );
+  console.log(
+    `  Cold-start preload (${coldPreloadAssetCount} assets): ${coldPreloadGzipKb.toFixed(2)} KB gzip (budget <= ${MAX_COLD_PRELOAD_GZIP_KB} KB)`,
   );
   console.log(
     `  Cold-start entry JS (${entryJsName || 'n/a'}): ${entryJsKb.toFixed(2)} KB gzip (budget <= ${MAX_ENTRY_JS_GZIP_KB} KB)`,
@@ -313,6 +357,12 @@ function runQualityGate() {
   console.log(
     `  Manifest icons: [${REQUIRED_ICON_SIZES.filter((s) => icons[s]).join(', ')}]`,
   );
+
+  if (coldPreloadGzipKb > MAX_COLD_PRELOAD_GZIP_KB) {
+    errors.push(
+      `Cold-start preload total (${coldPreloadGzipKb.toFixed(2)} KB gzip) exceeds ${MAX_COLD_PRELOAD_GZIP_KB} KB budget.`,
+    );
+  }
 
   if (entryJsKb > MAX_ENTRY_JS_GZIP_KB) {
     errors.push(

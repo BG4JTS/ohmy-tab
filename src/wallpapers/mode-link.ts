@@ -51,17 +51,38 @@ export function extractSceneBinding(wallpaper: WallpaperConfig): WallpaperSceneB
  * When `modeLink.enabled` is true and a binding exists for `resolvedMode`,
  * overlays the bound scene (and optionally its visual adjustments) onto `wallpaper`.
  */
-export function resolveEffectiveWallpaper(
-  wallpaper: WallpaperConfig,
-  resolvedMode: ResolvedColorMode,
-): WallpaperConfig {
+export function resolveEffectiveWallpaper<
+  T extends Pick<
+    WallpaperConfig,
+    | 'source'
+    | 'presetId'
+    | 'bingIndex'
+    | 'onlineCategory'
+    | 'customUrl'
+    | 'liveId'
+    | 'activeLocalId'
+    | 'packId'
+    | 'packProperties'
+    | 'onlineTitle'
+    | 'onlineAuthor'
+    | 'onlineDominantColor'
+    | 'blur'
+    | 'dim'
+    | 'brightness'
+    | 'contrast'
+    | 'saturate'
+    | 'vignette'
+    | 'surfaceOpacity'
+    | 'modeLink'
+  >,
+>(wallpaper: T, resolvedMode: ResolvedColorMode): T {
   const modeLink = wallpaper.modeLink;
   if (!modeLink?.enabled) return wallpaper;
 
   const binding = modeLink[resolvedMode];
   if (!binding) return wallpaper;
 
-  const next: WallpaperConfig = {
+  const next: T = {
     ...wallpaper,
     source: binding.source,
     presetId: binding.presetId ?? wallpaper.presetId,

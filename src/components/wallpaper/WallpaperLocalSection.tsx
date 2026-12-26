@@ -202,6 +202,8 @@ export function WallpaperLocalSection({
                     <img
                       src={thumbUrl}
                       alt={item.title}
+                      loading="lazy"
+                      decoding="async"
                       className="h-full w-full object-cover"
                     />
                   ) : (

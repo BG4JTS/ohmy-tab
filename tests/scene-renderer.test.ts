@@ -353,4 +353,109 @@ describe('WebGl2SceneRenderer resource cleanup (SLOP-P1-02)', () => {
     expect(mock.calls.deleteVertexArray).toBe(0);
     expect(mock.calls.deleteProgram).toBe(0);
   });
+
+  it('cleans up partial GL allocations if constructor fails on particleProgram or geometry', () => {
+    const mock = createMockGl(false);
+    let programCount = 0;
+    mock.gl.createProgram = () => {
+      programCount += 1;
+      return programCount === 2 ? null : {};
+    };
+    const canvas = document.createElement('canvas');
+    Object.defineProperty(canvas, 'getContext', { value: () => mock.gl });
+    const doc = parseSceneJson({
+      general: { orthogonalprojection: { width: 100, height: 100 } },
+      objects: [],
+    });
+
+    expect(() => new WebGl2SceneRenderer(canvas, doc, new Map())).toThrow(
+      /Failed to create WebGL2 program/,
+    );
+    expect(mock.calls.deleteProgram).toBe(1);
+    expect(mock.calls.deleteShader).toBe(4);
+  });
+
+  it('guards start/setPaused after dispose and skips video texture upload when hidden', () => {
+    const texImageSpy = vi.fn();
+    const rafSpy = vi.spyOn(window, 'requestAnimationFrame').mockReturnValue(1);
+    vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => {});
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:hidden-video');
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+    vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
+    vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => {});
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+
+    const mock = createMockGl(false);
+    const fullGl = {
+      ...mock.gl,
+      BLEND: 17,
+      SRC_ALPHA: 18,
+      ONE: 19,
+      ONE_MINUS_SRC_ALPHA: 20,
+      COLOR_BUFFER_BIT: 21,
+      TEXTURE0: 22,
+      TRIANGLE_STRIP: 23,
+      viewport: () => {},
+      clearColor: () => {},
+      clear: () => {},
+      enable: () => {},
+      useProgram: () => {},
+      getUniformLocation: () => ({}),
+      uniform1i: () => {},
+      uniform1f: () => {},
+      uniform2f: () => {},
+      uniform3f: () => {},
+      uniform4f: () => {},
+      blendFunc: () => {},
+      activeTexture: () => {},
+      texImage2D: texImageSpy,
+      drawArrays: () => {},
+    };
+    const canvas = document.createElement('canvas');
+    Object.defineProperty(canvas, 'getContext', { value: () => fullGl });
+    const doc = parseSceneJson({
+      general: { orthogonalprojection: { width: 100, height: 100 } },
+      objects: [{ id: 1, name: 'vid', image: 'materials/vid.tex' }],
+    });
+    const files = new Map<string, Uint8Array>([
+      ['materials/vid.tex', buildMinimalVideoTex()],
+    ]);
+
+    const renderer = new WebGl2SceneRenderer(canvas, doc, files);
+    const prevHidden = Object.getOwnPropertyDescriptor(document, 'hidden');
+    const prevReadyState = Object.getOwnPropertyDescriptor(
+      HTMLMediaElement.prototype,
+      'readyState',
+    );
+    Object.defineProperty(HTMLMediaElement.prototype, 'readyState', {
+      value: 2,
+      configurable: true,
+    });
+    try {
+      Object.defineProperty(document, 'hidden', { value: false, configurable: true });
+      texImageSpy.mockClear();
+      renderer.renderFrame(0.2);
+      expect(texImageSpy).toHaveBeenCalledTimes(1);
+
+      Object.defineProperty(document, 'hidden', { value: true, configurable: true });
+      texImageSpy.mockClear();
+      renderer.renderFrame(0.5);
+      expect(texImageSpy).not.toHaveBeenCalled();
+    } finally {
+      if (prevHidden) Object.defineProperty(document, 'hidden', prevHidden);
+      else delete (document as unknown as { hidden?: boolean }).hidden;
+      if (prevReadyState) {
+        Object.defineProperty(HTMLMediaElement.prototype, 'readyState', prevReadyState);
+      } else {
+        delete (HTMLMediaElement.prototype as unknown as { readyState?: number })
+          .readyState;
+      }
+    }
+
+    renderer.dispose();
+    rafSpy.mockClear();
+    renderer.setPaused(false);
+    renderer.start();
+    expect(rafSpy).not.toHaveBeenCalled();
+  });
 });

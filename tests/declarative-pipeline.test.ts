@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_ECOSYSTEM_ENDPOINTS } from '@/schemas/dotfiles-defaults';
 import { getContextSnapshot, resetContextBridge } from '@/services/context-bridge';
 import {
@@ -118,5 +118,147 @@ describe('Declarative Data Pipeline (A2)', () => {
 
     const oversized = writeDeclarativeKv('inst-1', { big: 'x'.repeat(70_000) });
     expect(oversized.ok).toBe(false);
+  });
+
+  it('caps source response cache at 64 entries with LRU eviction', async () => {
+    let fetchCount = 0;
+    const mockFetch = (async (input: RequestInfo | URL) => {
+      fetchCount += 1;
+      const url = String(input);
+      return new Response(JSON.stringify({ url }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      });
+    }) as typeof fetch;
+
+    const baseCtx = {
+      instanceId: 'lru-1',
+      isUserAuthored: false,
+      permissions: { storage: false, domains: [], browser: [], lan: false },
+      ecosystem: DEFAULT_ECOSYSTEM_ENDPOINTS,
+      config: {},
+      fetchImpl: mockFetch,
+    };
+
+    for (let i = 0; i < 64; i += 1) {
+      await resolveDeclarativeSource(
+        {
+          type: 'http-json',
+          url: `https://example.com/item/${i}`,
+          refreshSeconds: 300,
+        },
+        baseCtx,
+      );
+    }
+    expect(fetchCount).toBe(64);
+
+    // Touch item/0 so it becomes most recently used, leaving item/1 as oldest
+    await resolveDeclarativeSource(
+      { type: 'http-json', url: 'https://example.com/item/0', refreshSeconds: 300 },
+      baseCtx,
+    );
+    expect(fetchCount).toBe(64);
+
+    // Inserting item/64 should evict item/1, not item/0
+    await resolveDeclarativeSource(
+      { type: 'http-json', url: 'https://example.com/item/64', refreshSeconds: 300 },
+      baseCtx,
+    );
+    expect(fetchCount).toBe(65);
+
+    await resolveDeclarativeSource(
+      { type: 'http-json', url: 'https://example.com/item/0', refreshSeconds: 300 },
+      baseCtx,
+    );
+    expect(fetchCount).toBe(65);
+
+    await resolveDeclarativeSource(
+      { type: 'http-json', url: 'https://example.com/item/1', refreshSeconds: 300 },
+      baseCtx,
+    );
+    expect(fetchCount).toBe(66);
+  });
+
+  it('deduplicates concurrent in-flight requests with matching scope and isolates different scopes', async () => {
+    let calls = 0;
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+
+    const mockFetch = (async () => {
+      calls += 1;
+      await gate;
+      return new Response(JSON.stringify({ value: calls }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      });
+    }) as typeof fetch;
+
+    const source = {
+      type: 'http-json' as const,
+      url: 'https://example.com/shared',
+      refreshSeconds: 300,
+    };
+    const sharedCtx = {
+      instanceId: 'dedup-a',
+      isUserAuthored: false,
+      permissions: {
+        storage: false,
+        domains: ['example.com'],
+        browser: [],
+        lan: false,
+      },
+      ecosystem: DEFAULT_ECOSYSTEM_ENDPOINTS,
+      config: {},
+      fetchImpl: mockFetch,
+    };
+    const otherScopeCtx = {
+      ...sharedCtx,
+      instanceId: 'dedup-b',
+      permissions: { storage: false, domains: ['other.com'], browser: [], lan: false },
+    };
+
+    const p1 = resolveDeclarativeSource(source, sharedCtx);
+    const p2 = resolveDeclarativeSource(source, {
+      ...sharedCtx,
+      instanceId: 'dedup-a2',
+    });
+    const p3 = resolveDeclarativeSource(source, otherScopeCtx);
+
+    release();
+    const [r1, r2, r3] = await Promise.all([p1, p2, p3]);
+    expect(calls).toBe(1);
+    expect(r1).toEqual({ ok: true, data: { value: 1 } });
+    expect(r2).toEqual({ ok: true, data: { value: 1 } });
+    expect(r3.ok).toBe(false);
+  });
+
+  it('caches local-kv reads in memory and invalidates on external storage events', () => {
+    localStorage.setItem('omt:l2:decl-kv:kv-cache', JSON.stringify({ n: 1 }));
+    const getItemSpy = vi.spyOn(Storage.prototype, 'getItem');
+
+    expect(readDeclarativeKv('kv-cache')).toEqual({ n: 1 });
+    expect(readDeclarativeKv('kv-cache')).toEqual({ n: 1 });
+    expect(getItemSpy).toHaveBeenCalledTimes(1);
+
+    // Mutating returned copy must not pollute internal cache
+    const copy = readDeclarativeKv('kv-cache');
+    copy.n = 999;
+    expect(readDeclarativeKv('kv-cache')).toEqual({ n: 1 });
+
+    // Write updates both storage and cache without extra getItem
+    expect(writeDeclarativeKv('kv-cache', { n: 2 }).ok).toBe(true);
+    expect(readDeclarativeKv('kv-cache')).toEqual({ n: 2 });
+    expect(getItemSpy).toHaveBeenCalledTimes(1);
+
+    // External storage event invalidates cache entry
+    localStorage.setItem('omt:l2:decl-kv:kv-cache', JSON.stringify({ n: 7 }));
+    window.dispatchEvent(
+      new StorageEvent('storage', { key: 'omt:l2:decl-kv:kv-cache' }),
+    );
+    expect(readDeclarativeKv('kv-cache')).toEqual({ n: 7 });
+    expect(getItemSpy).toHaveBeenCalledTimes(2);
+    getItemSpy.mockRestore();
   });
 });

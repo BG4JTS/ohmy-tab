@@ -480,15 +480,33 @@ export class WebGl2SceneRenderer {
       'EXT_texture_compression_bptc',
     ) as ExtTextureCompressionBptc | null;
     this.program = createProgram(gl, SCENE_QUAD_VERT, SCENE_LAYER_FRAG);
-    this.particleProgram = createProgram(gl, SCENE_PARTICLE_VERT, SCENE_PARTICLE_FRAG);
-
-    const vao = gl.createVertexArray();
-    const vbo = gl.createBuffer();
-    const particleVao = gl.createVertexArray();
-    const particleVbo = gl.createBuffer();
-    if (!vao || !vbo || !particleVao || !particleVbo) {
-      throw new Error('Failed to allocate WebGL2 geometry.');
+    let particleProgram: WebGLProgram | null = null;
+    let vao: WebGLVertexArrayObject | null = null;
+    let vbo: WebGLBuffer | null = null;
+    let particleVao: WebGLVertexArrayObject | null = null;
+    let particleVbo: WebGLBuffer | null = null;
+    try {
+      particleProgram = createProgram(gl, SCENE_PARTICLE_VERT, SCENE_PARTICLE_FRAG);
+      vao = gl.createVertexArray();
+      vbo = gl.createBuffer();
+      particleVao = gl.createVertexArray();
+      particleVbo = gl.createBuffer();
+      if (!vao || !vbo || !particleVao || !particleVbo) {
+        throw new Error('Failed to allocate WebGL2 geometry.');
+      }
+    } catch (err) {
+      const contextLost = typeof gl.isContextLost === 'function' && gl.isContextLost();
+      if (!contextLost) {
+        if (vbo) gl.deleteBuffer(vbo);
+        if (vao) gl.deleteVertexArray(vao);
+        if (particleVbo) gl.deleteBuffer(particleVbo);
+        if (particleVao) gl.deleteVertexArray(particleVao);
+        if (particleProgram) gl.deleteProgram(particleProgram);
+        gl.deleteProgram(this.program);
+      }
+      throw err;
     }
+    this.particleProgram = particleProgram;
     this.vao = vao;
     this.vbo = vbo;
     this.particleVao = particleVao;
@@ -757,6 +775,7 @@ export class WebGl2SceneRenderer {
   }
 
   setPaused(paused: boolean): void {
+    if (this.disposed) return;
     this.paused = paused;
     for (const layer of this.layers) {
       if (layer.videoEl) {
@@ -773,10 +792,14 @@ export class WebGl2SceneRenderer {
   }
 
   start(): void {
-    if (this.paused || this.rafId !== null) return;
+    if (this.disposed || this.paused || this.rafId !== null) return;
     const tick = () => {
       this.rafId = null;
-      if (this.paused || (typeof document !== 'undefined' && document.hidden)) {
+      if (
+        this.disposed ||
+        this.paused ||
+        (typeof document !== 'undefined' && document.hidden)
+      ) {
         return;
       }
       this.renderFrame((performance.now() - this.startTime) / 1000);
@@ -822,7 +845,11 @@ export class WebGl2SceneRenderer {
 
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, layer.texture);
-      if (layer.videoEl && layer.videoEl.readyState >= 2) {
+      if (
+        layer.videoEl &&
+        layer.videoEl.readyState >= 2 &&
+        (typeof document === 'undefined' || !document.hidden)
+      ) {
         gl.texImage2D(
           gl.TEXTURE_2D,
           0,
@@ -958,8 +985,8 @@ export class WebGl2SceneRenderer {
 
   dispose(): void {
     if (this.disposed) return;
-    this.disposed = true;
     this.setPaused(true);
+    this.disposed = true;
     const gl = this.gl;
     const contextLost = typeof gl.isContextLost === 'function' && gl.isContextLost();
     for (const layer of this.layers) {

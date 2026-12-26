@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { NoParamMessageKey } from '@/i18n/types';
 import { useI18n } from '@/i18n/use-i18n';
 import { useSettingsStore } from '@/stores/use-settings-store';
@@ -10,30 +10,7 @@ function getGreetingKey(hour: number): NoParamMessageKey<'core'> {
   return 'clock.greeting.night';
 }
 
-function formatClockParts(
-  now: Date,
-  use24Hour: boolean,
-  showSeconds: boolean,
-  locale: string,
-) {
-  const timeFormatter = new Intl.DateTimeFormat(locale, {
-    hour: '2-digit',
-    minute: '2-digit',
-    ...(showSeconds ? { second: '2-digit' } : {}),
-    hour12: !use24Hour,
-  });
-
-  const dateFormatter = new Intl.DateTimeFormat(locale, {
-    weekday: 'long',
-    month: 'short',
-    day: 'numeric',
-  });
-
-  return {
-    timeText: timeFormatter.format(now),
-    dateText: dateFormatter.format(now),
-  };
-}
+const MINUTE_ALIGN_BUFFER_MS = 50;
 
 /**
  * Isolated leaf clock component.
@@ -46,20 +23,76 @@ export function ClockWidget() {
   const showSeconds = useSettingsStore((s) => s.clock.showSeconds);
   const [now, setNow] = useState(() => new Date());
 
+  const timeFormatter = useMemo(
+    () =>
+      new Intl.DateTimeFormat(resolvedLocale, {
+        hour: '2-digit',
+        minute: '2-digit',
+        ...(showSeconds ? { second: '2-digit' } : {}),
+        hour12: !use24Hour,
+      }),
+    [resolvedLocale, use24Hour, showSeconds],
+  );
+
+  const dateFormatter = useMemo(
+    () =>
+      new Intl.DateTimeFormat(resolvedLocale, {
+        weekday: 'long',
+        month: 'short',
+        day: 'numeric',
+      }),
+    [resolvedLocale],
+  );
+
   useEffect(() => {
-    const intervalMs = showSeconds ? 1000 : 15_000;
-    const timer = window.setInterval(() => {
-      setNow(new Date());
-    }, intervalMs);
-    return () => window.clearInterval(timer);
+    let timeoutId: number | null = null;
+    let intervalId: number | null = null;
+
+    const clearTimers = () => {
+      if (timeoutId !== null) {
+        window.clearTimeout(timeoutId);
+        timeoutId = null;
+      }
+      if (intervalId !== null) {
+        window.clearInterval(intervalId);
+        intervalId = null;
+      }
+    };
+
+    const startTimers = () => {
+      clearTimers();
+      if (document.hidden) return;
+      if (showSeconds) {
+        intervalId = window.setInterval(() => setNow(new Date()), 1000);
+      } else {
+        const delay = 60_000 - (Date.now() % 60_000) + MINUTE_ALIGN_BUFFER_MS;
+        timeoutId = window.setTimeout(() => {
+          timeoutId = null;
+          setNow(new Date());
+          intervalId = window.setInterval(() => setNow(new Date()), 60_000);
+        }, delay);
+      }
+    };
+
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        clearTimers();
+      } else {
+        setNow(new Date());
+        startTimers();
+      }
+    };
+
+    startTimers();
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      clearTimers();
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
   }, [showSeconds]);
 
-  const { timeText, dateText } = formatClockParts(
-    now,
-    use24Hour,
-    showSeconds,
-    resolvedLocale,
-  );
+  const timeText = timeFormatter.format(now);
+  const dateText = dateFormatter.format(now);
   const greeting = t(getGreetingKey(now.getHours()));
 
   return (

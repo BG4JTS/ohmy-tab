@@ -3,9 +3,11 @@ import { beforeEach } from 'vitest';
 import { DEFAULT_DOTFILES } from '@/schemas/dotfiles';
 import { syncDebugDocumentAttributes, useDebugStore } from '@/stores/use-debug-store';
 import { useSettingsStore } from '@/stores/use-settings-store';
+import { clearPipelineCache } from '@/widgets/declarative/data-pipeline';
 
 beforeEach(() => {
   localStorage.clear();
+  clearPipelineCache();
   document.documentElement.removeAttribute('style');
   document.documentElement.dataset.paradigm = 'zen-bento';
   document.documentElement.dataset.mode = 'dark';

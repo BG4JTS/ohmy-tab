@@ -86,6 +86,8 @@ export function AppIconTile({
             alt=""
             width={28}
             height={28}
+            loading="lazy"
+            decoding="async"
             className="h-7 w-7 rounded-md"
           />
         ) : (

@@ -17,8 +17,6 @@ export interface UsePointerFlipOptions {
 export interface PointerFlipDragState {
   draggedId: string | null;
   overId: string | null;
-  offsetX: number;
-  offsetY: number;
 }
 
 function isInteractiveTarget(target: EventTarget | null, editMode: boolean): boolean {
@@ -52,13 +50,14 @@ export function usePointerFlip({
 }: UsePointerFlipOptions) {
   const tileNodesRef = useRef(new Map<string, HTMLElement>());
   const prevRectsRef = useRef<Map<string, DOMRect> | null>(null);
+  const cachedRectsRef = useRef<Map<string, DOMRect> | null>(null);
   const cleanupRef = useRef<(() => void) | null>(null);
+  const onDragStartRef = useRef(onDragStart);
+  onDragStartRef.current = onDragStart;
 
   const [dragState, setDragState] = useState<PointerFlipDragState>({
     draggedId: null,
     overId: null,
-    offsetX: 0,
-    offsetY: 0,
   });
 
   const registerTile = useCallback((id: string, node: HTMLElement | null) => {
@@ -67,6 +66,15 @@ export function usePointerFlip({
     } else {
       tileNodesRef.current.delete(id);
     }
+  }, []);
+
+  const refreshCachedRects = useCallback(() => {
+    const snapshot = new Map<string, DOMRect>();
+    for (const [id, el] of tileNodesRef.current.entries()) {
+      snapshot.set(id, el.getBoundingClientRect());
+    }
+    cachedRectsRef.current = snapshot;
+    return snapshot;
   }, []);
 
   const captureFirstRects = useCallback(() => {
@@ -96,14 +104,21 @@ export function usePointerFlip({
   useLayoutEffect(() => {
     const firstRects = prevRectsRef.current;
     prevRectsRef.current = null;
-    if (!firstRects || firstRects.size === 0 || prefersReducedMotion()) return;
+    if (!firstRects || firstRects.size === 0 || prefersReducedMotion()) {
+      if (cachedRectsRef.current) {
+        refreshCachedRects();
+      }
+      return;
+    }
 
     const animatedNodes: HTMLElement[] = [];
+    const nextCached = cachedRectsRef.current ? new Map<string, DOMRect>() : null;
 
     for (const [id, el] of tileNodesRef.current.entries()) {
       const first = firstRects.get(id);
-      if (!first) continue;
       const last = el.getBoundingClientRect();
+      if (nextCached) nextCached.set(id, last);
+      if (!first) continue;
       const dx = first.left - last.left;
       const dy = first.top - last.top;
       if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) continue;
@@ -111,6 +126,10 @@ export function usePointerFlip({
       el.style.transition = 'none';
       el.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
       animatedNodes.push(el);
+    }
+
+    if (nextCached) {
+      cachedRectsRef.current = nextCached;
     }
 
     if (animatedNodes.length === 0) return;
@@ -136,7 +155,7 @@ export function usePointerFlip({
       window.cancelAnimationFrame(rafId);
       window.clearTimeout(timerId);
     };
-  }, [orderKey]);
+  }, [orderKey, refreshCachedRects]);
 
   useEffect(() => {
     return () => {
@@ -153,11 +172,12 @@ export function usePointerFlip({
       const startY = event.clientY;
       let active = false;
       let lastSwapTarget: string | null = null;
+      let lastOverId: string | null = null;
 
       const findHitTileId = (clientX: number, clientY: number): string | null => {
-        for (const [candidateId, el] of tileNodesRef.current.entries()) {
+        const rects = cachedRectsRef.current ?? refreshCachedRects();
+        for (const [candidateId, rect] of rects.entries()) {
           if (candidateId === id) continue;
-          const rect = el.getBoundingClientRect();
           if (
             clientX >= rect.left &&
             clientX <= rect.right &&
@@ -170,6 +190,10 @@ export function usePointerFlip({
         return null;
       };
 
+      const invalidateRects = () => {
+        if (active) refreshCachedRects();
+      };
+
       const onPointerMove = (moveEvent: PointerEvent) => {
         const dx = moveEvent.clientX - startX;
         const dy = moveEvent.clientY - startY;
@@ -177,7 +201,14 @@ export function usePointerFlip({
         if (!active) {
           if (Math.hypot(dx, dy) < 6) return;
           active = true;
-          onDragStart?.();
+          refreshCachedRects();
+          onDragStartRef.current?.();
+          setDragState({ draggedId: id, overId: null });
+          window.addEventListener('resize', invalidateRects);
+          window.addEventListener('scroll', invalidateRects, {
+            passive: true,
+            capture: true,
+          });
         }
 
         const hitId = findHitTileId(moveEvent.clientX, moveEvent.clientY);
@@ -188,21 +219,22 @@ export function usePointerFlip({
           lastSwapTarget = null;
         }
 
-        setDragState({
-          draggedId: id,
-          overId: hitId,
-          offsetX: dx,
-          offsetY: dy,
-        });
+        if (hitId !== lastOverId) {
+          lastOverId = hitId;
+          setDragState({ draggedId: id, overId: hitId });
+        }
       };
 
       const finish = () => {
         window.removeEventListener('pointermove', onPointerMove);
         window.removeEventListener('pointerup', finish);
         window.removeEventListener('pointercancel', finish);
+        window.removeEventListener('resize', invalidateRects);
+        window.removeEventListener('scroll', invalidateRects, { capture: true });
+        cachedRectsRef.current = null;
         cleanupRef.current = null;
         if (active) {
-          setDragState({ draggedId: null, overId: null, offsetX: 0, offsetY: 0 });
+          setDragState({ draggedId: null, overId: null });
         }
       };
 
@@ -212,7 +244,7 @@ export function usePointerFlip({
       window.addEventListener('pointercancel', finish);
       cleanupRef.current = finish;
     },
-    [editMode, onDragStart, reorderWithFlip],
+    [editMode, refreshCachedRects, reorderWithFlip],
   );
 
   return {

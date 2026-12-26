@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useRef } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import {
   buildBackdropFilterStyle,
   getBackdropFitStyles,
@@ -27,7 +28,37 @@ const LazyManagedBackdropVideo = lazy(() =>
 
 export function WallpaperBackdrop() {
   const paradigm = useSettingsStore((s) => s.theme.paradigm);
-  const rawWallpaper = useSettingsStore((s) => s.wallpaper);
+  const rawWallpaper = useSettingsStore(
+    useShallow((s) => ({
+      source: s.wallpaper.source,
+      presetId: s.wallpaper.presetId,
+      bingIndex: s.wallpaper.bingIndex,
+      bingMarket: s.wallpaper.bingMarket,
+      onlineCategory: s.wallpaper.onlineCategory,
+      customUrl: s.wallpaper.customUrl,
+      liveId: s.wallpaper.liveId,
+      activeLocalId: s.wallpaper.activeLocalId,
+      packId: s.wallpaper.packId,
+      packProperties: s.wallpaper.packProperties,
+      rotation: s.wallpaper.rotation,
+      onlineTitle: s.wallpaper.onlineTitle,
+      onlineAuthor: s.wallpaper.onlineAuthor,
+      onlineDominantColor: s.wallpaper.onlineDominantColor,
+      fitMode: s.wallpaper.fitMode,
+      focalPoint: s.wallpaper.focalPoint,
+      blur: s.wallpaper.blur,
+      dim: s.wallpaper.dim,
+      brightness: s.wallpaper.brightness,
+      contrast: s.wallpaper.contrast,
+      saturate: s.wallpaper.saturate,
+      vignette: s.wallpaper.vignette,
+      videoPlaybackRate: s.wallpaper.videoPlaybackRate,
+      darkModeOverride: s.wallpaper.darkModeOverride,
+      imageProxyBaseUrl: s.wallpaper.imageProxyBaseUrl,
+      surfaceOpacity: s.wallpaper.surfaceOpacity,
+      modeLink: s.wallpaper.modeLink,
+    })),
+  );
   const colorMode = useSettingsStore((s) => s.theme.mode);
   const updateWallpaper = useSettingsStore((s) => s.updateWallpaper);
   const setSeedColor = useSettingsStore((s) => s.setSeedColor);

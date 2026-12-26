@@ -21,6 +21,7 @@ import { buildDailySeedContext, buildHolidayCountdownContext } from './system-so
 
 const DECL_KV_PREFIX = 'omt:l2:decl-kv:';
 const DECL_KV_MAX_BYTES = 64 * 1024;
+const MAX_PIPELINE_CACHE_ENTRIES = 64;
 const DEFAULT_RSSHUB_BASE = 'https://rsshub.app';
 const DEFAULT_DAILYHOT_BASE = 'https://api-hot.imsyy.top';
 const DEFAULT_NEWSNOW_BASE = 'https://newsnow.busiyi.world';
@@ -67,7 +68,68 @@ interface CacheEntry {
   expiresAt: number;
 }
 
+type FetchSourceOutcome = { ok: true; value: unknown } | { ok: false; error: string };
+
 const sourceResponseCache = new Map<string, CacheEntry>();
+const inFlightRequests = new Map<string, Promise<FetchSourceOutcome>>();
+const declKvCache = new Map<string, Record<string, unknown>>();
+let kvStorageListenerRegistered = false;
+
+function pruneExpiredPipelineCache(now: number): void {
+  for (const [key, entry] of sourceResponseCache.entries()) {
+    if (entry.expiresAt <= now) {
+      sourceResponseCache.delete(key);
+    }
+  }
+}
+
+function getCachedSourceResponse(
+  key: string,
+): { hit: true; value: unknown } | { hit: false } {
+  const entry = sourceResponseCache.get(key);
+  if (!entry) return { hit: false };
+  if (entry.expiresAt <= Date.now()) {
+    sourceResponseCache.delete(key);
+    return { hit: false };
+  }
+  // Refresh LRU recency on hit
+  sourceResponseCache.delete(key);
+  sourceResponseCache.set(key, entry);
+  return { hit: true, value: entry.value };
+}
+
+function setCachedSourceResponse(key: string, value: unknown, ttlMs: number): void {
+  sourceResponseCache.delete(key);
+  if (ttlMs <= 0) return;
+  const now = Date.now();
+  if (sourceResponseCache.size >= MAX_PIPELINE_CACHE_ENTRIES) {
+    pruneExpiredPipelineCache(now);
+  }
+  while (sourceResponseCache.size >= MAX_PIPELINE_CACHE_ENTRIES) {
+    const oldestKey = sourceResponseCache.keys().next().value;
+    if (oldestKey === undefined) break;
+    sourceResponseCache.delete(oldestKey);
+  }
+  sourceResponseCache.set(key, { value, expiresAt: now + ttlMs });
+}
+
+function ensureKvStorageListener(): void {
+  if (
+    kvStorageListenerRegistered ||
+    typeof window === 'undefined' ||
+    typeof window.addEventListener !== 'function'
+  ) {
+    return;
+  }
+  kvStorageListenerRegistered = true;
+  window.addEventListener('storage', (event) => {
+    if (event.key === null) {
+      declKvCache.clear();
+    } else if (event.key.startsWith(DECL_KV_PREFIX)) {
+      declKvCache.delete(event.key.slice(DECL_KV_PREFIX.length));
+    }
+  });
+}
 
 let cachedWeatherContext: OmtWeatherContext | null = null;
 let cachedCalendarContext: OmtCalendarContext | null = null;
@@ -101,6 +163,8 @@ export function updateCachedCalendarContext(calendar: OmtCalendarContext | null)
 
 export function clearPipelineCache(): void {
   sourceResponseCache.clear();
+  inFlightRequests.clear();
+  declKvCache.clear();
 }
 
 /* ── Virtual Protocol Resolution ────────────────────────────────────────── */
@@ -138,12 +202,23 @@ export function resolveVirtualProtocolUrl(
 export function readDeclarativeKv(instanceId: string): Record<string, unknown> {
   try {
     if (typeof localStorage === 'undefined') return {};
+    ensureKvStorageListener();
+    const cached = declKvCache.get(instanceId);
+    if (cached !== undefined) {
+      return { ...cached };
+    }
     const raw = localStorage.getItem(`${DECL_KV_PREFIX}${instanceId}`);
-    if (!raw) return {};
+    if (!raw) {
+      declKvCache.set(instanceId, {});
+      return {};
+    }
     const parsed = JSON.parse(raw) as unknown;
-    return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
-      ? (parsed as Record<string, unknown>)
-      : {};
+    const record =
+      parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+        ? (parsed as Record<string, unknown>)
+        : {};
+    declKvCache.set(instanceId, record);
+    return { ...record };
   } catch {
     return {};
   }
@@ -157,11 +232,13 @@ export function writeDeclarativeKv(
     if (typeof localStorage === 'undefined') {
       return { ok: false, error: 'localStorage unavailable' };
     }
+    ensureKvStorageListener();
     const serialized = JSON.stringify(nextData);
     if (serialized.length > DECL_KV_MAX_BYTES) {
       return { ok: false, error: 'Widget KV quota exceeded (64 KB max).' };
     }
     localStorage.setItem(`${DECL_KV_PREFIX}${instanceId}`, serialized);
+    declKvCache.set(instanceId, JSON.parse(serialized) as Record<string, unknown>);
     return { ok: true };
   } catch (err) {
     return {
@@ -172,6 +249,7 @@ export function writeDeclarativeKv(
 }
 
 export function clearDeclarativeKv(instanceId: string): void {
+  declKvCache.delete(instanceId);
   try {
     if (typeof localStorage !== 'undefined') {
       localStorage.removeItem(`${DECL_KV_PREFIX}${instanceId}`);
@@ -580,85 +658,125 @@ export async function resolveDeclarativeSource(
     case 'ical': {
       const interpolated = interpolateTemplate(source.url, exprCtx);
       const finalUrl = resolveVirtualProtocolUrl(interpolated, ctx.ecosystem);
-      const cacheKey = `${source.type}:${finalUrl}`;
-      const cached = sourceResponseCache.get(cacheKey);
-      if (!ctx.forceRefresh && cached && cached.expiresAt > Date.now()) {
-        return { ok: true, data: cached.value };
-      }
-
+      const normalizedHeaders =
+        source.type === 'http-json' && source.headers
+          ? JSON.stringify(
+              Object.entries(source.headers).sort(([a], [b]) => a.localeCompare(b)),
+            )
+          : '';
+      const transformKey =
+        source.type === 'http-json'
+          ? (source.pick ?? '')
+          : source.type === 'rss-atom'
+            ? String(source.limit)
+            : `${source.daysAhead}:${source.limit}`;
       const lanAllowlist =
         ctx.isUserAuthored && ctx.permissions.lan
           ? ctx.ecosystem.lanAllowlist
           : undefined;
       const allowedDomains =
         ctx.permissions.domains.length > 0 ? ctx.permissions.domains : undefined;
+      const authScope = `${ctx.isUserAuthored ? 'u' : 'p'}|${lanAllowlist ? [...lanAllowlist].sort().join(',') : ''}|${allowedDomains ? [...allowedDomains].sort().join(',') : '*'}`;
+      const cacheKey = `${source.type}:${finalUrl}|${transformKey}|${normalizedHeaders}|${authScope}`;
 
-      try {
-        const res = await safeFetch(
-          {
-            url: finalUrl,
-            headers: source.type === 'http-json' ? source.headers : undefined,
-          },
-          {
-            allowedDomains,
-            lanAllowlist,
-            fetchImpl: ctx.fetchImpl,
-          },
-        );
-        if (res.status < 200 || res.status >= 300) {
-          throw new Error(`HTTP ${res.status}`);
+      if (!ctx.forceRefresh) {
+        const cached = getCachedSourceResponse(cacheKey);
+        if (cached.hit) {
+          return { ok: true, data: cached.value };
         }
-
-        let value: unknown;
-        if (source.type === 'http-json') {
-          const json: unknown = JSON.parse(res.body);
-          value =
-            source.pick && json && typeof json === 'object'
-              ? resolvePath(json as ExprContext, source.pick)
-              : json;
-          // Auto-populate weather context bridge when fetching Open-Meteo current weather
-          if (
-            finalUrl.includes('open-meteo.com') &&
-            json &&
-            typeof json === 'object' &&
-            'current' in json
-          ) {
-            const curr = (json as { current?: Record<string, unknown> }).current;
-            if (curr && typeof curr.temperature_2m === 'number') {
-              const code = Number(curr.weather_code ?? 0);
-              updateCachedWeatherContext({
-                tempC: curr.temperature_2m,
-                conditionCode: code,
-                condition: mapWmoCodeToCondition(code),
-                wind: Number(curr.wind_speed_10m ?? 0),
-                humidity:
-                  typeof curr.relative_humidity_2m === 'number'
-                    ? curr.relative_humidity_2m
-                    : undefined,
-                location:
-                  typeof ctx.config.city === 'string' ? ctx.config.city : undefined,
-                updatedAt: Date.now(),
-              });
-            }
-          }
-        } else if (source.type === 'rss-atom') {
-          value = parseFeedDocument(res.body, source.limit);
-        } else {
-          value = parseIcalDocument(res.body, source.daysAhead, source.limit);
-        }
-
-        sourceResponseCache.set(cacheKey, {
-          value,
-          expiresAt: Date.now() + source.refreshSeconds * 1000,
-        });
-        return { ok: true, data: value };
-      } catch (err) {
-        const message = err instanceof Error ? err.message : 'Fetch failed';
-        if (source.type !== 'ical' && source.fallback !== undefined) {
-          return { ok: false, data: source.fallback, error: message };
-        }
-        return { ok: false, data: null, error: message };
       }
+
+      const executeRequest = async (): Promise<FetchSourceOutcome> => {
+        try {
+          const res = await safeFetch(
+            {
+              url: finalUrl,
+              headers: source.type === 'http-json' ? source.headers : undefined,
+            },
+            {
+              allowedDomains,
+              lanAllowlist,
+              fetchImpl: ctx.fetchImpl,
+            },
+          );
+          if (res.status < 200 || res.status >= 300) {
+            throw new Error(`HTTP ${res.status}`);
+          }
+
+          let value: unknown;
+          if (source.type === 'http-json') {
+            const json: unknown = JSON.parse(res.body);
+            value =
+              source.pick && json && typeof json === 'object'
+                ? resolvePath(json as ExprContext, source.pick)
+                : json;
+            // Auto-populate weather context bridge when fetching Open-Meteo current weather
+            if (
+              finalUrl.includes('open-meteo.com') &&
+              json &&
+              typeof json === 'object' &&
+              'current' in json
+            ) {
+              const curr = (json as { current?: Record<string, unknown> }).current;
+              if (curr && typeof curr.temperature_2m === 'number') {
+                const code = Number(curr.weather_code ?? 0);
+                updateCachedWeatherContext({
+                  tempC: curr.temperature_2m,
+                  conditionCode: code,
+                  condition: mapWmoCodeToCondition(code),
+                  wind: Number(curr.wind_speed_10m ?? 0),
+                  humidity:
+                    typeof curr.relative_humidity_2m === 'number'
+                      ? curr.relative_humidity_2m
+                      : undefined,
+                  location:
+                    typeof ctx.config.city === 'string' ? ctx.config.city : undefined,
+                  updatedAt: Date.now(),
+                });
+              }
+            }
+          } else if (source.type === 'rss-atom') {
+            value = parseFeedDocument(res.body, source.limit);
+          } else {
+            value = parseIcalDocument(res.body, source.daysAhead, source.limit);
+          }
+
+          setCachedSourceResponse(cacheKey, value, source.refreshSeconds * 1000);
+          return { ok: true, value };
+        } catch (err) {
+          const message = err instanceof Error ? err.message : 'Fetch failed';
+          return { ok: false, error: message };
+        }
+      };
+
+      const existingInFlight = ctx.forceRefresh
+        ? undefined
+        : inFlightRequests.get(cacheKey);
+      const pending = existingInFlight ?? executeRequest();
+      if (!existingInFlight && !ctx.forceRefresh) {
+        inFlightRequests.set(cacheKey, pending);
+      }
+
+      let outcome: FetchSourceOutcome;
+      try {
+        outcome = await pending;
+      } finally {
+        if (
+          !existingInFlight &&
+          !ctx.forceRefresh &&
+          inFlightRequests.get(cacheKey) === pending
+        ) {
+          inFlightRequests.delete(cacheKey);
+        }
+      }
+
+      if (outcome.ok) {
+        return { ok: true, data: outcome.value };
+      }
+      if (source.type !== 'ical' && source.fallback !== undefined) {
+        return { ok: false, data: source.fallback, error: outcome.error };
+      }
+      return { ok: false, data: null, error: outcome.error };
     }
   }
 }

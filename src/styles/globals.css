@@ -1,4 +1,4 @@
-@import "tailwindcss";
+@import "tailwindcss" source("../");
 @import "./tokens-slots.css";
 @import "./showcase.css";
 @import "./declarative-blocks.css";
@@ -92,11 +92,18 @@ body {
 }
 
 body {
-  background-image: var(--omt-bg-accent);
-  background-attachment: fixed;
   transition:
     background-color var(--omt-duration) var(--omt-ease),
     color var(--omt-duration) var(--omt-ease);
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: var(--omt-bg-accent);
 }
 
 /* Global Semantic Z-Index Utility Classes */
@@ -580,6 +587,7 @@ body {
 .omt-widget-slot {
   container-type: size;
   container-name: omt-widget;
+  contain: layout style;
   min-width: 0;
   min-height: 0;
   position: relative;

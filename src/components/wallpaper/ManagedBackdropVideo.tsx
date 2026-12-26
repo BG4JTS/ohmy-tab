@@ -68,7 +68,7 @@ export function ManagedBackdropVideo({
       loop
       muted
       playsInline
-      preload="auto"
+      preload={reducedMotion ? 'metadata' : 'auto'}
       className={className}
       style={style}
     />
