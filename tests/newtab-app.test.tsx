@@ -114,9 +114,12 @@ describe('NewTabApp v0.2 Integration', () => {
     // Open Theme Studio -> Layout tab: should offer Store launcher instead of checkbox sea
     await user.click(screen.getByRole('button', { name: /Theme Studio/i }));
     await user.click(await screen.findByRole('button', { name: /Layout/i }));
+    const openStoreBtn = await screen.findByRole('button', {
+      name: /Open Widget & App Store/i,
+    });
     expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
 
-    await user.click(screen.getByRole('button', { name: /Open Widget & App Store/i }));
+    await user.click(openStoreBtn);
     const dialog = await screen.findByRole('dialog', { name: /Add to Desktop/i });
     expect(dialog).toBeInTheDocument();
 

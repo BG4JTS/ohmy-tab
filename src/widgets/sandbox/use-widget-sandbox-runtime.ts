@@ -22,7 +22,7 @@ import {
   extractSandboxThemePayload,
   registerSandboxThemeTarget,
 } from '@/widgets/sandbox/theme-bridge';
-import { buildResolvedWidgetConfig } from '@/widgets/sandbox/WidgetConfigModal';
+import { buildResolvedWidgetConfig } from '@/widgets/sandbox/widget-config';
 import {
   LOCAL_WIDGET_PACK_UPDATED_EVENT,
   loadLocalWidgetPackFiles,

@@ -1,4 +1,5 @@
 import {
+  ChatCircleText,
   Copy,
   Image as ImageIcon,
   Layout,
@@ -10,15 +11,27 @@ import {
 } from '@phosphor-icons/react';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { AppearanceTab } from '@/components/studio/AppearanceTab';
-import { DotfilesTab } from '@/components/studio/DotfilesTab';
-import { LayoutTab } from '@/components/studio/LayoutTab';
-import { WallpaperTab } from '@/components/studio/WallpaperTab';
 import { useI18n } from '@/i18n/use-i18n';
 import { useSettingsStore } from '@/stores/use-settings-store';
 import type { ResolvedColorMode } from '@/themes/types';
 import { Drawer, IconButton } from '@/ui';
 
 const LazyCustomizeTab = lazy(() => import('@/components/studio/CustomizeTab'));
+const LazyWallpaperTab = lazy(() =>
+  import('@/components/studio/WallpaperTab').then((m) => ({
+    default: m.WallpaperTab,
+  })),
+);
+const LazyLayoutTab = lazy(() =>
+  import('@/components/studio/LayoutTab').then((m) => ({
+    default: m.LayoutTab,
+  })),
+);
+const LazyDotfilesTab = lazy(() =>
+  import('@/components/studio/DotfilesTab').then((m) => ({
+    default: m.DotfilesTab,
+  })),
+);
 const LazyDeveloperOptionsTab = lazy(
   () => import('@/components/studio/DeveloperOptionsTab'),
 );
@@ -86,9 +99,24 @@ export default function ThemeStudioDrawer({
           <h2 className="text-lg font-semibold tracking-tight">{t('studio.title')}</h2>
         </div>
 
-        <IconButton onClick={onClose} aria-label={t('studio.close')} size="sm" pill>
-          <X size={18} weight="bold" aria-hidden="true" />
-        </IconButton>
+        <div className="flex items-center gap-1">
+          <IconButton
+            onClick={() =>
+              window.dispatchEvent(
+                new CustomEvent('omt:open-help', { detail: { tab: 'feedback' } }),
+              )
+            }
+            aria-label={t('studio.feedback')}
+            title={t('studio.feedback')}
+            size="sm"
+            pill
+          >
+            <ChatCircleText size={17} aria-hidden="true" />
+          </IconButton>
+          <IconButton onClick={onClose} aria-label={t('studio.close')} size="sm" pill>
+            <X size={18} weight="bold" aria-hidden="true" />
+          </IconButton>
+        </div>
       </header>
 
       <nav
@@ -125,10 +153,20 @@ export default function ThemeStudioDrawer({
           </Suspense>
         ) : null}
         {tab === 'wallpaper' ? (
-          <WallpaperTab onOpenWallpaperCenter={onOpenWallpaperCenter} />
+          <Suspense fallback={null}>
+            <LazyWallpaperTab onOpenWallpaperCenter={onOpenWallpaperCenter} />
+          </Suspense>
         ) : null}
-        {tab === 'layout' ? <LayoutTab onOpenStore={onOpenStore} /> : null}
-        {tab === 'dotfiles' ? <DotfilesTab /> : null}
+        {tab === 'layout' ? (
+          <Suspense fallback={null}>
+            <LazyLayoutTab onOpenStore={onOpenStore} />
+          </Suspense>
+        ) : null}
+        {tab === 'dotfiles' ? (
+          <Suspense fallback={null}>
+            <LazyDotfilesTab />
+          </Suspense>
+        ) : null}
         {tab === 'developer' && developerEnabled ? (
           <Suspense fallback={null}>
             <LazyDeveloperOptionsTab onOpenSandboxDrawer={handleOpenSandboxDrawer} />

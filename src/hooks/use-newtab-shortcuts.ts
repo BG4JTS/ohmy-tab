@@ -3,7 +3,6 @@ import {
   matchShortcutEvent,
   resolveShortcutBinding,
 } from '@/commands/shortcut-matcher';
-import { getExtensionVersion } from '@/components/debug/debug-diagnostics';
 import type { HelpTabId } from '@/components/help/HelpCenterModal';
 import { useDebugStore } from '@/stores/use-debug-store';
 import { useSettingsStore } from '@/stores/use-settings-store';
@@ -18,6 +17,7 @@ import {
   hasWhatsNewVersion,
   shouldShowOnboardingOnBoot,
 } from '@/utils/onboarding-storage';
+import { getExtensionVersion } from '@/utils/runtime-globals';
 import type { DeclarativeWidgetSpec } from '@/widgets/declarative/schema';
 
 export interface BlueprintEditorLaunchDetail {
@@ -82,15 +82,18 @@ export function useNewTabShell() {
   }, []);
 
   useEffect(() => {
-    const currentTheme = useSettingsStore.getState().theme;
-    applyAndPersistTheme(currentTheme);
+    if (useSettingsStore.persist.hasHydrated()) {
+      applyAndPersistTheme(useSettingsStore.getState().theme);
+    }
 
     if (mode !== 'system' || typeof window.matchMedia !== 'function') {
       return;
     }
     const media = window.matchMedia('(prefers-color-scheme: dark)');
     const onSystemChange = () => {
-      applyAndPersistTheme(useSettingsStore.getState().theme);
+      if (useSettingsStore.persist.hasHydrated()) {
+        applyAndPersistTheme(useSettingsStore.getState().theme);
+      }
     };
     media.addEventListener('change', onSystemChange);
     return () => media.removeEventListener('change', onSystemChange);

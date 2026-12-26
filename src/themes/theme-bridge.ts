@@ -8,6 +8,11 @@
 type ThemeBridgeListener = (doc: Document) => void;
 
 const listeners = new Set<ThemeBridgeListener>();
+let previewRevision = 0;
+
+export function getPreviewRevision(): number {
+  return previewRevision;
+}
 
 export function subscribeThemeBridgeUpdates(listener: ThemeBridgeListener): () => void {
   listeners.add(listener);
@@ -43,5 +48,6 @@ export function previewRootTokenOverride(
     root.style.setProperty(token, value.trim());
     root.dataset.omtHasOverrides = 'true';
   }
+  previewRevision += 1;
   notifyThemeBridgeUpdated(doc);
 }

@@ -2,7 +2,7 @@ import type { DotfilesThemeConfig } from '@/schemas/dotfiles-defaults';
 import { sanitizeCustomCss } from './css-sanitizer';
 import { buildTerminalMonoTokens, buildZenBentoTokens } from './presets';
 import { compileStyleSheet } from './style-compiler';
-import { notifyThemeBridgeUpdated } from './theme-bridge';
+import { getPreviewRevision, notifyThemeBridgeUpdated } from './theme-bridge';
 import {
   type ColorMode,
   type FontFamilyPreference,
@@ -31,6 +31,76 @@ type M3TokenBuilder = (
 let cachedM3Builder: M3TokenBuilder | null = null;
 let m3LoaderPromise: Promise<M3TokenBuilder> | null = null;
 let applySequence = 0;
+let lastAppliedFingerprint: string | null = null;
+let lastAppliedSnapshot: L1ThemeSnapshot | null = null;
+let lastAppliedEffectiveSnapshot: L1ThemeSnapshot | null = null;
+let lastAppliedDoc: Document | null = null;
+let lastAppliedPreviewRev = 0;
+let lastPersistedJson: string | null = null;
+
+function computeThemeFingerprint(
+  config: ThemeConfig | DotfilesThemeConfig,
+  resolvedMode: ResolvedColorMode,
+  safeMode: boolean,
+): string {
+  const full = config as DotfilesThemeConfig;
+  return JSON.stringify([
+    config.paradigm,
+    resolvedMode,
+    config.seedColor,
+    config.m3Variant,
+    config.fontFamily ?? 'sans',
+    safeMode ? 1 : 0,
+    full.tokenOverrides ?? null,
+    full.elementStyles ?? null,
+    config.customCss ?? '',
+  ]);
+}
+
+function readPersistedL1SnapshotRaw(): string | null {
+  try {
+    return typeof localStorage !== 'undefined'
+      ? localStorage.getItem(L1_SNAPSHOT_STORAGE_KEY)
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+function isDocumentMatchingSnapshot(
+  doc: Document,
+  snapshot: L1ThemeSnapshot,
+  safeMode: boolean,
+): boolean {
+  const root = doc.documentElement;
+  if (
+    root.dataset.paradigm !== snapshot.paradigm ||
+    root.dataset.mode !== snapshot.resolvedMode
+  ) {
+    return false;
+  }
+  const expectedBg = snapshot.tokens['--omt-bg'];
+  if (expectedBg && root.style.getPropertyValue('--omt-bg') !== expectedBg) {
+    return false;
+  }
+  const overrides = safeMode ? {} : (snapshot.tokenOverrides ?? {});
+  const hasOverrideEntries = Object.entries(overrides).some(
+    ([key, value]) =>
+      key.startsWith('--omt-') && typeof value === 'string' && value.trim().length > 0,
+  );
+  const cssToInject = safeMode
+    ? ''
+    : (snapshot.compiledCss ?? snapshot.customCss ?? '').trim();
+  const expectedHasOverrides = hasOverrideEntries || cssToInject.length > 0;
+  if (Boolean(root.dataset.omtHasOverrides) !== expectedHasOverrides) {
+    return false;
+  }
+  const styleEl = doc.getElementById(CUSTOM_CSS_STYLE_ID) as HTMLStyleElement | null;
+  if (cssToInject.length > 0) {
+    return styleEl?.textContent === cssToInject;
+  }
+  return !styleEl?.textContent;
+}
 
 /**
  * Checks whether Safe Style Mode is active via `?safe-style=1` URL query or
@@ -225,6 +295,26 @@ function commitSnapshot(
   doc?: Document,
 ): L1ThemeSnapshot {
   const safeMode = isSafeStyleModeActive();
+  const resolvedMode = resolveColorMode(config.mode);
+  const targetDoc = doc ?? (typeof document !== 'undefined' ? document : undefined);
+  const previewRev = getPreviewRevision();
+  const fingerprint = computeThemeFingerprint(config, resolvedMode, safeMode);
+  const existingRaw = readPersistedL1SnapshotRaw();
+
+  const previewMatches = previewRev === lastAppliedPreviewRev;
+  if (
+    fingerprint === lastAppliedFingerprint &&
+    previewMatches &&
+    lastAppliedSnapshot !== null &&
+    lastAppliedEffectiveSnapshot !== null &&
+    existingRaw === lastPersistedJson &&
+    (!targetDoc ||
+      (targetDoc === lastAppliedDoc &&
+        isDocumentMatchingSnapshot(targetDoc, lastAppliedEffectiveSnapshot, safeMode)))
+  ) {
+    return lastAppliedSnapshot;
+  }
+
   const snapshot = buildL1Snapshot(config);
   const appliedSnapshot = safeMode
     ? {
@@ -235,11 +325,27 @@ function commitSnapshot(
         customCss: '',
       }
     : snapshot;
-
-  if (typeof document !== 'undefined' || doc) {
-    applySnapshotToDocument(appliedSnapshot, doc ?? document, { safeMode });
+  const snapshotJson = JSON.stringify(snapshot);
+  if (targetDoc) {
+    const domMatches =
+      previewMatches &&
+      isDocumentMatchingSnapshot(targetDoc, appliedSnapshot, safeMode);
+    if (!domMatches) {
+      applySnapshotToDocument(appliedSnapshot, targetDoc, { safeMode });
+    } else if (lastAppliedFingerprint === null) {
+      notifyThemeBridgeUpdated(targetDoc);
+    }
   }
-  persistL1Snapshot(snapshot);
+  if (existingRaw !== snapshotJson) {
+    persistL1Snapshot(snapshot);
+  }
+
+  lastAppliedFingerprint = fingerprint;
+  lastAppliedSnapshot = snapshot;
+  lastAppliedEffectiveSnapshot = appliedSnapshot;
+  lastAppliedDoc = targetDoc ?? null;
+  lastAppliedPreviewRev = previewRev;
+  lastPersistedJson = snapshotJson;
   return snapshot;
 }
 
@@ -261,8 +367,13 @@ export function applyAndPersistTheme(
 
   const targetDoc = doc ?? (typeof document !== 'undefined' ? document : undefined);
   if (targetDoc) {
-    targetDoc.documentElement.dataset.paradigm = 'material-you-m3';
-    targetDoc.documentElement.dataset.mode = resolveColorMode(config.mode);
+    const resolved = resolveColorMode(config.mode);
+    if (targetDoc.documentElement.dataset.paradigm !== 'material-you-m3') {
+      targetDoc.documentElement.dataset.paradigm = 'material-you-m3';
+    }
+    if (targetDoc.documentElement.dataset.mode !== resolved) {
+      targetDoc.documentElement.dataset.mode = resolved;
+    }
   }
 
   void ensureM3Engine().then(() => {

@@ -6,15 +6,22 @@ import {
   ShieldCheck,
   X,
 } from '@phosphor-icons/react';
-import { useEffect, useId, useState } from 'react';
+import { lazy, Suspense, useEffect, useId, useState } from 'react';
 import { getExtensionVersion } from '@/components/debug/debug-diagnostics';
 import { useI18n } from '@/i18n/use-i18n';
 import { Badge, Button, Dialog, IconButton } from '@/ui';
 import { markWhatsNewSeen } from '@/utils/onboarding-storage';
-import { FaqPrivacyTab } from './FaqPrivacyTab';
-import { FeedbackAboutTab } from './FeedbackAboutTab';
 import { QuickStartTab } from './QuickStartTab';
-import { ShortcutsTab } from './ShortcutsTab';
+
+const LazyShortcutsTab = lazy(() =>
+  import('./ShortcutsTab').then((m) => ({ default: m.ShortcutsTab })),
+);
+const LazyFaqPrivacyTab = lazy(() =>
+  import('./FaqPrivacyTab').then((m) => ({ default: m.FaqPrivacyTab })),
+);
+const LazyFeedbackAboutTab = lazy(() =>
+  import('./FeedbackAboutTab').then((m) => ({ default: m.FeedbackAboutTab })),
+);
 
 export type HelpTabId = 'quickstart' | 'shortcuts' | 'faq' | 'feedback';
 
@@ -154,9 +161,21 @@ export default function HelpCenterModal({
             onStartTour={handleStartTour}
           />
         ) : null}
-        {activeTab === 'shortcuts' ? <ShortcutsTab /> : null}
-        {activeTab === 'faq' ? <FaqPrivacyTab /> : null}
-        {activeTab === 'feedback' ? <FeedbackAboutTab /> : null}
+        {activeTab === 'shortcuts' ? (
+          <Suspense fallback={null}>
+            <LazyShortcutsTab />
+          </Suspense>
+        ) : null}
+        {activeTab === 'faq' ? (
+          <Suspense fallback={null}>
+            <LazyFaqPrivacyTab />
+          </Suspense>
+        ) : null}
+        {activeTab === 'feedback' ? (
+          <Suspense fallback={null}>
+            <LazyFeedbackAboutTab />
+          </Suspense>
+        ) : null}
       </div>
     </Dialog>
   );

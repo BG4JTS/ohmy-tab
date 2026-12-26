@@ -10,8 +10,10 @@ import {
   hasOptionalPermission,
   type OptionalPermissionName,
 } from '@/utils/browser-permissions';
-import { getChromeGlobal } from '@/utils/runtime-globals';
+import { getExtensionVersion } from '@/utils/runtime-globals';
 import { PRIVATE_API_KEYS_STORAGE_KEY } from '@/wallpapers/api-keys';
+
+export { getExtensionVersion };
 
 export interface LocalStorageEntryInfo {
   key: string;
@@ -56,18 +58,6 @@ export function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${Math.round(bytes)} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
-}
-
-export function getExtensionVersion(): string {
-  try {
-    const manifestVersion = getChromeGlobal()?.runtime?.getManifest?.()?.version;
-    if (typeof manifestVersion === 'string' && manifestVersion) {
-      return manifestVersion;
-    }
-  } catch {
-    // Fallback to build-time package version in non-extension contexts
-  }
-  return typeof __OMT_VERSION__ !== 'undefined' ? __OMT_VERSION__ : '1.0.0';
 }
 
 export function inspectLocalStorageEntries(): LocalStorageEntryInfo[] {

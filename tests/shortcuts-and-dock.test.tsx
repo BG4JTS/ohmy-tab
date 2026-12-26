@@ -51,10 +51,10 @@ describe('Phase 2 & 3: Custom Shortcuts & FloatingDock Customizer', () => {
     expect(resolveShortcutBinding('studio.open', { 'studio.open': null })).toBeNull();
   });
 
-  it('records custom shortcuts, blocks reserved combos, and resolves conflicts in ShortcutsModal', () => {
+  it('records custom shortcuts, blocks reserved combos, and resolves conflicts in ShortcutsModal', async () => {
     render(<ShortcutsModal onClose={vi.fn()} />);
 
-    const studioBadge = screen.getByText('Alt+,');
+    const studioBadge = await screen.findByText('Alt+,');
     fireEvent.click(studioBadge);
     expect(screen.getByText('Press keys...')).toBeInTheDocument();
 

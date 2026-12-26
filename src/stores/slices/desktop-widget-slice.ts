@@ -16,6 +16,7 @@ import {
   FORBIDDEN_CONFIG_KEYS,
   isSafeHttpUrl,
   type LayoutConfig,
+  mapLegacyWidgetIdToCore,
   type OmniBarConfig,
   type PomodoroSettings,
   type QuickLinkGroup,
@@ -31,7 +32,6 @@ import {
   type WidgetTileSize,
   type WorldClockItem,
 } from '@/schemas/dotfiles-defaults';
-import { mapLegacyWidgetIdToCore } from '@/widgets/declarative/core-blueprints';
 
 export interface DeclarativeWidgetOptions {
   source?: DeclarativeWidgetSource;

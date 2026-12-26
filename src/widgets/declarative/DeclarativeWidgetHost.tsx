@@ -4,7 +4,7 @@ import {
   SlidersHorizontal,
   WarningCircle,
 } from '@phosphor-icons/react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { browser } from 'wxt/browser';
 import { useI18n } from '@/i18n/use-i18n';
 import type { WidgetSurfaceStyle } from '@/marketplace/registry-schema';
@@ -15,10 +15,7 @@ import type {
 } from '@/schemas/dotfiles-defaults';
 import { useSettingsStore } from '@/stores/use-settings-store';
 import { Button, IconButton } from '@/ui';
-import {
-  buildResolvedWidgetConfig,
-  WidgetConfigModal,
-} from '@/widgets/sandbox/WidgetConfigModal';
+import { buildResolvedWidgetConfig } from '@/widgets/sandbox/widget-config';
 import { renderDeclarativeNode } from './blocks/BlockRenderer';
 import { resolveDeclarativeSpecById } from './core-blueprints';
 import {
@@ -32,6 +29,12 @@ import {
   type DeclarativeWidgetSpec,
   resolveLocaleText,
 } from './schema';
+
+const LazyWidgetConfigModal = lazy(() =>
+  import('@/widgets/sandbox/WidgetConfigModal').then((m) => ({
+    default: m.WidgetConfigModal,
+  })),
+);
 
 export interface DeclarativeWidgetHostProps {
   itemId: string;
@@ -329,16 +332,18 @@ export function DeclarativeWidgetHost({
         ) : null}
       </section>
 
-      {spec.configSchema.length > 0 && !previewMode ? (
-        <WidgetConfigModal
-          open={configOpen}
-          onClose={() => setConfigOpen(false)}
-          title={title}
-          isZh={isZh}
-          schema={spec.configSchema}
-          initialValues={resolvedConfig}
-          onSave={(next) => updateDesktopWidgetConfig(itemId, next)}
-        />
+      {spec.configSchema.length > 0 && !previewMode && configOpen ? (
+        <Suspense fallback={null}>
+          <LazyWidgetConfigModal
+            open={configOpen}
+            onClose={() => setConfigOpen(false)}
+            title={title}
+            isZh={isZh}
+            schema={spec.configSchema}
+            initialValues={resolvedConfig}
+            onSave={(next) => updateDesktopWidgetConfig(itemId, next)}
+          />
+        </Suspense>
       ) : null}
     </>
   );

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   applyAndPersistTheme,
   applyAndPersistThemeAsync,
@@ -19,6 +19,7 @@ import {
   suggestAccessibleColor,
 } from '@/themes/contrast-advisor';
 import { SEED_COLOR_PRESETS } from '@/themes/studio-presets';
+import { previewRootTokenOverride } from '@/themes/theme-bridge';
 
 type Rgba = readonly [number, number, number, number];
 
@@ -282,5 +283,68 @@ describe('Multi-Paradigm Theme Engine & Google Material Design 3', () => {
       'invalid-backdrop',
     );
     expect(translucentBgFix).not.toBeNull();
+  });
+
+  it('skips redundant DOM and localStorage writes when theme config is unchanged or already applied by boot.js', () => {
+    const config = {
+      paradigm: 'zen-bento' as const,
+      mode: 'dark' as const,
+      seedColor: '#2f6f5e',
+      m3Variant: 'tonal-spot' as const,
+      fontFamily: 'sans' as const,
+      customCss: '.omt-dedup-test { opacity: 1; }',
+    };
+
+    applyAndPersistTheme(config);
+
+    const setItemSpy = vi.spyOn(Storage.prototype, 'setItem');
+    const setPropSpy = vi.spyOn(document.documentElement.style, 'setProperty');
+
+    applyAndPersistTheme(config);
+    expect(setItemSpy).not.toHaveBeenCalled();
+    expect(setPropSpy).not.toHaveBeenCalled();
+
+    // Live preview mutates :root so subsequent apply must restore token state
+    previewRootTokenOverride('--omt-primary', '#ff0000');
+    applyAndPersistTheme(config);
+    expect(setPropSpy).toHaveBeenCalled();
+    expect(document.documentElement.style.getPropertyValue('--omt-primary')).not.toBe(
+      '#ff0000',
+    );
+
+    setItemSpy.mockRestore();
+    setPropSpy.mockRestore();
+  });
+
+  it('restores snapshot via boot.js and skips redundant writes on a fresh cold-start module', async () => {
+    const config = {
+      paradigm: 'zen-bento' as const,
+      mode: 'dark' as const,
+      seedColor: '#2563eb',
+      m3Variant: 'tonal-spot' as const,
+      fontFamily: 'sans' as const,
+      customCss: '.omt-boot-dedup { opacity: 0.95; }',
+    };
+
+    applyAndPersistTheme(config);
+
+    // Simulate a fresh cold start tab: reset DOM, replay boot.js, and load a fresh module instance
+    document.documentElement.removeAttribute('style');
+    delete document.documentElement.dataset.omtHasOverrides;
+    document.getElementById('omt-custom-css')?.remove();
+    const bootCode = readFileSync(join(process.cwd(), 'public', 'boot.js'), 'utf8');
+    new Function(bootCode)();
+
+    vi.resetModules();
+    const freshApplyTheme = await import('@/themes/apply-theme');
+    const setItemSpy = vi.spyOn(Storage.prototype, 'setItem');
+    const setPropSpy = vi.spyOn(document.documentElement.style, 'setProperty');
+
+    freshApplyTheme.applyAndPersistTheme(config);
+    expect(setItemSpy).not.toHaveBeenCalled();
+    expect(setPropSpy).not.toHaveBeenCalled();
+
+    setItemSpy.mockRestore();
+    setPropSpy.mockRestore();
   });
 });

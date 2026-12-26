@@ -73,3 +73,15 @@ export function getAudioContextConstructor(): typeof AudioContext | null {
   if (typeof window === 'undefined') return null;
   return window.AudioContext ?? window.webkitAudioContext ?? null;
 }
+
+export function getExtensionVersion(): string {
+  try {
+    const manifestVersion = getChromeGlobal()?.runtime?.getManifest?.()?.version;
+    if (typeof manifestVersion === 'string' && manifestVersion) {
+      return manifestVersion;
+    }
+  } catch {
+    // Fallback to build-time package version in non-extension contexts
+  }
+  return typeof __OMT_VERSION__ !== 'undefined' ? __OMT_VERSION__ : '1.0.0';
+}

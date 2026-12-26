@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs';
-import { extname, join } from 'node:path';
+import { dirname, extname, join, resolve } from 'node:path';
 import tailwindcss from '@tailwindcss/vite';
 import type { Plugin } from 'vite';
 import { defineConfig } from 'wxt';
@@ -12,6 +12,127 @@ const PKG_VERSION = (
 ).version;
 
 const SAFE_DEFAULT_PHOSPHOR_WEIGHTS = new Set(['regular', 'bold', 'fill', 'duotone']);
+const PHOSPHOR_WEIGHT_NAMES = new Set([
+  'thin',
+  'light',
+  'regular',
+  'bold',
+  'fill',
+  'duotone',
+]);
+
+/**
+ * Explicit weight caps for files that pass Phosphor icon components through
+ * records/props maps so build-time pruning never retains unused SVG weights.
+ */
+const PHOSPHOR_DYNAMIC_FILE_WEIGHTS: ReadonlyArray<{
+  suffix: string;
+  weights: readonly string[];
+}> = [
+  { suffix: '/src/utils/icon-uri.ts', weights: ['duotone'] },
+  { suffix: '/src/components/ShowcaseOverlay.tsx', weights: ['regular'] },
+  { suffix: '/src/components/ThemeStudioDrawer.tsx', weights: ['fill', 'regular'] },
+  { suffix: '/src/components/debug/DebugInspector.tsx', weights: ['fill', 'regular'] },
+  {
+    suffix: '/src/components/wallpaper/WallpaperModeLinkCard.tsx',
+    weights: ['duotone'],
+  },
+  { suffix: '/src/widgets/declarative/blocks/BlockIcon.tsx', weights: ['duotone'] },
+];
+
+/**
+ * Extracts literal weight names from a JSX `weight={...}` ternary expression
+ * such as `weight={active ? 'fill' : 'regular'}`. Returns null when non-literal.
+ */
+function extractTernaryWeights(expr: string): string[] | null {
+  if (!expr.includes('?')) return null;
+  const branches = [
+    ...expr.matchAll(/['"](thin|light|regular|bold|fill|duotone)['"]/g),
+  ];
+  if (branches.length < 2) return null;
+  // Ensure every branch after `?` and `:` resolves to a known quoted weight literal
+  const afterQuestion = expr.slice(expr.indexOf('?') + 1);
+  const parts = afterQuestion.split(/[:?]/).map((p) => p.trim());
+  const weights: string[] = [];
+  for (const part of parts) {
+    const m = /^['"](\w+)['"]$/.exec(part);
+    if (!m?.[1] || !PHOSPHOR_WEIGHT_NAMES.has(m[1])) return null;
+    weights.push(m[1]);
+  }
+  return weights.length > 0 ? weights : null;
+}
+
+/**
+ * Traces static imports from the cold-start entrypoint (`src/entrypoints/newtab/main.tsx`),
+ * skipping dynamic `import()` boundaries, to collect the exact Phosphor icons needed on
+ * first paint so secondary icons can be grouped into a lazy chunk without polluting preload.
+ */
+function scanColdStartPhosphorIcons(srcRoot: string): Set<string> {
+  const visited = new Set<string>();
+  const coldIcons = new Set<string>();
+  const staticImportRe =
+    /(?:^|\n)\s*(?:import|export)\s+(?!type\b)(?:[^'"]*?\sfrom\s+)?['"]([^'"]+)['"]/g;
+  const phosphorImportRe =
+    /import\s*\{([^}]+)\}\s*from\s*['"]@phosphor-icons\/react['"]/g;
+
+  const resolveLocal = (fromFile: string, spec: string): string | null => {
+    let base: string;
+    if (spec.startsWith('@/')) base = join(srcRoot, spec.slice(2));
+    else if (spec.startsWith('.')) base = resolve(dirname(fromFile), spec);
+    else return null;
+    for (const cand of [
+      base,
+      `${base}.ts`,
+      `${base}.tsx`,
+      join(base, 'index.ts'),
+      join(base, 'index.tsx'),
+    ]) {
+      if (existsSync(cand) && !cand.endsWith('.css')) return cand;
+    }
+    return null;
+  };
+
+  const walk = (file: string) => {
+    if (visited.has(file) || !existsSync(file)) return;
+    visited.add(file);
+    const code = readFileSync(file, 'utf8');
+    phosphorImportRe.lastIndex = 0;
+    for (const m of code.matchAll(phosphorImportRe)) {
+      for (const raw of (m[1] ?? '').split(',')) {
+        const cleaned = raw.replace(/\btype\s+/, '').trim();
+        if (!cleaned) continue;
+        const iconName = cleaned.split(/\s+as\s+/)[0]?.trim();
+        if (iconName && iconName !== 'Icon') coldIcons.add(iconName);
+      }
+    }
+    staticImportRe.lastIndex = 0;
+    for (const m of code.matchAll(staticImportRe)) {
+      const spec = m[1];
+      if (!spec) continue;
+      const target = resolveLocal(file, spec);
+      if (target) walk(target);
+    }
+  };
+
+  walk(join(srcRoot, 'entrypoints/newtab/main.tsx'));
+  return coldIcons;
+}
+
+const COLD_START_PHOSPHOR_ICONS = scanColdStartPhosphorIcons(
+  join(process.cwd(), 'src'),
+);
+
+/**
+ * Removes comments and quoted string literals so non-JSX identifier checks do
+ * not falsely treat words like `'Key'`, `'Pause'`, or `'ArrowLeft'` as icon refs.
+ */
+function stripCommentsAndStrings(code: string): string {
+  return code
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/\/\/[^\n]*/g, '')
+    .replace(/'(?:\\.|[^'\\])*'/g, "''")
+    .replace(/"(?:\\.|[^"\\])*"/g, '""');
+}
 
 function collectTsFiles(dir: string): string[] {
   if (!existsSync(dir)) return [];
@@ -53,6 +174,10 @@ function scanUsedPhosphorWeights(srcRoot: string): Map<string, Set<string>> {
 
     // Strip import statements from a working copy so reference checks don't match imports
     const body = content.replace(importRe, '');
+    const normalizedPath = filePath.replaceAll('\\', '/');
+    const fileWeightOverride = PHOSPHOR_DYNAMIC_FILE_WEIGHTS.find((rule) =>
+      normalizedPath.endsWith(rule.suffix),
+    );
     importRe.lastIndex = 0;
 
     let match: RegExpExecArray | null = importRe.exec(content);
@@ -75,31 +200,39 @@ function scanUsedPhosphorWeights(srcRoot: string): Map<string, Set<string>> {
           const attrs = jsxMatch[1] ?? '';
           const literalWeight =
             /\bweight\s*=\s*(?:"(\w+)"|'([^']+)'|\{\s*['"](\w+)['"]\s*\})/.exec(attrs);
+          const exprWeight = /\bweight\s*=\s*\{([^}]+)\}/.exec(attrs);
+          const ternaryWeights = exprWeight?.[1]
+            ? extractTernaryWeights(exprWeight[1])
+            : null;
           if (literalWeight) {
             const w = literalWeight[1] ?? literalWeight[2] ?? literalWeight[3];
             if (w) addWeights(importedName, [w]);
+          } else if (ternaryWeights) {
+            addWeights(importedName, ternaryWeights);
           } else if (/\bweight\s*=/.test(attrs) || /\{\s*\.\.\./.test(attrs)) {
-            addWeights(importedName, SAFE_DEFAULT_PHOSPHOR_WEIGHTS);
+            addWeights(
+              importedName,
+              fileWeightOverride?.weights ?? SAFE_DEFAULT_PHOSPHOR_WEIGHTS,
+            );
           } else {
             addWeights(importedName, ['regular']);
           }
           jsxMatch = jsxRe.exec(body);
         }
 
-        // Count all identifier occurrences of localName in body.
-        // If referenced outside JSX opening tags (e.g. `icon: Sparkle`), keep safe defaults.
-        const bodyWithoutJsxTags = body.replace(
-          new RegExp(`</?${localName}(?=[\\s/>])`, 'g'),
-          '',
+        // Count non-JSX identifier occurrences of localName in stripped code.
+        // Ignore quoted strings/comments and JSX text children like `>Pause<`.
+        const bodyWithoutJsxTags = stripCommentsAndStrings(
+          body
+            .replace(new RegExp(`</?${localName}(?=[\\s/>])`, 'g'), '')
+            .replace(/>[^<{}]*</g, '><'),
         );
         const nonJsxRe = new RegExp(`\\b${localName}\\b`);
         if (jsxCount === 0 || nonJsxRe.test(bodyWithoutJsxTags)) {
-          const normalizedPath = filePath.replaceAll('\\', '/');
-          if (normalizedPath.endsWith('/src/utils/icon-uri.ts')) {
-            addWeights(importedName, ['duotone']);
-          } else {
-            addWeights(importedName, SAFE_DEFAULT_PHOSPHOR_WEIGHTS);
-          }
+          addWeights(
+            importedName,
+            fileWeightOverride?.weights ?? SAFE_DEFAULT_PHOSPHOR_WEIGHTS,
+          );
         }
       }
       match = importRe.exec(content);
@@ -298,6 +431,19 @@ export default defineConfig({
               id.includes('node_modules/react/')
             ) {
               return 'react-vendor';
+            }
+            const normalizedId = id.replaceAll('\\', '/');
+            if (normalizedId.includes('@phosphor-icons/react/dist/lib/')) {
+              return 'icons-core';
+            }
+            const phosphorMatch =
+              /@phosphor-icons\/react\/dist\/(?:csr|defs)\/([^/]+)\.es\.js$/.exec(
+                normalizedId,
+              );
+            if (phosphorMatch?.[1]) {
+              return COLD_START_PHOSPHOR_ICONS.has(phosphorMatch[1])
+                ? 'icons-core'
+                : 'icons-secondary';
             }
             return undefined;
           },
