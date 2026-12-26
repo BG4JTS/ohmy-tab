@@ -12,7 +12,7 @@ import { useSettingsStore } from '@/stores/use-settings-store';
 export type ShowcaseTrigger = 'manual' | 'idle' | 'quick-look' | 'dblclick' | 'hotkey';
 export type ShowcaseVisualMode = 'minimal-clock' | 'pure-canvas' | 'mist-fade';
 
-export const SHOWCASE_MOUSE_DEADZONE_PX = 12;
+const SHOWCASE_MOUSE_DEADZONE_PX = 12;
 export const SHOWCASE_SPACE_HOLD_MS = 350;
 
 export interface UseShowcaseModeOptions {

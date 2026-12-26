@@ -26,7 +26,7 @@ import {
 import { ProCssToolbar } from './ProCssToolbar';
 import { useFloatingDrag } from './use-floating-drag';
 
-export function ProCssStudio() {
+function ProCssStudio() {
   const { t } = useI18n('style-editor');
   const proCssOpen = useStyleEditorStore((s) => s.proCssOpen);
   const proCssPos = useStyleEditorStore((s) => s.proCssPos);

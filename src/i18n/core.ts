@@ -8,7 +8,7 @@ import {
 
 export type { LocalePreference, ResolvedLocale };
 
-export const L1_LOCALE_KEY = 'omt:l1:locale';
+const L1_LOCALE_KEY = 'omt:l1:locale';
 
 export function resolveLocale(pref: LocalePreference): ResolvedLocale {
   if (pref !== 'auto' && isSupportedLocale(pref)) {

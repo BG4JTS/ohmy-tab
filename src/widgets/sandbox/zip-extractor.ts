@@ -1,3 +1,5 @@
+import { stripCommonRootPrefix } from '@/utils/pack-path-utils';
+
 export interface ExtractedZipEntry {
   relativePath: string;
   file: Blob;
@@ -54,25 +56,6 @@ async function inflateRawBytes(
     offset += chunk.byteLength;
   }
   return out;
-}
-
-export function stripCommonRootPrefix<T extends { relativePath: string }>(
-  entries: T[],
-): T[] {
-  if (entries.length === 0) return entries;
-  const firstSegments = new Set(
-    entries.map((e) =>
-      e.relativePath.includes('/') ? e.relativePath.split('/')[0] : '',
-    ),
-  );
-  const shouldStrip = firstSegments.size === 1 && !firstSegments.has('');
-  if (!shouldStrip) return entries;
-  return entries
-    .map((e) => ({
-      ...e,
-      relativePath: e.relativePath.slice(e.relativePath.indexOf('/') + 1),
-    }))
-    .filter((e) => e.relativePath.length > 0);
 }
 
 /**

@@ -5,10 +5,7 @@ import {
   safeFetch,
 } from '@/utils/safe-fetch';
 import { registerRegistryDeclarativeSpecs } from '@/widgets/declarative/core-blueprints';
-import {
-  type DeclarativeWidgetSpec,
-  validateDeclarativeWidgetSpec,
-} from '@/widgets/declarative/schema';
+import type { DeclarativeWidgetSpec } from '@/widgets/declarative/schema';
 import {
   type OtaManifest,
   type OtaPresetsBundle,
@@ -30,13 +27,12 @@ import {
 import { compareSemver } from './update-checker';
 
 export const OTA_STATE_CACHE_KEY = 'omt:cache:ota-state:v1';
-export const OTA_PRESETS_CACHE_KEY = 'omt:cache:ota-presets:v1';
-export const OTA_RUNTIME_CONFIG_CACHE_KEY = 'omt:cache:ota-runtime-config:v1';
+const OTA_PRESETS_CACHE_KEY = 'omt:cache:ota-presets:v1';
+const OTA_RUNTIME_CONFIG_CACHE_KEY = 'omt:cache:ota-runtime-config:v1';
 const REGISTRY_CATALOG_CACHE_KEY = 'omt:cache:registry-catalog:v3';
 const OTA_TTL_MS = 5 * 60 * 60 * 1000; // 5 hours
-const OTA_IDLE_DELAY_MS = 4500;
 
-export const OTA_UPDATED_EVENT = 'omt:ota-updated';
+const OTA_UPDATED_EVENT = 'omt:ota-updated';
 
 export interface CachedOtaState {
   checkedAt: number;
@@ -178,13 +174,6 @@ function validateCatalogPayload(
   const parsed = v.safeParse(OnlineRegistryCatalogSchema, input);
   if (!parsed.success) {
     return { ok: false, error: parsed.issues[0]?.message ?? 'Invalid catalog.' };
-  }
-  // Ensure every entry we expose passes declarative schema validation cleanly
-  for (const raw of parsed.output.declarativeWidgets ?? []) {
-    const check = validateDeclarativeWidgetSpec(raw);
-    if (!check.ok) {
-      // Allow unknown future widget schema items to be skipped by extractDeclarativeSpecsFromCatalog
-    }
   }
   return { ok: true, data: parsed.output };
 }
@@ -383,25 +372,4 @@ export async function syncOtaContent(
     runtimeConfigUpdated,
     sourceUrl: nextState.sourceUrl,
   };
-}
-
-let idleSyncScheduled = false;
-
-/**
- * Schedules a non-blocking background OTA sync after cold start settles.
- */
-export function scheduleIdleOtaSync(options: { registryBaseUrl?: string } = {}): void {
-  if (idleSyncScheduled || typeof window === 'undefined') return;
-  idleSyncScheduled = true;
-  const run = () => {
-    void syncOtaContent(options);
-  };
-  const win = window as Window & {
-    requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
-  };
-  if (typeof win.requestIdleCallback === 'function') {
-    win.requestIdleCallback(run, { timeout: OTA_IDLE_DELAY_MS });
-  } else {
-    window.setTimeout(run, OTA_IDLE_DELAY_MS);
-  }
 }

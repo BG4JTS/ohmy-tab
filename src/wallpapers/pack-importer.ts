@@ -5,22 +5,21 @@ import {
   saveLibraryWallpaper,
   saveLocalPackBundle,
 } from '@/storage/wallpaper-db';
-import { sanitizeRelativePackPath } from '@/utils/pack-path-utils';
+import {
+  guessPackMimeType,
+  type NormalizedPackInputFile,
+  normalizePackDirectoryFiles,
+  sanitizeRelativePackPath,
+} from '@/utils/pack-path-utils';
 import { scanPackAudioSupport } from './pack-audio-bridge';
 import { evaluatePackCondition, rgbFloatToHex } from './pack-sandbox-runtime';
 import type { PkgDiagnosticSummary, PkgIndex } from './pkg/pkg-unpacker';
 
 export { evaluatePackCondition };
 
-export type DynamicPackKind = 'video' | 'web' | 'scene' | 'application';
+type DynamicPackKind = 'video' | 'web' | 'scene' | 'application';
 
-export interface PackInputFile {
-  relativePath: string;
-  file: Blob;
-  name: string;
-  type: string;
-  size: number;
-}
+export type PackInputFile = NormalizedPackInputFile;
 
 export interface PackImportResult {
   ok: boolean;
@@ -108,29 +107,7 @@ export function sanitizePackRelativePath(rawPath: string): string | null {
  * (e.g. `my-pack/project.json` -> `project.json`).
  */
 export function normalizeDirectoryFiles(files: FileList | File[]): PackInputFile[] {
-  const list = Array.from(files);
-  const rawPaths = list.map((f) => {
-    const withRel = f as File & { webkitRelativePath?: string };
-    return (withRel.webkitRelativePath || f.name).replaceAll('\\', '/');
-  });
-
-  const firstSegments = new Set(
-    rawPaths.map((p) => (p.includes('/') ? p.split('/')[0] : '')),
-  );
-  const stripRoot =
-    firstSegments.size === 1 && !firstSegments.has('') && list.length > 0;
-
-  return list.map((file, idx) => {
-    const raw = rawPaths[idx] ?? file.name;
-    const relativePath = stripRoot ? raw.slice(raw.indexOf('/') + 1) : raw;
-    return {
-      relativePath,
-      file,
-      name: file.name,
-      type: file.type,
-      size: file.size,
-    };
-  });
+  return normalizePackDirectoryFiles(files);
 }
 
 const MIME_BY_EXT: Record<string, string> = {
@@ -154,9 +131,9 @@ const MIME_BY_EXT: Record<string, string> = {
 };
 
 function guessMimeType(path: string, fallbackType: string): string {
-  if (fallbackType && fallbackType !== 'application/octet-stream') return fallbackType;
-  const ext = path.slice(path.lastIndexOf('.') + 1).toLowerCase();
-  return MIME_BY_EXT[ext] ?? fallbackType ?? 'application/octet-stream';
+  return guessPackMimeType(path, fallbackType, MIME_BY_EXT, {
+    ignoreOctetStream: true,
+  });
 }
 
 export function checkVideoCodecSupport(

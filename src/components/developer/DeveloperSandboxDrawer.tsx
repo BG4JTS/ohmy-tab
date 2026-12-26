@@ -23,7 +23,7 @@ export interface DeveloperSandboxDrawerProps {
   onClose: () => void;
 }
 
-export function DeveloperSandboxDrawer({ open, onClose }: DeveloperSandboxDrawerProps) {
+function DeveloperSandboxDrawer({ open, onClose }: DeveloperSandboxDrawerProps) {
   const { t, resolvedLocale } = useI18n('debug');
   const developer = useSettingsStore((s) => s.developer);
   const desktopItems = useSettingsStore((s) => s.layout.desktopItems);

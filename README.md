@@ -112,7 +112,7 @@ We don't put "fast and private" in marketing copy and hope for the best. Every c
 | Principle                  | Enforced Invariant                                                                                                                                              |
 | :------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Zero-FOUC Cold Start**   | Synchronous `public/boot.js` (`<= 1.5 KB` raw) paints accurate tokens on frame 1 (`< 16ms`) before React mounts                                                 |
-| **Ruthless Bundle Budget** | Entry JS `<= 32 KB` gzip · Single chunk `<= 80 KB` gzip · Total code `<= 400 KB` gzip · Total bundle `<= 415 KB` gzip (with build-time Phosphor weight pruning) |
+| **Ruthless Bundle Budget** | Entry JS `<= 32 KB` gzip · Single chunk `<= 80 KB` gzip · Total code `<= 435 KB` gzip · Total bundle `<= 450 KB` gzip (with build-time Phosphor weight pruning) |
 | **Strict Lazy Isolation**  | M3 color engine, `.pkg` WebGL2 renderer, Style Editor, YAML editor, wallpaper gallery, debug inspector & sandbox hosts are **forbidden** from cold preloads     |
 | **Minimal Permissions**    | Default manifest contains **only** `storage` & `unlimitedStorage`; `bookmarks`, `topSites`, `favicon` stay strictly opt-in                                      |
 | **Zero-Slop Automated QA** | 36-combo WCAG AA contrast matrix + static design hygiene (`<= 400` lines/component, zero hardcoded hex) + 5-check i18n audit + Playwright zero-overlap & Axe    |

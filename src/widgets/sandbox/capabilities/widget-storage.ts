@@ -1,3 +1,5 @@
+import { getChromeGlobal, type RuntimeStorageArea } from '@/utils/runtime-globals';
+
 export const WIDGET_KV_PREFIX = 'widget-kv:';
 const WIDGET_KV_INDEX_PREFIX = 'widget-kv-index:';
 
@@ -40,17 +42,8 @@ export class WidgetStorageError extends Error {
   }
 }
 
-interface ChromeLocalStorage {
-  get: (keys: string | string[]) => Promise<Record<string, unknown>>;
-  set: (items: Record<string, unknown>) => Promise<void>;
-  remove: (keys: string | string[]) => Promise<void>;
-}
-
-function getChromeLocalStorage(): ChromeLocalStorage | null {
-  const g = globalThis as unknown as {
-    chrome?: { storage?: { local?: ChromeLocalStorage } };
-  };
-  return g.chrome?.storage?.local ?? null;
+function getChromeLocalStorage(): RuntimeStorageArea | null {
+  return getChromeGlobal()?.storage?.local ?? null;
 }
 
 export function createDefaultStorageBackend(): WidgetStorageBackend {

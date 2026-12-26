@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 
 export const DEBUG_STORAGE_KEY = 'omt:debug:state';
-export const MAX_DEBUG_LOGS = 100;
+const MAX_DEBUG_LOGS = 100;
 
 export type DebugLogLevel = 'info' | 'warn' | 'error';
 
@@ -47,7 +47,7 @@ function hasDebugQueryParam(): boolean {
   }
 }
 
-export function readPersistedDebugPrefs(): PersistedDebugPrefs {
+function readPersistedDebugPrefs(): PersistedDebugPrefs {
   const fallback: PersistedDebugPrefs = {
     enabled: false,
     showGridOverlay: false,

@@ -31,7 +31,7 @@ export interface BgmPlayerProps {
   compact?: boolean;
 }
 
-export function BgmPlayer({ compact = false }: BgmPlayerProps) {
+function BgmPlayer({ compact = false }: BgmPlayerProps) {
   const { t } = useI18n('desktop');
   const bgm = useSettingsStore((s) => s.bgm);
   const updateBgm = useSettingsStore((s) => s.updateBgm);

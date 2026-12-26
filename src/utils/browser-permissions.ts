@@ -1,3 +1,5 @@
+import { getChromeGlobal, type RuntimeBookmarkNode } from '@/utils/runtime-globals';
+
 export type OptionalPermissionName = 'bookmarks' | 'topSites' | 'favicon';
 
 export interface BrowserBookmarkEntry {
@@ -7,35 +9,8 @@ export interface BrowserBookmarkEntry {
   folder?: string;
 }
 
-interface ChromePermissionsApi {
-  contains: (perms: { permissions?: string[]; origins?: string[] }) => Promise<boolean>;
-  request: (perms: { permissions?: string[]; origins?: string[] }) => Promise<boolean>;
-  remove?: (perms: { permissions?: string[]; origins?: string[] }) => Promise<boolean>;
-  getAll?: () => Promise<{ permissions?: string[]; origins?: string[] }>;
-}
-
-interface ChromeBookmarkNode {
-  id: string;
-  title: string;
-  url?: string;
-  children?: ChromeBookmarkNode[];
-}
-
-interface ChromeGlobalLike {
-  permissions?: ChromePermissionsApi;
-  bookmarks?: {
-    getTree: () => Promise<ChromeBookmarkNode[]>;
-  };
-  topSites?: {
-    get: () => Promise<Array<{ title?: string; url?: string }>>;
-  };
-  runtime?: {
-    getURL?: (path: string) => string;
-  };
-}
-
-function getChromeApi(): ChromeGlobalLike | null {
-  return (globalThis as unknown as { chrome?: ChromeGlobalLike }).chrome ?? null;
+function getChromeApi() {
+  return getChromeGlobal();
 }
 
 export async function hasOptionalPermission(
@@ -147,7 +122,7 @@ export async function fetchBrowserBookmarks(): Promise<BrowserBookmarkEntry[]> {
     const tree = await api.getTree();
     const results: BrowserBookmarkEntry[] = [];
 
-    const walk = (nodes: ChromeBookmarkNode[], folder?: string) => {
+    const walk = (nodes: RuntimeBookmarkNode[], folder?: string) => {
       for (const node of nodes) {
         if (node.url && /^https?:\/\//i.test(node.url)) {
           results.push({

@@ -1,48 +1,19 @@
 import type { StateStorage } from 'zustand/middleware';
+import {
+  getChromeGlobal,
+  type RuntimeStorageArea,
+  type RuntimeStorageChange,
+  type RuntimeStorageOnChanged,
+} from '@/utils/runtime-globals';
 
-export interface ExtensionStorageArea {
-  get: (key: string) => Promise<Record<string, unknown>>;
-  set: (items: Record<string, unknown>) => Promise<void>;
-  remove: (key: string) => Promise<void>;
-}
-
-interface ExtensionStorageChange {
-  oldValue?: unknown;
-  newValue?: unknown;
-}
-
-interface ExtensionStorageOnChanged {
-  addListener: (
-    listener: (
-      changes: Record<string, ExtensionStorageChange>,
-      areaName: string,
-    ) => void,
-  ) => void;
-  removeListener: (
-    listener: (
-      changes: Record<string, ExtensionStorageChange>,
-      areaName: string,
-    ) => void,
-  ) => void;
-}
-
-interface ChromeStorageGlobal {
-  chrome?: {
-    storage?: {
-      local?: ExtensionStorageArea;
-      onChanged?: ExtensionStorageOnChanged;
-    };
-  };
-}
+export type ExtensionStorageArea = RuntimeStorageArea;
 
 export function getExtensionLocalStorage(): ExtensionStorageArea | null {
-  const globalChrome = (globalThis as unknown as ChromeStorageGlobal).chrome;
-  return globalChrome?.storage?.local ?? null;
+  return getChromeGlobal()?.storage?.local ?? null;
 }
 
-export function getExtensionStorageOnChanged(): ExtensionStorageOnChanged | null {
-  const globalChrome = (globalThis as unknown as ChromeStorageGlobal).chrome;
-  return globalChrome?.storage?.onChanged ?? null;
+function getExtensionStorageOnChanged(): RuntimeStorageOnChanged | null {
+  return getChromeGlobal()?.storage?.onChanged ?? null;
 }
 
 export interface DebouncedStorageController {
@@ -181,7 +152,7 @@ export function subscribeCrossTabStorage(
   const extOnChanged = getExtensionStorageOnChanged();
   if (extOnChanged) {
     const onExtChange = (
-      changes: Record<string, ExtensionStorageChange>,
+      changes: Record<string, RuntimeStorageChange>,
       areaName: string,
     ) => {
       if (areaName !== 'local') return;

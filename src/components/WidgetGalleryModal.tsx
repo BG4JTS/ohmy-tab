@@ -32,18 +32,14 @@ const LazyOnlineMarketTab = lazy(() =>
     default: m.OnlineMarketTab,
   })),
 );
-const LazyEcosystemImportTab = lazy(() =>
-  import('@/components/store/EcosystemImportTab').then((m) => ({
-    default: m.EcosystemImportTab,
-  })),
+const LazyEcosystemImportTab = lazy(
+  () => import('@/components/store/EcosystemImportTab'),
 );
 const LazyAppStoreTab = lazy(() =>
   import('@/components/store/AppStoreTab').then((m) => ({ default: m.AppStoreTab })),
 );
-const LazyDeclarativeEditorModal = lazy(() =>
-  import('@/components/store/DeclarativeEditorModal').then((m) => ({
-    default: m.DeclarativeEditorModal,
-  })),
+const LazyDeclarativeEditorModal = lazy(
+  () => import('@/components/store/DeclarativeEditorModal'),
 );
 
 interface WidgetGalleryModalProps {

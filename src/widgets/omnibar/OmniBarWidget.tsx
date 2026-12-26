@@ -35,8 +35,6 @@ const LazyOmniBarRuntime = lazy(() =>
   import('./OmniBarRuntime').then((m) => ({ default: m.OmniBarRuntime })),
 );
 
-export { buildSearchTargetUrl };
-
 export interface OmniBarWidgetProps {
   onOpenStudio?: () => void;
   onOpenShortcuts?: () => void;

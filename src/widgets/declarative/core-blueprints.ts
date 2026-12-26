@@ -1,6 +1,6 @@
 import { type DeclarativeWidgetSpec, validateDeclarativeWidgetSpec } from './schema';
 
-export const CUSTOM_DECLARATIVE_STORAGE_KEY = 'omt:l2:custom-declarative-specs';
+const CUSTOM_DECLARATIVE_STORAGE_KEY = 'omt:l2:custom-declarative-specs';
 
 export const CORE_BLUEPRINTS: readonly DeclarativeWidgetSpec[] = [
   {
@@ -376,8 +376,9 @@ export const CORE_BLUEPRINTS: readonly DeclarativeWidgetSpec[] = [
   },
 ];
 
-export const CORE_BLUEPRINTS_MAP: Record<string, DeclarativeWidgetSpec> =
-  Object.fromEntries(CORE_BLUEPRINTS.map((bp) => [bp.id, bp]));
+const CORE_BLUEPRINTS_MAP: Record<string, DeclarativeWidgetSpec> = Object.fromEntries(
+  CORE_BLUEPRINTS.map((bp) => [bp.id, bp]),
+);
 
 const registryBlueprintsCache = new Map<string, DeclarativeWidgetSpec>();
 

@@ -1,9 +1,9 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { CustomizeTab } from '@/components/studio/CustomizeTab';
+import CustomizeTab from '@/components/studio/CustomizeTab';
 import { CssDeclarationsEditor } from '@/components/style-editor/CssDeclarationsEditor';
 import { ElementPickerOverlay } from '@/components/style-editor/ElementPickerOverlay';
-import { ProCssStudio } from '@/components/style-editor/ProCssStudio';
+import ProCssStudio from '@/components/style-editor/ProCssStudio';
 import { SafeStyleBanner } from '@/components/style-editor/SafeStyleBanner';
 import { VisualStyleInspector } from '@/components/style-editor/VisualStyleInspector';
 import { preloadI18nSync } from '@/i18n/test-helpers';

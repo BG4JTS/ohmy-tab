@@ -10,6 +10,7 @@ import {
   hasOptionalPermission,
   type OptionalPermissionName,
 } from '@/utils/browser-permissions';
+import { getChromeGlobal } from '@/utils/runtime-globals';
 import { PRIVATE_API_KEYS_STORAGE_KEY } from '@/wallpapers/api-keys';
 
 export interface LocalStorageEntryInfo {
@@ -59,12 +60,7 @@ export function formatBytes(bytes: number): string {
 
 export function getExtensionVersion(): string {
   try {
-    const chromeGlobal = (
-      globalThis as unknown as {
-        chrome?: { runtime?: { getManifest?: () => { version?: string } } };
-      }
-    ).chrome;
-    const manifestVersion = chromeGlobal?.runtime?.getManifest?.()?.version;
+    const manifestVersion = getChromeGlobal()?.runtime?.getManifest?.()?.version;
     if (typeof manifestVersion === 'string' && manifestVersion) {
       return manifestVersion;
     }

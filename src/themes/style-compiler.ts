@@ -112,7 +112,7 @@ export function resolveEffectiveTokenOverrides(
   return { ...allTier, ...modeTier };
 }
 
-export function mergeEffectiveTokens(
+function mergeEffectiveTokens(
   baseTokens: ThemeTokens,
   effectiveOverrides: Record<string, string>,
 ): ThemeTokens {

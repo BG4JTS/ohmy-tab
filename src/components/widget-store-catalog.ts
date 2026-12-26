@@ -1,23 +1,10 @@
 import type { ResolvedLocale } from '@/i18n/registry';
-import type { WidgetId, WidgetTileSize } from '@/schemas/dotfiles';
 
-export type WidgetStoreCategory = 'all' | 'productivity' | 'time' | 'navigation';
 export type AppStoreCategory = 'all' | 'developer' | 'ai' | 'media' | 'custom';
 
 export interface LocalizedText {
   'en-US': string;
   'zh-CN': string;
-}
-
-export interface WidgetStoreItem {
-  id: WidgetId;
-  category: Exclude<WidgetStoreCategory, 'all'>;
-  defaultSize: WidgetTileSize;
-  sizes: readonly WidgetTileSize[];
-  tagline: LocalizedText;
-  description: LocalizedText;
-  keywords: string;
-  badge?: 'popular' | 'local' | 'opt-in' | 'permission';
 }
 
 export interface CuratedAppItem {
@@ -30,119 +17,6 @@ export interface CuratedAppItem {
   description: LocalizedText;
   keywords: string;
 }
-
-export const WIDGET_STORE_ITEMS: readonly WidgetStoreItem[] = [
-  {
-    id: 'clock',
-    category: 'time',
-    defaultSize: '4x2',
-    sizes: ['2x1', '2x2', '4x2', '4x3'],
-    tagline: { 'en-US': 'Movable Bento Clock', 'zh-CN': '可拖拽桌面时钟卡片' },
-    description: {
-      'en-US':
-        'Place, resize, or hide the clock freely—ideal when pairing with live wallpapers that include their own clock.',
-      'zh-CN':
-        '自由摆放、缩放或移除的时间控件；搭配自带时间的动态壁纸时可隐藏顶部主时钟。',
-    },
-    keywords: 'clock time date greeting 12h 24h seconds 时钟 时间 日期 问候',
-    badge: 'popular',
-  },
-  {
-    id: 'todo',
-    category: 'productivity',
-    defaultSize: '4x2',
-    sizes: ['2x2', '4x2', '4x3'],
-    tagline: { 'en-US': 'Daily Priorities', 'zh-CN': '每日核心待办' },
-    description: {
-      'en-US':
-        'Lightweight checklist with instant completion tracking for your key tasks today.',
-      'zh-CN': '极简任务清单与实时进度统计，打开新标签页即刻聚焦今日要事。',
-    },
-    keywords: 'todo task checklist focus daily 待办 清单 任务 效率',
-    badge: 'popular',
-  },
-  {
-    id: 'scratchpad',
-    category: 'productivity',
-    defaultSize: '4x2',
-    sizes: ['2x2', '4x2', '4x3'],
-    tagline: { 'en-US': 'Multi-Note Markdown', 'zh-CN': '多页 Markdown 速记' },
-    description: {
-      'en-US':
-        'Local-first scratchpad with multi-note tabs, interactive checklists, and .md export.',
-      'zh-CN': '纯本地自动保存的多便签编辑器，支持 Markdown 预览与一键导出。',
-    },
-    keywords: 'notes scratchpad markdown memo write 笔记 便签 速记 灵感',
-    badge: 'local',
-  },
-  {
-    id: 'pomodoro',
-    category: 'productivity',
-    defaultSize: '2x2',
-    sizes: ['2x2', '4x2'],
-    tagline: { 'en-US': 'Deep Work Timer', 'zh-CN': '心流番茄计时器' },
-    description: {
-      'en-US': 'Isolated focus & break countdown timer with zero sibling re-renders.',
-      'zh-CN': '专注与休息双阶段计时，独立叶节点刷新，轻量零卡顿。',
-    },
-    keywords: 'pomodoro timer focus clock work break 番茄钟 专注 计时器',
-    badge: 'popular',
-  },
-  {
-    id: 'weather',
-    category: 'time',
-    defaultSize: '2x1',
-    sizes: ['2x1', '2x2', '4x2'],
-    tagline: { 'en-US': 'Zero-Tracking Forecast', 'zh-CN': '零追踪极简天气' },
-    description: {
-      'en-US':
-        'Opt-in city weather powered by Open-Meteo with °C/°F toggle and local caching.',
-      'zh-CN': '基于 Open-Meteo 免 Key 获取本地温度、体感与湿度，支持摄氏/华氏切换。',
-    },
-    keywords: 'weather forecast temperature climate rain sun 天气 温度 预报',
-    badge: 'opt-in',
-  },
-  {
-    id: 'countdown',
-    category: 'time',
-    defaultSize: '2x2',
-    sizes: ['2x2', '4x2', '4x3'],
-    tagline: { 'en-US': 'Timezones & Milestones', 'zh-CN': '跨时区与倒数日' },
-    description: {
-      'en-US':
-        'Track global team time zones alongside upcoming launch dates and holidays.',
-      'zh-CN': '同时掌控全球主要城市时间与重要发版日、纪念日倒计时。',
-    },
-    keywords: 'world clock timezone countdown date event 世界时钟 时区 倒数日 日期',
-  },
-  {
-    id: 'quick-links',
-    category: 'navigation',
-    defaultSize: '4x2',
-    sizes: ['2x2', '4x2', '4x3'],
-    tagline: { 'en-US': 'Grouped Workspace Links', 'zh-CN': '分组快捷导航卡片' },
-    description: {
-      'en-US':
-        'Organize work & reading links into groups with drag-reorder and optional favicons.',
-      'zh-CN': '按分组管理高频工作站链接，支持拖拽排序与书签批量导入。',
-    },
-    keywords: 'links shortcuts navigation bookmarks group 导航 快捷 链接 分组',
-  },
-  {
-    id: 'bookmarks',
-    category: 'navigation',
-    defaultSize: '4x2',
-    sizes: ['2x2', '4x2', '4x3'],
-    tagline: { 'en-US': 'Browser Bookmarks Shelf', 'zh-CN': '浏览器书签速览' },
-    description: {
-      'en-US':
-        'Search and launch browser bookmarks on demand via optional read-only permission.',
-      'zh-CN': '按需授予只读权限后即可实时检索并直达浏览器收藏夹书签。',
-    },
-    keywords: 'bookmarks chrome edge favorites browser 书签 收藏夹 浏览器',
-    badge: 'permission',
-  },
-];
 
 export const CURATED_APPS: readonly CuratedAppItem[] = [
   {

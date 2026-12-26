@@ -10,14 +10,14 @@ import {
 const UPDATE_CACHE_KEY = 'omt:cache:version-check:v1';
 const UPDATE_TTL_MS = 12 * 60 * 60 * 1000; // 12 hours
 
-export const ChannelStatusSchema = v.picklist([
+const ChannelStatusSchema = v.picklist([
   'live',
   'reviewing',
   'pending_developer',
   'unavailable',
 ]);
 
-export const ChannelReleaseInfoSchema = v.object({
+const ChannelReleaseInfoSchema = v.object({
   version: v.pipe(
     v.string(),
     v.trim(),
@@ -28,7 +28,7 @@ export const ChannelReleaseInfoSchema = v.object({
   releaseUrl: v.optional(v.nullable(SafeHttpsUrlSchema)),
 });
 
-export const RemoteAnnouncementSchema = v.object({
+const RemoteAnnouncementSchema = v.object({
   id: v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(80)),
   expiresAt: v.optional(v.string()),
   text: LocaleTextSchema,
@@ -86,7 +86,7 @@ export interface UpdateCheckResult {
 /**
  * Best-effort detection of the active distribution channel.
  */
-export function detectRuntimeChannel(): RuntimeChannel {
+function detectRuntimeChannel(): RuntimeChannel {
   const isStore = typeof __OMT_STORE_BUILD__ !== 'undefined' && __OMT_STORE_BUILD__;
   if (!isStore) return 'github';
   if (typeof navigator !== 'undefined' && /\bEdg\//.test(navigator.userAgent)) {

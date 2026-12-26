@@ -86,7 +86,7 @@ export interface TourStepConfig {
   forceDockReveal?: boolean;
 }
 
-export const TOUR_STEPS: readonly TourStepConfig[] = [
+const TOUR_STEPS: readonly TourStepConfig[] = [
   {
     id: 'omnibar',
     selector: '[data-omt-part="omnibar"]',
@@ -124,7 +124,7 @@ export const TOUR_STEPS: readonly TourStepConfig[] = [
   },
 ] as const;
 
-export function isTourTargetVisible(selector: string | null): boolean {
+function isTourTargetVisible(selector: string | null): boolean {
   if (!selector) return true;
   if (typeof document === 'undefined') return false;
   const el = document.querySelector(selector);

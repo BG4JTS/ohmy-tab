@@ -5,7 +5,13 @@ import {
   type SandboxedWidgetManifest,
   SandboxedWidgetManifestSchema,
 } from '@/marketplace/registry-schema';
-import { sanitizeRelativePackPath } from '@/utils/pack-path-utils';
+import {
+  getPackFileExtension,
+  guessPackMimeType,
+  type NormalizedPackInputFile,
+  normalizePackDirectoryFiles,
+  sanitizeRelativePackPath,
+} from '@/utils/pack-path-utils';
 import {
   buildJsWidgetWrapperHtml,
   buildManifestFromJsSource,
@@ -22,7 +28,7 @@ import {
   type StoredWidgetPackFile,
   saveLocalWidgetPack,
 } from './widget-pack-storage';
-import { extractZipArchiveEntries, stripCommonRootPrefix } from './zip-extractor';
+import { extractZipArchiveEntries } from './zip-extractor';
 
 export {
   deleteLocalWidgetPack,
@@ -65,13 +71,7 @@ const MIME_BY_EXT: Record<string, string> = {
 
 export const ALLOWED_WIDGET_EXTENSIONS = new Set(Object.keys(MIME_BY_EXT));
 
-export interface WidgetPackInputFile {
-  relativePath: string;
-  file: Blob;
-  name: string;
-  type: string;
-  size: number;
-}
+export type WidgetPackInputFile = NormalizedPackInputFile;
 
 export interface WidgetPackImportResult {
   ok: boolean;
@@ -80,22 +80,13 @@ export interface WidgetPackImportResult {
   error?: string;
 }
 
-function getFileExtension(path: string): string {
-  const base = path.split('/').pop() ?? '';
-  const dot = base.lastIndexOf('.');
-  if (dot <= 0) return '';
-  return base.slice(dot + 1).toLowerCase();
-}
-
 export function isAllowedWidgetExtension(path: string): boolean {
-  const ext = getFileExtension(path);
+  const ext = getPackFileExtension(path);
   return ext.length > 0 && ALLOWED_WIDGET_EXTENSIONS.has(ext);
 }
 
 function guessMimeType(path: string, fallbackType: string): string {
-  if (fallbackType) return fallbackType;
-  const ext = getFileExtension(path);
-  return MIME_BY_EXT[ext] ?? 'application/octet-stream';
+  return guessPackMimeType(path, fallbackType, MIME_BY_EXT);
 }
 
 /**
@@ -109,22 +100,7 @@ export function sanitizeWidgetPackPath(rawPath: string): string | null {
 export function normalizeWidgetDirectoryFiles(
   files: FileList | File[],
 ): WidgetPackInputFile[] {
-  const list = Array.from(files);
-  const mapped: WidgetPackInputFile[] = list.map((file) => {
-    const withRel = file as File & { webkitRelativePath?: string };
-    const relativePath = (withRel.webkitRelativePath || file.name).replaceAll(
-      '\\',
-      '/',
-    );
-    return {
-      relativePath,
-      file,
-      name: file.name,
-      type: file.type,
-      size: file.size,
-    };
-  });
-  return stripCommonRootPrefix(mapped);
+  return normalizePackDirectoryFiles(files);
 }
 
 export async function extractZipArchive(

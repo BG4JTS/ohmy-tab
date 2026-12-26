@@ -26,7 +26,7 @@ export interface WidgetSandboxHostProps {
   instanceConfig?: WidgetInstanceConfig;
 }
 
-export function WidgetSandboxHost({
+function WidgetSandboxHost({
   manifest,
   instanceId,
   size,

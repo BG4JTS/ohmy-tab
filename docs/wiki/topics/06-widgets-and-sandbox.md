@@ -2,7 +2,7 @@
 
 id: wiki.widgets-and-sandbox
 title: Built-in Widgets, OmniBar & Open Sandboxed Widget Runtime
-summary: 8 built-in Bento widgets, OmniBar 2.0 command palette, dual-channel MV3 widget sandbox isolation, omt:* RPC protocol, capability proxies, and @ohmytab/widget-sdk.
+summary: 9 built-in Bento widgets, OmniBar 2.0 command palette, dual-channel MV3 widget sandbox isolation, omt:* RPC protocol, capability proxies, and @ohmytab/widget-sdk.
 covers:
 
 - public/widget-sandbox.html

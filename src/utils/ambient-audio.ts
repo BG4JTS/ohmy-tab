@@ -1,4 +1,5 @@
 import type { AmbientSoundId } from '@/schemas/dotfiles';
+import { getAudioContextConstructor } from '@/utils/runtime-globals';
 
 /**
  * Lightweight zero-dependency Web Audio API ambient soundscape synthesizer.
@@ -18,10 +19,7 @@ class AmbientAudioEngine {
 
   start(sound: AmbientSoundId, volume: number) {
     this.stop();
-    const AudioCtx =
-      window.AudioContext ??
-      (window as unknown as { webkitAudioContext?: typeof AudioContext })
-        .webkitAudioContext;
+    const AudioCtx = getAudioContextConstructor();
     if (!AudioCtx) return;
 
     const ctx = new AudioCtx();
@@ -106,10 +104,7 @@ class AmbientAudioEngine {
       this.releaseMediaElement();
     }
     this.mediaEl = el;
-    const AudioCtx =
-      window.AudioContext ??
-      (window as unknown as { webkitAudioContext?: typeof AudioContext })
-        .webkitAudioContext;
+    const AudioCtx = getAudioContextConstructor();
     if (!AudioCtx) return;
     try {
       const ctx = new AudioCtx();

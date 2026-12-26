@@ -1,5 +1,5 @@
-export const MAX_PKG_UNPACK_BYTES = 300 * 1024 * 1024; // 300 MB OPFS cap
-export const MAX_PKG_ENTRIES = 16_384;
+const MAX_PKG_UNPACK_BYTES = 300 * 1024 * 1024; // 300 MB OPFS cap
+const MAX_PKG_ENTRIES = 16_384;
 
 const PKG_MAGIC_RE = /^PKGV\d{4}$/;
 const FORBIDDEN_EXECUTABLE_EXTS = /\.(exe|dll|bat|cmd|msi|sh|ps1|com|scr|vbs)$/i;
@@ -310,7 +310,7 @@ export async function parsePkgIndexFromBlob(blob: Blob): Promise<PkgIndex> {
 /**
  * Extracts a single entry slice from a `.pkg` buffer (zero-copy subarray view).
  */
-export function extractPkgEntry(
+function extractPkgEntry(
   input: ArrayBuffer | Uint8Array,
   index: PkgIndex,
   entry: PkgEntryMeta,

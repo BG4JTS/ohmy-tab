@@ -48,7 +48,7 @@ import type { ResolvedColorMode } from '@/themes/types';
 export type IconUriScheme = 'ph' | 'si' | 'sh' | 'di';
 
 export const DEFAULT_ICON_CDN_BASE_URL = 'https://cdn.jsdelivr.net';
-export const DEFAULT_FALLBACK_PH_ICON = 'SquaresFour';
+const DEFAULT_FALLBACK_PH_ICON = 'SquaresFour';
 
 const SUPPORTED_SCHEMES = new Set<IconUriScheme>(['ph', 'si', 'sh', 'di']);
 const SLUG_RE = /^[a-z0-9][a-z0-9._-]{0,63}$/i;

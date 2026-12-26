@@ -27,7 +27,7 @@ const LEVELS: DeveloperSecurityLevel[] = [
   'experimental',
 ];
 
-export function DeveloperOptionsTab({ onOpenSandboxDrawer }: DeveloperOptionsTabProps) {
+function DeveloperOptionsTab({ onOpenSandboxDrawer }: DeveloperOptionsTabProps) {
   const { t } = useI18n('debug');
   const developer = useSettingsStore((s) => s.developer);
   const ecosystem = useSettingsStore((s) => s.ecosystem);

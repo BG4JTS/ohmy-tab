@@ -1,4 +1,4 @@
-export const SUPPORTED_SCENE_EFFECTS = [
+const SUPPORTED_SCENE_EFFECTS = [
   'shake',
   'waterripple',
   'waterwaves',

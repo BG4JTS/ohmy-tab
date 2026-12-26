@@ -359,6 +359,3 @@ export const STYLE_CONTROL_GROUPS: readonly StyleControlGroup[] = [
     ],
   },
 ];
-
-export const ALL_CONTROL_DESCRIPTORS: readonly StyleControlDescriptor[] =
-  STYLE_CONTROL_GROUPS.flatMap((group) => group.controls);

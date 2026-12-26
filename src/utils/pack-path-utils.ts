@@ -61,3 +61,82 @@ export function sanitizeRelativePackPath(
   }
   return segments.join('/');
 }
+
+export interface NormalizedPackInputFile {
+  relativePath: string;
+  file: Blob;
+  name: string;
+  type: string;
+  size: number;
+}
+
+/**
+ * Strips a single common leading folder segment across all entries
+ * (e.g. `my-pack/project.json` -> `project.json`).
+ */
+export function stripCommonRootPrefix<T extends { relativePath: string }>(
+  entries: T[],
+): T[] {
+  if (entries.length === 0) return entries;
+  const firstSegments = new Set(
+    entries.map((e) =>
+      e.relativePath.includes('/') ? e.relativePath.split('/')[0] : '',
+    ),
+  );
+  const shouldStrip = firstSegments.size === 1 && !firstSegments.has('');
+  if (!shouldStrip) return entries;
+  return entries
+    .map((e) => ({
+      ...e,
+      relativePath: e.relativePath.slice(e.relativePath.indexOf('/') + 1),
+    }))
+    .filter((e) => e.relativePath.length > 0);
+}
+
+/**
+ * Normalizes `<input webkitdirectory>` files to relative paths with common
+ * root folder prefix stripped.
+ */
+export function normalizePackDirectoryFiles(
+  files: FileList | File[],
+): NormalizedPackInputFile[] {
+  const list = Array.from(files);
+  const mapped: NormalizedPackInputFile[] = list.map((file) => {
+    const withRel = file as File & { webkitRelativePath?: string };
+    const relativePath = (withRel.webkitRelativePath || file.name).replaceAll(
+      '\\',
+      '/',
+    );
+    return {
+      relativePath,
+      file,
+      name: file.name,
+      type: file.type,
+      size: file.size,
+    };
+  });
+  return stripCommonRootPrefix(mapped);
+}
+
+export function getPackFileExtension(path: string): string {
+  const base = path.split('/').pop() ?? '';
+  const dot = base.lastIndexOf('.');
+  if (dot <= 0) return '';
+  return base.slice(dot + 1).toLowerCase();
+}
+
+export function guessPackMimeType(
+  path: string,
+  fallbackType: string,
+  mimeByExt: Record<string, string>,
+  options: { ignoreOctetStream?: boolean } = {},
+): string {
+  if (
+    fallbackType &&
+    (!options.ignoreOctetStream || fallbackType !== 'application/octet-stream')
+  ) {
+    return fallbackType;
+  }
+  const ext = getPackFileExtension(path);
+  return mimeByExt[ext] ?? (fallbackType || 'application/octet-stream');
+}

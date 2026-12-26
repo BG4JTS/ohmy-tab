@@ -4,45 +4,46 @@ import type {
 } from '@/schemas/dotfiles-defaults';
 import type { ResolvedColorMode } from '@/themes/types';
 
-const ADJUSTMENT_KEYS = [
-  'blur',
-  'dim',
-  'brightness',
-  'contrast',
-  'saturate',
-  'vignette',
-  'surfaceOpacity',
-] as const;
-
-const SCENE_KEYS = [
-  'source',
-  'presetId',
-  'bingIndex',
-  'onlineCategory',
-  'customUrl',
-  'liveId',
-  'activeLocalId',
-  'packId',
-  'onlineTitle',
-  'onlineAuthor',
-  'onlineDominantColor',
-  ...ADJUSTMENT_KEYS,
-] as const;
-
 /**
  * Extracts a reusable scene snapshot from a `WallpaperConfig` for binding
  * to either the light or dark mode slot.
  */
 export function extractSceneBinding(wallpaper: WallpaperConfig): WallpaperSceneBinding {
-  const out: Record<string, unknown> = { source: wallpaper.source };
-  for (const key of SCENE_KEYS) {
-    const val = wallpaper[key];
-    if (val !== undefined) out[key] = val;
-  }
-  if (wallpaper.packProperties) {
-    out.packProperties = { ...wallpaper.packProperties };
-  }
-  return out as unknown as WallpaperSceneBinding;
+  return {
+    source: wallpaper.source,
+    ...(wallpaper.presetId !== undefined ? { presetId: wallpaper.presetId } : {}),
+    ...(wallpaper.bingIndex !== undefined ? { bingIndex: wallpaper.bingIndex } : {}),
+    ...(wallpaper.onlineCategory !== undefined
+      ? { onlineCategory: wallpaper.onlineCategory }
+      : {}),
+    ...(wallpaper.customUrl !== undefined ? { customUrl: wallpaper.customUrl } : {}),
+    ...(wallpaper.liveId !== undefined ? { liveId: wallpaper.liveId } : {}),
+    ...(wallpaper.activeLocalId !== undefined
+      ? { activeLocalId: wallpaper.activeLocalId }
+      : {}),
+    ...(wallpaper.packId !== undefined ? { packId: wallpaper.packId } : {}),
+    ...(wallpaper.onlineTitle !== undefined
+      ? { onlineTitle: wallpaper.onlineTitle }
+      : {}),
+    ...(wallpaper.onlineAuthor !== undefined
+      ? { onlineAuthor: wallpaper.onlineAuthor }
+      : {}),
+    ...(wallpaper.onlineDominantColor !== undefined
+      ? { onlineDominantColor: wallpaper.onlineDominantColor }
+      : {}),
+    ...(wallpaper.blur !== undefined ? { blur: wallpaper.blur } : {}),
+    ...(wallpaper.dim !== undefined ? { dim: wallpaper.dim } : {}),
+    ...(wallpaper.brightness !== undefined ? { brightness: wallpaper.brightness } : {}),
+    ...(wallpaper.contrast !== undefined ? { contrast: wallpaper.contrast } : {}),
+    ...(wallpaper.saturate !== undefined ? { saturate: wallpaper.saturate } : {}),
+    ...(wallpaper.vignette !== undefined ? { vignette: wallpaper.vignette } : {}),
+    ...(wallpaper.surfaceOpacity !== undefined
+      ? { surfaceOpacity: wallpaper.surfaceOpacity }
+      : {}),
+    ...(wallpaper.packProperties
+      ? { packProperties: { ...wallpaper.packProperties } }
+      : {}),
+  };
 }
 
 /**
@@ -77,9 +78,14 @@ export function resolveEffectiveWallpaper(
   };
 
   if (modeLink.syncAdjustments !== false) {
-    const mutable = next as unknown as Record<string, unknown>;
-    for (const key of ADJUSTMENT_KEYS) {
-      if (binding[key] !== undefined) mutable[key] = binding[key];
+    if (binding.blur !== undefined) next.blur = binding.blur;
+    if (binding.dim !== undefined) next.dim = binding.dim;
+    if (binding.brightness !== undefined) next.brightness = binding.brightness;
+    if (binding.contrast !== undefined) next.contrast = binding.contrast;
+    if (binding.saturate !== undefined) next.saturate = binding.saturate;
+    if (binding.vignette !== undefined) next.vignette = binding.vignette;
+    if (binding.surfaceOpacity !== undefined) {
+      next.surfaceOpacity = binding.surfaceOpacity;
     }
   }
 

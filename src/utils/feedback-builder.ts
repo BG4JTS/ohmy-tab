@@ -7,17 +7,17 @@ import type { DebugLogEntry } from '@/stores/use-debug-store';
 import { useSettingsStore } from '@/stores/use-settings-store';
 import { isSafeStyleModeActive } from '@/themes/apply-theme';
 
-export const REPO_OWNER = 'BG4JTS';
-export const REPO_NAME = 'ohmy-tab';
+const REPO_OWNER = 'BG4JTS';
+const REPO_NAME = 'ohmy-tab';
 export const REPO_URL = `https://github.com/${REPO_OWNER}/${REPO_NAME}`;
-export const ISSUES_NEW_URL = `${REPO_URL}/issues/new`;
+const ISSUES_NEW_URL = `${REPO_URL}/issues/new`;
 export const DISCUSSIONS_URL = `${REPO_URL}/discussions`;
 export const RELEASES_URL = `${REPO_URL}/releases`;
 export const PRIVACY_URL = `${REPO_URL}/blob/main/PRIVACY.md`;
 
 export const MAX_ISSUE_URL_LENGTH = 1800;
 
-export function detectBrowserSummary(
+function detectBrowserSummary(
   ua: string = typeof navigator !== 'undefined' ? navigator.userAgent : '',
 ): string {
   const edge = ua.match(/Edg\/(\d+(?:\.\d+)?)/i);
@@ -29,7 +29,7 @@ export function detectBrowserSummary(
   return 'Unknown Chromium Browser';
 }
 
-export function detectPlatformSummary(): string {
+function detectPlatformSummary(): string {
   if (typeof navigator === 'undefined') return 'unknown';
   const nav = navigator as Navigator & { userAgentData?: { platform?: string } };
   if (nav.userAgentData?.platform) return nav.userAgentData.platform;
@@ -123,7 +123,7 @@ export function buildFeatureRequestIssueUrl(): string {
   return `${ISSUES_NEW_URL}?${params.toString()}`;
 }
 
-export function buildDiagnosticsDownloadFilename(date: Date = new Date()): string {
+function buildDiagnosticsDownloadFilename(date: Date = new Date()): string {
   const yyyy = date.getFullYear();
   const mm = String(date.getMonth() + 1).padStart(2, '0');
   const dd = String(date.getDate()).padStart(2, '0');

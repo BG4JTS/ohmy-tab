@@ -59,7 +59,7 @@ export function analyzeSceneScript(source: string): SceneScriptDiagnostic {
  * Builds the HTML document for a `null`-origin sandboxed iframe (`sandbox="allow-scripts"`,
  * NO `allow-same-origin`) that evaluates a restricted SceneScript `update(value)` subset.
  */
-export function buildSceneScriptSandboxHtml(scriptSource: string): string {
+function buildSceneScriptSandboxHtml(scriptSource: string): string {
   const cleaned = scriptSource
     .replace(/export\s+function\s+update/g, 'function update')
     .replace(/<\/script/gi, '<\\/script');

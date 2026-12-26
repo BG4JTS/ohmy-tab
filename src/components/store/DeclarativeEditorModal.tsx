@@ -62,7 +62,7 @@ export interface DeclarativeEditorModalProps {
 
 const PREVIEW_SIZES: WidgetTileSize[] = ['2x1', '2x2', '4x2', '4x3'];
 
-export function DeclarativeEditorModal({
+function DeclarativeEditorModal({
   open,
   initialSpec,
   onClose,

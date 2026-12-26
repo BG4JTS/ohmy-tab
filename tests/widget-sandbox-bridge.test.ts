@@ -46,7 +46,7 @@ import {
   getActiveSandboxThemeTargetCount,
   registerSandboxThemeTarget,
 } from '@/widgets/sandbox/theme-bridge';
-import { WidgetSandboxHost } from '@/widgets/sandbox/WidgetSandboxHost';
+import WidgetSandboxHost from '@/widgets/sandbox/WidgetSandboxHost';
 
 function createMemoryBackend(): {
   backend: WidgetStorageBackend;

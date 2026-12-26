@@ -343,5 +343,3 @@ export function DeclarativeWidgetHost({
     </>
   );
 }
-
-export default DeclarativeWidgetHost;

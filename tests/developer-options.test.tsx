@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { DeveloperOptionsTab } from '@/components/studio/DeveloperOptionsTab';
+import DeveloperOptionsTab from '@/components/studio/DeveloperOptionsTab';
 import {
   clearSandboxEvents,
   DEFAULT_DEVELOPER_OPTIONS,
@@ -11,7 +11,7 @@ import { preloadI18nSync } from '@/i18n/test-helpers';
 import type { SandboxedWidgetManifest } from '@/marketplace/registry-schema';
 import { useSettingsStore } from '@/stores/use-settings-store';
 import { handleSandboxRpcRequest } from '@/widgets/sandbox/host-bridge';
-import { WidgetSandboxHost } from '@/widgets/sandbox/WidgetSandboxHost';
+import WidgetSandboxHost from '@/widgets/sandbox/WidgetSandboxHost';
 
 const SAMPLE_REMOTE_MANIFEST: SandboxedWidgetManifest = {
   schemaVersion: 2,

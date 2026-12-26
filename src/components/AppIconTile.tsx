@@ -1,14 +1,11 @@
 import type { CSSProperties } from 'react';
 import type { DesktopAppItem } from '@/schemas/dotfiles';
 import type { ThemeParadigm } from '@/themes/types';
+import { getChromeGlobal } from '@/utils/runtime-globals';
 
 function getFaviconUrl(pageUrl: string): string | null {
   try {
-    const rt = (
-      globalThis as unknown as {
-        chrome?: { runtime?: { getURL?: (p: string) => string } };
-      }
-    ).chrome?.runtime;
+    const rt = getChromeGlobal()?.runtime;
     if (rt?.getURL) {
       return `${rt.getURL('/_favicon/')}?pageUrl=${encodeURIComponent(pageUrl)}&size=64`;
     }

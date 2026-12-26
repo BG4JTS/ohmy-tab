@@ -1,3 +1,5 @@
+import { getAudioContextConstructor } from '@/utils/runtime-globals';
+
 export type PackAudioMode = 'off' | 'bgm' | 'display' | 'mic';
 
 export interface PackAudioBridgeState {
@@ -238,10 +240,7 @@ class PackAudioBridge {
     }
 
     const md = typeof navigator !== 'undefined' ? navigator.mediaDevices : undefined;
-    const AudioCtx =
-      window.AudioContext ??
-      (window as unknown as { webkitAudioContext?: typeof AudioContext })
-        .webkitAudioContext;
+    const AudioCtx = getAudioContextConstructor();
     if (!md || !AudioCtx) {
       this.setState({
         mode: 'off',

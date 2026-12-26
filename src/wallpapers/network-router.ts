@@ -1,5 +1,6 @@
 import { isSafeHttpUrl } from '@/schemas/dotfiles-defaults';
 import { hasOptionalOriginPermission } from '@/utils/browser-permissions';
+import { getChromeGlobal } from '@/utils/runtime-globals';
 import {
   type SafeFetchOptions,
   safeFetch,
@@ -7,15 +8,12 @@ import {
 } from '@/utils/safe-fetch';
 
 export function isExtensionPermissionsAvailable(): boolean {
-  return Boolean(
-    (globalThis as unknown as { chrome?: { permissions?: unknown } }).chrome
-      ?.permissions,
-  );
+  return Boolean(getChromeGlobal()?.permissions);
 }
 
-export const NETWORK_PROBE_CACHE_KEY = 'omt:cache:network-profile:v1';
-export const NETWORK_PROBE_TTL_MS = 30 * 60 * 1000; // 30 minutes
-export const NETWORK_PROBE_TIMEOUT_MS = 3_500;
+const NETWORK_PROBE_CACHE_KEY = 'omt:cache:network-profile:v1';
+const NETWORK_PROBE_TTL_MS = 30 * 60 * 1000; // 30 minutes
+const NETWORK_PROBE_TIMEOUT_MS = 3_500;
 
 export type NetworkRegionTier = 'global' | 'cn-priority' | 'offline';
 

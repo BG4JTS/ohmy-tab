@@ -1,7 +1,7 @@
 import { isSensitiveQuery } from './omnibar-suggest';
 
-export const SEARCH_HISTORY_STORAGE_KEY = 'omt:l1:search-history';
-export const MAX_SEARCH_HISTORY_ITEMS = 20;
+const SEARCH_HISTORY_STORAGE_KEY = 'omt:l1:search-history';
+const MAX_SEARCH_HISTORY_ITEMS = 20;
 
 export interface SearchHistoryEntry {
   query: string;

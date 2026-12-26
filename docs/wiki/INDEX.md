@@ -43,7 +43,7 @@ flowchart LR
     App --> Theme["src/themes/ + src/ui/"]
     App --> Wall["src/wallpapers/ + pack-sandbox.html"]
     App --> Grid["DesktopGrid + WidgetShell"]
-    Grid --> Builtin["src/widgets/* (8 Built-in)"]
+    Grid --> Builtin["src/widgets/* (9 Built-in)"]
     Grid --> Sandbox["src/widgets/sandbox/ + widget-sandbox.html"]
     Sandbox <--> SDK["packages/widget-sdk/"]
     Store --> Schema["src/schemas/ (Valibot)"]

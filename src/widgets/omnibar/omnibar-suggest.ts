@@ -135,11 +135,11 @@ const SUGGEST_ORIGIN_PATTERNS: Record<ResolvedSuggestProvider, string> = {
   baidu: 'https://www.baidu.com/*',
 };
 
-export function getSuggestOriginPattern(provider: ResolvedSuggestProvider): string {
+function getSuggestOriginPattern(provider: ResolvedSuggestProvider): string {
   return SUGGEST_ORIGIN_PATTERNS[provider];
 }
 
-export function buildSuggestEndpointUrl(
+function buildSuggestEndpointUrl(
   provider: ResolvedSuggestProvider,
   query: string,
 ): string {

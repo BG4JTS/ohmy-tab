@@ -23,7 +23,7 @@ export interface EcosystemImportTabProps {
 
 type ImportKind = 'feed' | 'glance' | 'homepage' | 'adaptive' | 'opml';
 
-export function EcosystemImportTab({ onInstallDeclarative }: EcosystemImportTabProps) {
+function EcosystemImportTab({ onInstallDeclarative }: EcosystemImportTabProps) {
   const { resolvedLocale } = useI18n('store');
   const isZh = resolvedLocale === 'zh-CN';
   const textId = useId();

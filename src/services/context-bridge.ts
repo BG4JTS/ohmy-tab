@@ -151,7 +151,7 @@ export function getSolarTermForDate(date: Date): string | null {
   return null;
 }
 
-export function formatLunarDate(date: Date): string {
+function formatLunarDate(date: Date): string {
   try {
     if (lunarFormatterCache === undefined) {
       lunarFormatterCache = new Intl.DateTimeFormat('zh-CN-u-ca-chinese', {
@@ -194,7 +194,7 @@ function getNavigatorConnection(): NetworkInformationLike | null {
   return nav.connection ?? null;
 }
 
-export function buildNetworkContext(): OmtNetworkContext {
+function buildNetworkContext(): OmtNetworkContext {
   const online = typeof navigator === 'undefined' ? true : navigator.onLine;
   const conn = getNavigatorConnection();
   return {
@@ -224,7 +224,7 @@ function readL1ThemeSnapshot(): L1ThemeSnapshot | null {
   return null;
 }
 
-export function buildThemeContext(): OmtThemeContext {
+function buildThemeContext(): OmtThemeContext {
   let paradigm: ThemeParadigm = 'zen-bento';
   let mode: ResolvedColorMode = 'light';
   let primaryHex = '';

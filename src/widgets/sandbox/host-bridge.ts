@@ -4,6 +4,7 @@ import {
   recordSandboxEvent,
 } from '@/developer/schema';
 import type { WidgetPermissions } from '@/marketplace/registry-schema';
+import { getChromeGlobal } from '@/utils/runtime-globals';
 import {
   proxyWidgetFetch,
   WidgetFetchError,
@@ -24,11 +25,7 @@ export const WIDGET_SANDBOX_PATH = '/widget-sandbox.html';
 
 export function getWidgetSandboxUrl(): string {
   try {
-    const rt = (
-      globalThis as unknown as {
-        chrome?: { runtime?: { getURL?: (path: string) => string } };
-      }
-    ).chrome?.runtime;
+    const rt = getChromeGlobal()?.runtime;
     if (rt?.getURL) {
       return rt.getURL(WIDGET_SANDBOX_PATH);
     }

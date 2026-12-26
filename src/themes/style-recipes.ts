@@ -126,7 +126,3 @@ export const STYLE_RECIPES: readonly StyleRecipe[] = [
     customCss: '[data-omt-part="widget-card"] {\n  box-shadow: none;\n}',
   },
 ];
-
-export function findStyleRecipe(id: StyleRecipeId): StyleRecipe | undefined {
-  return STYLE_RECIPES.find((r) => r.id === id);
-}

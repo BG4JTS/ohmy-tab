@@ -1,16 +1,13 @@
 import type { WidgetInstanceConfig } from '@/schemas/dotfiles-defaults';
 import type { OmtContextSnapshot } from '@/services/context-bridge';
 import type { StoredPackFile } from '@/storage/wallpaper-db';
+import { getChromeGlobal } from '@/utils/runtime-globals';
 
-export const PACK_SANDBOX_PATH = '/pack-sandbox.html';
+const PACK_SANDBOX_PATH = '/pack-sandbox.html';
 
 export function getPackSandboxUrl(): string {
   try {
-    const rt = (
-      globalThis as unknown as {
-        chrome?: { runtime?: { getURL?: (path: string) => string } };
-      }
-    ).chrome?.runtime;
+    const rt = getChromeGlobal()?.runtime;
     if (rt?.getURL) {
       return rt.getURL(PACK_SANDBOX_PATH);
     }

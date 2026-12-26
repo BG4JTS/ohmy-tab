@@ -227,7 +227,6 @@ export type WidgetConfigField = v.InferOutput<typeof WidgetConfigFieldSchema>;
 export type SandboxedWidgetManifest = v.InferOutput<
   typeof SandboxedWidgetManifestSchema
 >;
-export type OnlineWidgetManifest = SandboxedWidgetManifest;
 export type OnlineCuratedApp = v.InferOutput<typeof OnlineCuratedAppSchema>;
 export type OnlineRegistryCatalog = v.InferOutput<typeof OnlineRegistryCatalogSchema>;
 
@@ -254,8 +253,6 @@ export function parseSandboxedWidgetManifest(
   }
   return { ok: true, data: result.output };
 }
-
-export const parseOnlineWidgetManifest = parseSandboxedWidgetManifest;
 
 export function parseOnlineRegistryCatalog(
   rawJson: string,

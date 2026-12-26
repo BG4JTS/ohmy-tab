@@ -24,7 +24,7 @@ import { Badge, Button, IconButton, SegmentedControl } from '@/ui';
 
 const SCOPES: readonly TokenOverrideScope[] = ['all', 'light', 'dark'];
 
-export function CustomizeTab() {
+function CustomizeTab() {
   const { t } = useI18n('style-editor');
   const tokenOverrides = useSettingsStore((s) => s.theme.tokenOverrides ?? {});
   const elementStyles = useSettingsStore((s) => s.theme.elementStyles ?? []);

@@ -1,5 +1,5 @@
 export const ONBOARDING_STORAGE_KEY = 'omt:l1:onboarding';
-export const CURRENT_ONBOARDING_VERSION = 1;
+const CURRENT_ONBOARDING_VERSION = 1;
 
 const THEME_SNAPSHOT_KEY = 'omt:l1:theme-snapshot';
 const L2_SETTINGS_KEY = 'omt:l2:settings';
@@ -45,7 +45,7 @@ function readRawOnboarding(): OnboardingState | null {
   }
 }
 
-export function saveOnboardingState(state: OnboardingState): void {
+function saveOnboardingState(state: OnboardingState): void {
   if (typeof localStorage === 'undefined') return;
   try {
     localStorage.setItem(ONBOARDING_STORAGE_KEY, JSON.stringify(state));

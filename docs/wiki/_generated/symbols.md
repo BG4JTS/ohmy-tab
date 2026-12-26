@@ -15,9 +15,9 @@ Compact AST-extracted export index for `src/` and `packages/widget-sdk/src/`.
 ## `src/components`
 
 - `src/components/AppIconTile.tsx`: `fn:AppIconTile`
-- `src/components/BgmPlayer.tsx`: `interface:BgmPlayerProps`, `fn:BgmPlayer`, `default:BgmPlayer`
+- `src/components/BgmPlayer.tsx`: `interface:BgmPlayerProps`, `default:BgmPlayer`
 - `src/components/CanvasContextMenu.tsx`: `interface:CanvasContextMenuProps`, `default fn:CanvasContextMenu`
-- `src/components/DesktopGrid.tsx`: `fn:DesktopGrid`, `default:DesktopGrid`
+- `src/components/DesktopGrid.tsx`: `default:DesktopGrid`
 - `src/components/FloatingDock.tsx`: `interface:FloatingDockProps`, `fn:FloatingDock`
 - `src/components/LiveCanvasBackdrop.tsx`: `type:CanvasLiveMode`, `default fn:LiveCanvasBackdrop`
 - `src/components/ShortcutsModal.tsx`: `default fn:ShortcutsModal`
@@ -29,7 +29,7 @@ Compact AST-extracted export index for `src/` and `packages/widget-sdk/src/`.
 - `src/components/WidgetGalleryModal.tsx`: `default fn:WidgetGalleryModal`
 - `src/components/WidgetShell.tsx`: `interface:WidgetShellProps`, `fn:WidgetShell`
 - `src/components/use-pointer-flip.ts`: `interface:UsePointerFlipOptions`, `interface:PointerFlipDragState`, `fn:usePointerFlip`
-- `src/components/widget-store-catalog.ts`: `type:WidgetStoreCategory`, `type:AppStoreCategory`, `interface:LocalizedText`, `interface:WidgetStoreItem`, `interface:CuratedAppItem`, `const:WIDGET_STORE_ITEMS`, `const:CURATED_APPS`, `const:STORE_COPY`, `const:APP_ACCENT_SWATCHES`, `fn:pickLocaleText`
+- `src/components/widget-store-catalog.ts`: `type:AppStoreCategory`, `interface:LocalizedText`, `interface:CuratedAppItem`, `const:CURATED_APPS`, `const:STORE_COPY`, `const:APP_ACCENT_SWATCHES`, `fn:pickLocaleText`
 
 ## `src/components/debug`
 
@@ -43,7 +43,7 @@ Compact AST-extracted export index for `src/` and `packages/widget-sdk/src/`.
 
 ## `src/components/developer`
 
-- `src/components/developer/DeveloperSandboxDrawer.tsx`: `interface:DeveloperSandboxDrawerProps`, `fn:DeveloperSandboxDrawer`, `default:DeveloperSandboxDrawer`
+- `src/components/developer/DeveloperSandboxDrawer.tsx`: `interface:DeveloperSandboxDrawerProps`, `default:DeveloperSandboxDrawer`
 
 ## `src/components/help`
 
@@ -58,15 +58,15 @@ Compact AST-extracted export index for `src/` and `packages/widget-sdk/src/`.
 - `src/components/onboarding/OnboardingModal.tsx`: `interface:OnboardingModalProps`, `default fn:OnboardingModal`
 - `src/components/onboarding/OnboardingSteps.tsx`: `fn:OnboardingStepOne`, `fn:OnboardingStepTwo`, `fn:OnboardingStepThree`
 - `src/components/onboarding/OnboardingTourOverlay.tsx`: `interface:OnboardingTourOverlayProps`, `default fn:OnboardingTourOverlay`
-- `src/components/onboarding/onboarding-steps.ts`: `const:ONBOARDING_PARADIGM_OPTIONS`, `const:ONBOARDING_MODE_OPTIONS`, `const:ONBOARDING_LOCALE_OPTIONS`, `const:ONBOARDING_TRICKS`, `interface:TourStepConfig`, `const:TOUR_STEPS`, `fn:isTourTargetVisible`, `fn:resolveActiveTourSteps`
+- `src/components/onboarding/onboarding-steps.ts`: `const:ONBOARDING_PARADIGM_OPTIONS`, `const:ONBOARDING_MODE_OPTIONS`, `const:ONBOARDING_LOCALE_OPTIONS`, `const:ONBOARDING_TRICKS`, `interface:TourStepConfig`, `fn:resolveActiveTourSteps`
 
 ## `src/components/store`
 
 - `src/components/store/AppStoreTab.tsx`: `interface:AppStoreTabProps`, `fn:AppStoreTab`
 - `src/components/store/CustomAppForm.tsx`: `interface:CustomAppFormProps`, `fn:CustomAppForm`
 - `src/components/store/CustomOnlineInstaller.tsx`: `interface:CustomOnlineInstallerProps`, `fn:CustomOnlineInstaller`
-- `src/components/store/DeclarativeEditorModal.tsx`: `interface:DeclarativeEditorModalProps`, `fn:DeclarativeEditorModal`, `default:DeclarativeEditorModal`
-- `src/components/store/EcosystemImportTab.tsx`: `interface:EcosystemImportTabProps`, `fn:EcosystemImportTab`, `default:EcosystemImportTab`
+- `src/components/store/DeclarativeEditorModal.tsx`: `interface:DeclarativeEditorModalProps`, `default:DeclarativeEditorModal`
+- `src/components/store/EcosystemImportTab.tsx`: `interface:EcosystemImportTabProps`, `default:EcosystemImportTab`
 - `src/components/store/OnlineMarketCard.tsx`: `interface:OnlineMarketCardProps`, `fn:OnlineMarketCard`
 - `src/components/store/OnlineMarketTab.tsx`: `fn:OnlineMarketTab`
 - `src/components/store/StoreCategoryRail.tsx`: `interface:StoreCategoryOption`, `interface:StoreCategoryRailProps`, `fn:StoreCategoryRail`
@@ -77,8 +77,8 @@ Compact AST-extracted export index for `src/` and `packages/widget-sdk/src/`.
 ## `src/components/studio`
 
 - `src/components/studio/AppearanceTab.tsx`: `fn:AppearanceTab`
-- `src/components/studio/CustomizeTab.tsx`: `fn:CustomizeTab`, `default:CustomizeTab`
-- `src/components/studio/DeveloperOptionsTab.tsx`: `interface:DeveloperOptionsTabProps`, `fn:DeveloperOptionsTab`, `default:DeveloperOptionsTab`
+- `src/components/studio/CustomizeTab.tsx`: `default:CustomizeTab`
+- `src/components/studio/DeveloperOptionsTab.tsx`: `interface:DeveloperOptionsTabProps`, `default:DeveloperOptionsTab`
 - `src/components/studio/DockCustomizer.tsx`: `fn:DockCustomizer`
 - `src/components/studio/DotfilesTab.tsx`: `fn:DotfilesTab`
 - `src/components/studio/ForegroundOpacityCard.tsx`: `fn:ForegroundOpacityCard`
@@ -92,7 +92,7 @@ Compact AST-extracted export index for `src/` and `packages/widget-sdk/src/`.
 - `src/components/style-editor/CssDeclarationsEditor.tsx`: `interface:CssDeclarationsEditorProps`, `fn:CssDeclarationsEditor`
 - `src/components/style-editor/ElementPickerOverlay.tsx`: `fn:ElementPickerOverlay`
 - `src/components/style-editor/InspectorQuickSliders.tsx`: `interface:InspectorQuickSlidersProps`, `fn:InspectorQuickSliders`
-- `src/components/style-editor/ProCssStudio.tsx`: `fn:ProCssStudio`, `default:ProCssStudio`
+- `src/components/style-editor/ProCssStudio.tsx`: `default:ProCssStudio`
 - `src/components/style-editor/ProCssToolbar.tsx`: `interface:ProCssToolbarProps`, `fn:ProCssToolbar`
 - `src/components/style-editor/SafeStyleBanner.tsx`: `fn:SafeStyleBanner`
 - `src/components/style-editor/SlotContentEditor.tsx`: `fn:SlotContentEditor`
@@ -133,12 +133,11 @@ Compact AST-extracted export index for `src/` and `packages/widget-sdk/src/`.
 ## `src/hooks`
 
 - `src/hooks/use-newtab-shortcuts.ts`: `interface:BlueprintEditorLaunchDetail`, `interface:BlueprintEditorState`, `fn:useNewTabShell`
-- `src/hooks/use-showcase-mode.ts`: `type:ShowcaseTrigger`, `type:ShowcaseVisualMode`, `const:SHOWCASE_MOUSE_DEADZONE_PX`, `const:SHOWCASE_SPACE_HOLD_MS`, `interface:UseShowcaseModeOptions`, `interface:UseShowcaseModeReturn`, `fn:useShowcaseMode`
+- `src/hooks/use-showcase-mode.ts`: `type:ShowcaseTrigger`, `type:ShowcaseVisualMode`, `const:SHOWCASE_SPACE_HOLD_MS`, `interface:UseShowcaseModeOptions`, `interface:UseShowcaseModeReturn`, `fn:useShowcaseMode`
 
 ## `src/i18n`
 
-- `src/i18n/core.ts`: `const:L1_LOCALE_KEY`, `fn:resolveLocale`, `fn:persistLocaleL1`, `fn:formatNumber`, `fn:formatRelativeTime`, `fn:formatDateTime`, `fn:formatPlural`, `fn:formatMessage`, `re:LocalePreference`, `re:ResolvedLocale`
-- `src/i18n/index.ts`: `re:formatDateTime`, `re:formatMessage`, `re:formatNumber`, `re:formatPlural`, `re:formatRelativeTime`, `re:L1_LOCALE_KEY`, `re:persistLocaleL1`, `re:resolveLocale`, `re:DEFAULT_LOCALE`, `re:getLocaleFallbackChain`, `re:isSupportedLocale`, `re:LOCALE_PREFERENCES`, `re:LOCALE_REGISTRY`, `re:LocaleMeta`, `re:LocalePreference`, `re:matchBcp47Locale`, `re:ResolvedLocale`, `re:SUPPORTED_LOCALES`, `re:ensureNamespacesLoaded`, `re:getLocaleStoreVersion`, `re:isNamespaceLoaded`, `re:subscribeLocaleStore`, `re:translateRuntime`, `re:AllMessages`, `re:ExactNamespaceDict`, `re:ExtractPlaceholderKeys`, `re:I18N_NAMESPACES`, `re:I18nNamespace`, `re:MessageKey`, `re:MessageParams`, `re:MessageTemplate`, `re:NamespaceMessageKey`, `re:NamespaceMessagesMap`, `re:NoParamMessageKey`, `re:TranslateFn`, `re:UseI18nResult`, `re:useI18n`
+- `src/i18n/core.ts`: `fn:resolveLocale`, `fn:persistLocaleL1`, `fn:formatNumber`, `fn:formatRelativeTime`, `fn:formatDateTime`, `fn:formatPlural`, `fn:formatMessage`, `re:LocalePreference`, `re:ResolvedLocale`
 - `src/i18n/locales/en-US/core.ts`: `const:EN_CORE`
 - `src/i18n/locales/en-US/debug.ts`: `const:EN_DEBUG`
 - `src/i18n/locales/en-US/desktop.ts`: `const:EN_DESKTOP`
@@ -166,11 +165,11 @@ Compact AST-extracted export index for `src/` and `packages/widget-sdk/src/`.
 ## `src/marketplace`
 
 - `src/marketplace/official-blueprints.ts`: `const:OFFICIAL_DECLARATIVE_BLUEPRINTS`
-- `src/marketplace/ota-manager.ts`: `const:OTA_STATE_CACHE_KEY`, `const:OTA_PRESETS_CACHE_KEY`, `const:OTA_RUNTIME_CONFIG_CACHE_KEY`, `const:OTA_UPDATED_EVENT`, `interface:CachedOtaState`, `interface:OtaSyncSummary`, `fn:readCachedOtaState`, `fn:readCachedOtaPresets`, `fn:readCachedOtaRuntimeConfig`, `fn:diffDeclarativeCatalogUpdates`, `fn:syncOtaContent`, `fn:scheduleIdleOtaSync`
+- `src/marketplace/ota-manager.ts`: `const:OTA_STATE_CACHE_KEY`, `interface:CachedOtaState`, `interface:OtaSyncSummary`, `fn:readCachedOtaState`, `fn:readCachedOtaPresets`, `fn:readCachedOtaRuntimeConfig`, `fn:diffDeclarativeCatalogUpdates`, `fn:syncOtaContent`
 - `src/marketplace/ota-schema.ts`: `const:OtaResourceEntrySchema`, `const:OtaManifestSchema`, `const:OtaThemeSeedSchema`, `const:OtaWorkspaceTemplateSchema`, `const:OtaPresetsBundleSchema`, `const:OtaRuntimeConfigSchema`, `type:OtaManifest`, `type:OtaPresetsBundle`, `type:OtaRuntimeConfig`, `fn:parseOtaManifest`, `fn:parseOtaPresetsBundle`, `fn:parseOtaRuntimeConfig`
 - `src/marketplace/registry-client.ts`: `const:DEFAULT_REGISTRY_CDNS`, `const:OFFLINE_FALLBACK_CATALOG`, `fn:extractDeclarativeSpecsFromCatalog`, `interface:RegistryFetchResult`, `fn:fetchRegistryCatalog`, `fn:fetchFederatedCatalogs`
-- `src/marketplace/registry-schema.ts`: `fn:isSafeHttpsUrl`, `fn:isValidAllowedDomain`, `fn:isSafeRelativeEntryFile`, `fn:hasPrototypePollutionKey`, `const:SafeHttpsUrlSchema`, `const:AllowedDomainSchema`, `const:LocaleTextSchema`, `const:WidgetSizeSchema`, `const:WidgetCategorySchema`, `const:WidgetSurfaceStyleSchema`, `const:WidgetThemeModeSchema`, `const:WidgetSourceSchema`, `const:WidgetPermissionsSchema`, `const:WidgetConfigFieldSchema`, `const:SandboxedWidgetManifestSchema`, `const:OnlineCuratedAppSchema`, `const:OnlineRegistryCatalogSchema`, `type:WidgetSurfaceStyle`, `type:WidgetThemeMode`, `type:WidgetCategory`, `type:WidgetSource`, `type:WidgetPermissions`, `type:WidgetConfigField`, `type:SandboxedWidgetManifest`, `type:OnlineWidgetManifest`, `type:OnlineCuratedApp`, `type:OnlineRegistryCatalog`, `fn:parseSandboxedWidgetManifest`, `const:parseOnlineWidgetManifest`, `fn:parseOnlineRegistryCatalog`
-- `src/marketplace/update-checker.ts`: `const:ChannelStatusSchema`, `const:ChannelReleaseInfoSchema`, `const:RemoteAnnouncementSchema`, `const:RemoteVersionManifestSchema`, `type:RuntimeChannel`, `type:ChannelAdvice`, `type:RemoteVersionManifest`, `interface:UpdateCheckResult`, `fn:detectRuntimeChannel`, `fn:compareSemver`, `fn:checkForExtensionUpdate`
+- `src/marketplace/registry-schema.ts`: `fn:isSafeHttpsUrl`, `fn:isValidAllowedDomain`, `fn:isSafeRelativeEntryFile`, `fn:hasPrototypePollutionKey`, `const:SafeHttpsUrlSchema`, `const:AllowedDomainSchema`, `const:LocaleTextSchema`, `const:WidgetSizeSchema`, `const:WidgetCategorySchema`, `const:WidgetSurfaceStyleSchema`, `const:WidgetThemeModeSchema`, `const:WidgetSourceSchema`, `const:WidgetPermissionsSchema`, `const:WidgetConfigFieldSchema`, `const:SandboxedWidgetManifestSchema`, `const:OnlineCuratedAppSchema`, `const:OnlineRegistryCatalogSchema`, `type:WidgetSurfaceStyle`, `type:WidgetThemeMode`, `type:WidgetCategory`, `type:WidgetSource`, `type:WidgetPermissions`, `type:WidgetConfigField`, `type:SandboxedWidgetManifest`, `type:OnlineCuratedApp`, `type:OnlineRegistryCatalog`, `fn:parseSandboxedWidgetManifest`, `fn:parseOnlineRegistryCatalog`
+- `src/marketplace/update-checker.ts`: `const:RemoteVersionManifestSchema`, `type:RuntimeChannel`, `type:ChannelAdvice`, `type:RemoteVersionManifest`, `interface:UpdateCheckResult`, `fn:compareSemver`, `fn:checkForExtensionUpdate`
 
 ## `src/schemas`
 
@@ -182,20 +181,21 @@ Compact AST-extracted export index for `src/` and `packages/widget-sdk/src/`.
 
 ## `src/services`
 
-- `src/services/context-bridge.ts`: `type:OmtContextDomain`, `interface:OmtDateContext`, `type:OmtWeatherCondition`, `interface:OmtWeatherContext`, `interface:OmtNetworkContext`, `interface:OmtCalendarEventSummary`, `interface:OmtCalendarContext`, `interface:OmtThemeContext`, `interface:OmtContextSnapshot`, `interface:OmtContextGrants`, `type:OmtContextProvider`, `interface:ContextSubscribeOptions`, `fn:getSolarTermForDate`, `fn:formatLunarDate`, `fn:buildDateContext`, `fn:buildNetworkContext`, `fn:buildThemeContext`, `fn:getContextSnapshot`, `fn:filterContextSnapshot`, `fn:notifyContextUpdate`, `fn:registerWeatherContextProvider`, `fn:registerCalendarContextProvider`, `fn:registerThemeContextProvider`, `fn:subscribeContextSnapshot`, `fn:resetContextBridge`
+- `src/services/context-bridge.ts`: `type:OmtContextDomain`, `interface:OmtDateContext`, `type:OmtWeatherCondition`, `interface:OmtWeatherContext`, `interface:OmtNetworkContext`, `interface:OmtCalendarEventSummary`, `interface:OmtCalendarContext`, `interface:OmtThemeContext`, `interface:OmtContextSnapshot`, `interface:OmtContextGrants`, `type:OmtContextProvider`, `interface:ContextSubscribeOptions`, `fn:getSolarTermForDate`, `fn:buildDateContext`, `fn:getContextSnapshot`, `fn:filterContextSnapshot`, `fn:notifyContextUpdate`, `fn:registerWeatherContextProvider`, `fn:registerCalendarContextProvider`, `fn:registerThemeContextProvider`, `fn:subscribeContextSnapshot`, `fn:resetContextBridge`
 
 ## `src/storage`
 
+- `src/storage/opfs-idb-helpers.ts`: `type:OpenIdbFn`, `fn:getOpfsRoot`, `fn:writeOpfsFile`, `fn:readOpfsFile`, `fn:removeOpfsEntry`, `fn:putIdbValue`, `fn:getIdbValue`, `fn:getAllIdbValues`, `fn:deleteIdbValue`
 - `src/storage/wallpaper-db.ts`: `const:OPFS_SIZE_THRESHOLD_BYTES`, `type:LocalMediaKind`, `type:StorageBackend`, `interface:PackPropertyOption`, `interface:PackPropertySpec`, `interface:LocalWallpaperMeta`, `interface:LibraryStorageStats`, `fn:isOpfsAvailable`, `fn:saveLocalWallpaper`, `fn:loadLocalWallpaper`, `fn:clearLocalWallpaper`, `fn:saveLocalAudio`, `fn:loadLocalAudio`, `fn:clearLocalAudio`, `fn:saveLibraryWallpaper`, `fn:listLibraryWallpapers`, `fn:getLibraryWallpaperMeta`, `fn:loadLibraryWallpaperBlob`, `fn:loadLibraryWallpaperThumb`, `fn:deletePkgOpfsDir`, `fn:deleteLibraryWallpaper`, `fn:getLibraryStorageStats`, `interface:StoredPackFile`, `fn:saveLocalPackBundle`, `fn:loadLocalPackFiles`, `fn:loadPkgFilesFromOpfs`
 
 ## `src/stores`
 
-- `src/stores/debounced-storage.ts`: `interface:ExtensionStorageArea`, `fn:getExtensionLocalStorage`, `fn:getExtensionStorageOnChanged`, `interface:DebouncedStorageController`, `fn:createDebouncedStorage`, `fn:subscribeCrossTabStorage`
+- `src/stores/debounced-storage.ts`: `type:ExtensionStorageArea`, `fn:getExtensionLocalStorage`, `interface:DebouncedStorageController`, `fn:createDebouncedStorage`, `fn:subscribeCrossTabStorage`
 - `src/stores/slices/desktop-widget-slice.ts`: `interface:DeclarativeWidgetOptions`, `interface:DesktopWidgetSlice`, `fn:makeSliceId`, `fn:defaultSizeForWidget`, `fn:createDesktopWidgetSlice`
 - `src/stores/slices/developer-slice.ts`: `interface:DeveloperSlice`, `fn:createDeveloperSlice`
 - `src/stores/slices/theme-style-slice.ts`: `interface:ThemeStyleSlice`, `fn:syncThemeSideEffects`, `fn:createThemeStyleSlice`
 - `src/stores/slices/wallpaper-slice.ts`: `interface:WallpaperSlice`, `fn:createWallpaperSlice`
-- `src/stores/use-debug-store.ts`: `const:DEBUG_STORAGE_KEY`, `const:MAX_DEBUG_LOGS`, `type:DebugLogLevel`, `interface:DebugLogEntry`, `interface:DebugState`, `fn:readPersistedDebugPrefs`, `fn:syncDebugDocumentAttributes`, `const:useDebugStore`
+- `src/stores/use-debug-store.ts`: `const:DEBUG_STORAGE_KEY`, `type:DebugLogLevel`, `interface:DebugLogEntry`, `interface:DebugState`, `fn:syncDebugDocumentAttributes`, `const:useDebugStore`
 - `src/stores/use-settings-store.ts`: `const:L2_STORAGE_KEY`, `fn:flushSettingsStorage`, `interface:SettingsState`, `const:useSettingsStore`, `fn:applyExternalStorageSnapshot`
 - `src/stores/use-style-editor-store.ts`: `const:MAX_STYLE_HISTORY`, `interface:StyleHistorySnapshot`, `interface:PickedElementTarget`, `interface:FloatingPoint`, `interface:FloatingSize`, `type:InspectorTab`, `interface:StyleEditorState`, `const:useStyleEditorStore`
 - `src/stores/use-wallpaper-preview-store.ts`: `interface:WallpaperPreviewTarget`, `const:useWallpaperPreviewStore`
@@ -212,9 +212,9 @@ Compact AST-extracted export index for `src/` and `packages/widget-sdk/src/`.
 - `src/themes/omt-parts.ts`: `const:OMT_PARTS`, `type:OmtPartId`, `fn:isOmtPartId`
 - `src/themes/presets.ts`: `interface:WallpaperPreset`, `const:WALLPAPER_PRESETS`, `const:DEFAULT_THEME_CONFIG`, `fn:buildZenBentoTokens`, `fn:buildTerminalMonoTokens`
 - `src/themes/studio-presets.ts`: `interface:SeedColorPreset`, `const:SEED_COLOR_PRESETS`, `interface:WorkspacePreset`, `const:WORKSPACE_PRESETS`
-- `src/themes/style-compiler.ts`: `type:ElementStyleScope`, `type:ElementPseudoState`, `interface:ParsedElementRuleMeta`, `interface:CompiledStyleResult`, `fn:encodeScopedTokenKey`, `fn:parseScopedTokenKey`, `fn:resolveEffectiveTokenOverrides`, `fn:mergeEffectiveTokens`, `fn:buildElementRuleSelector`, `fn:parseElementRuleSelector`, `fn:compileElementStyleRules`, `fn:compileStyleSheet`
-- `src/themes/style-controls-catalog.ts`: `type:StyleControlKind`, `type:StyleControlGroupId`, `interface:StyleControlOption`, `interface:StyleControlDescriptor`, `interface:StyleControlGroup`, `const:STYLE_CONTROL_GROUPS`, `const:ALL_CONTROL_DESCRIPTORS`
-- `src/themes/style-recipes.ts`: `type:StyleRecipeId`, `interface:StyleRecipe`, `const:STYLE_RECIPES`, `fn:findStyleRecipe`
+- `src/themes/style-compiler.ts`: `type:ElementStyleScope`, `type:ElementPseudoState`, `interface:ParsedElementRuleMeta`, `interface:CompiledStyleResult`, `fn:encodeScopedTokenKey`, `fn:parseScopedTokenKey`, `fn:resolveEffectiveTokenOverrides`, `fn:buildElementRuleSelector`, `fn:parseElementRuleSelector`, `fn:compileElementStyleRules`, `fn:compileStyleSheet`
+- `src/themes/style-controls-catalog.ts`: `type:StyleControlKind`, `type:StyleControlGroupId`, `interface:StyleControlOption`, `interface:StyleControlDescriptor`, `interface:StyleControlGroup`, `const:STYLE_CONTROL_GROUPS`
+- `src/themes/style-recipes.ts`: `type:StyleRecipeId`, `interface:StyleRecipe`, `const:STYLE_RECIPES`
 - `src/themes/theme-bridge.ts`: `fn:subscribeThemeBridgeUpdates`, `fn:notifyThemeBridgeUpdated`, `fn:previewRootTokenOverride`
 - `src/themes/tokens-shared.ts`: `const:DEFAULT_SEED_COLOR`, `const:FONT_STACKS`, `fn:normalizeSeedHex`
 - `src/themes/types.ts`: `type:ThemeParadigm`, `type:ColorMode`, `type:ResolvedColorMode`, `type:M3Variant`, `type:FontFamilyPreference`, `type:TokenOverrideScope`, `interface:ThemeConfig`, `const:THEME_CSS_VARS`, `const:SLOT_CSS_VARS`, `const:ALL_STYLE_TOKEN_VARS`, `type:CoreThemeCssVar`, `type:SlotCssVar`, `type:StyleTokenVar`, `type:ScopedThemeCssVar`, `type:ThemeCssVar`, `type:ThemeTokens`, `interface:L1ThemeSnapshot`, `const:L1_SNAPSHOT_STORAGE_KEY`, `const:SAFE_STYLE_SESSION_KEY`, `re:isOmtPartId`, `re:OMT_PARTS`, `re:OmtPartId`
@@ -240,10 +240,11 @@ Compact AST-extracted export index for `src/` and `packages/widget-sdk/src/`.
 
 - `src/utils/ambient-audio.ts`: `const:ambientAudio`
 - `src/utils/browser-permissions.ts`: `type:OptionalPermissionName`, `interface:BrowserBookmarkEntry`, `fn:hasOptionalPermission`, `fn:requestOptionalPermission`, `fn:hasOptionalOriginPermission`, `fn:requestOptionalOriginPermission`, `fn:removeOptionalPermission`, `fn:removeOptionalOriginPermission`, `fn:getAllGrantedPermissions`, `fn:getExtensionFaviconUrl`, `fn:fetchBrowserBookmarks`, `fn:fetchTopSites`
-- `src/utils/feedback-builder.ts`: `const:REPO_OWNER`, `const:REPO_NAME`, `const:REPO_URL`, `const:ISSUES_NEW_URL`, `const:DISCUSSIONS_URL`, `const:RELEASES_URL`, `const:PRIVACY_URL`, `const:MAX_ISSUE_URL_LENGTH`, `fn:detectBrowserSummary`, `fn:detectPlatformSummary`, `fn:buildCompactDiagnosticsSummary`, `fn:buildBugReportIssueUrl`, `fn:buildFeatureRequestIssueUrl`, `fn:buildDiagnosticsDownloadFilename`, `fn:downloadSanitizedDiagnosticsJson`
-- `src/utils/icon-uri.ts`: `type:IconUriScheme`, `const:DEFAULT_ICON_CDN_BASE_URL`, `const:DEFAULT_FALLBACK_PH_ICON`, `interface:ParsedIconUri`, `interface:ResolveIconUriOptions`, `interface:ResolvedPhosphorIcon`, `interface:ResolvedRemoteIcon`, `interface:ResolvedFallbackIcon`, `type:ResolvedIconUri`, `type:IconCacheResolver`, `fn:registerLocalPhosphorIcons`, `fn:getLocalPhosphorIcon`, `fn:registerIconCacheResolver`, `fn:parseIconUri`, `fn:resolveIconUri`, `fn:resolveIconUriAsync`, `fn:installIconL3Cache`, `fn:clearIconMemoryCache`
-- `src/utils/onboarding-storage.ts`: `const:ONBOARDING_STORAGE_KEY`, `const:CURRENT_ONBOARDING_VERSION`, `type:OnboardingStatus`, `interface:OnboardingState`, `fn:saveOnboardingState`, `fn:getOnboardingState`, `fn:resolveInitialOnboardingState`, `fn:shouldShowOnboardingOnBoot`, `fn:hasWhatsNewVersion`, `fn:markOnboardingStatus`, `fn:markTourCompleted`, `fn:markWhatsNewSeen`
-- `src/utils/pack-path-utils.ts`: `fn:sanitizeRelativePackPath`
+- `src/utils/feedback-builder.ts`: `const:REPO_URL`, `const:DISCUSSIONS_URL`, `const:RELEASES_URL`, `const:PRIVACY_URL`, `const:MAX_ISSUE_URL_LENGTH`, `fn:buildCompactDiagnosticsSummary`, `fn:buildBugReportIssueUrl`, `fn:buildFeatureRequestIssueUrl`, `fn:downloadSanitizedDiagnosticsJson`
+- `src/utils/icon-uri.ts`: `type:IconUriScheme`, `const:DEFAULT_ICON_CDN_BASE_URL`, `interface:ParsedIconUri`, `interface:ResolveIconUriOptions`, `interface:ResolvedPhosphorIcon`, `interface:ResolvedRemoteIcon`, `interface:ResolvedFallbackIcon`, `type:ResolvedIconUri`, `type:IconCacheResolver`, `fn:registerLocalPhosphorIcons`, `fn:getLocalPhosphorIcon`, `fn:registerIconCacheResolver`, `fn:parseIconUri`, `fn:resolveIconUri`, `fn:resolveIconUriAsync`, `fn:installIconL3Cache`, `fn:clearIconMemoryCache`
+- `src/utils/onboarding-storage.ts`: `const:ONBOARDING_STORAGE_KEY`, `type:OnboardingStatus`, `interface:OnboardingState`, `fn:getOnboardingState`, `fn:resolveInitialOnboardingState`, `fn:shouldShowOnboardingOnBoot`, `fn:hasWhatsNewVersion`, `fn:markOnboardingStatus`, `fn:markTourCompleted`, `fn:markWhatsNewSeen`
+- `src/utils/pack-path-utils.ts`: `fn:sanitizeRelativePackPath`, `interface:NormalizedPackInputFile`, `fn:stripCommonRootPrefix`, `fn:normalizePackDirectoryFiles`, `fn:getPackFileExtension`, `fn:guessPackMimeType`
+- `src/utils/runtime-globals.ts`: `interface:RuntimeStorageArea`, `interface:RuntimeStorageChange`, `interface:RuntimeStorageOnChanged`, `interface:RuntimePermissionsApi`, `interface:RuntimeBookmarkNode`, `interface:RuntimeChromeApi`, `fn:getChromeGlobal`, `fn:getAudioContextConstructor`
 - `src/utils/safe-fetch.ts`: `const:SAFE_FETCH_DEFAULT_TIMEOUT_MS`, `const:SAFE_FETCH_MAX_TIMEOUT_MS`, `const:SAFE_FETCH_MAX_RESPONSE_BYTES`, `type:SafeFetchErrorCode`, `class:SafeFetchError`, `interface:SafeFetchRequest`, `interface:SafeFetchResponse`, `interface:SafeFetchUrlOptions`, `interface:SafeFetchOptions`, `fn:isPrivateOrLocalHost`, `fn:normalizeLanAllowlistEntry`, `fn:validateSafeFetchUrl`, `fn:safeFetch`
 - `src/utils/safe-math.ts`: `fn:evaluateSafeMath`
 - `src/utils/wallpaper-services.ts`: `interface:BingWallpaperData`, `const:ONLINE_WALLPAPER_URLS`, `fn:fetchBingWallpaper`
@@ -253,17 +254,17 @@ Compact AST-extracted export index for `src/` and `packages/widget-sdk/src/`.
 - `src/wallpapers/api-keys.ts`: `const:PRIVATE_API_KEYS_STORAGE_KEY`, `fn:loadWallpaperApiKeys`, `fn:saveWallpaperApiKeys`
 - `src/wallpapers/index.ts`: `fn:inferAspectRatio`, `fn:filterAndRankWallpapers`, `fn:fetchWallpapersByProvider`, `fn:shouldRotateWallpaper`, `fn:computeNextRotationPatch`, `* from ./api-keys`, `* from ./network-router`, `* from ./types`, `re:clearBingGalleryCache`, `re:FALLBACK_BING_ITEMS`, `re:fetchBingGallery`, `re:fetchBingYearlyArchive`, `re:filterBingOnThisDay`, `re:formatBingDateDisplay`, `re:normalizeBingDate`, `re:pickRandomBingItem`, `re:fetchCustomJsonWallpapers`, `re:WALLHAVEN_ORIGIN_PATTERN`, `re:CURATED_UNSPLASH_WALLPAPERS`
 - `src/wallpapers/mode-link.ts`: `fn:extractSceneBinding`, `fn:resolveEffectiveWallpaper`
-- `src/wallpapers/network-router.ts`: `fn:isExtensionPermissionsAvailable`, `const:NETWORK_PROBE_CACHE_KEY`, `const:NETWORK_PROBE_TTL_MS`, `const:NETWORK_PROBE_TIMEOUT_MS`, `type:NetworkRegionTier`, `interface:NetworkConnectivityProfile`, `interface:NetworkRouteConfig`, `fn:clearNetworkProbeCache`, `fn:probeConnectivity`, `fn:getCachedNetworkProfile`, `fn:resolveProxiedImageUrl`, `fn:resolvePreferredBingHost`, `fn:resolveMirrorUrl`, `fn:fetchSafeJson`
+- `src/wallpapers/network-router.ts`: `fn:isExtensionPermissionsAvailable`, `type:NetworkRegionTier`, `interface:NetworkConnectivityProfile`, `interface:NetworkRouteConfig`, `fn:clearNetworkProbeCache`, `fn:probeConnectivity`, `fn:getCachedNetworkProfile`, `fn:resolveProxiedImageUrl`, `fn:resolvePreferredBingHost`, `fn:resolveMirrorUrl`, `fn:fetchSafeJson`
 - `src/wallpapers/online-cache.ts`: `fn:loadCachedOnlineWallpaper`, `fn:cacheOnlineWallpaperToOpfs`
 - `src/wallpapers/pack-audio-bridge.ts`: `type:PackAudioMode`, `interface:PackAudioBridgeState`, `interface:PackAudioProcessingOptions`, `fn:loadPreferredPackAudioMode`, `type:MicPermissionState`, `fn:queryMicrophonePermissionState`, `fn:savePreferredPackAudioMode`, `fn:scanPackAudioSupport`, `const:packAudioBridge`
-- `src/wallpapers/pack-importer.ts`: `type:DynamicPackKind`, `interface:PackInputFile`, `interface:PackImportResult`, `fn:sanitizePackRelativePath`, `fn:normalizeDirectoryFiles`, `fn:checkVideoCodecSupport`, `fn:stripPackLabelHtml`, `fn:normalizePackProperties`, `fn:importLocalDynamicPack`, `re:evaluatePackCondition`
-- `src/wallpapers/pack-sandbox-runtime.ts`: `const:PACK_SANDBOX_PATH`, `fn:getPackSandboxUrl`, `fn:postPackLoad`, `fn:postPackProperties`, `fn:postPackPause`, `type:PackPointerKind`, `interface:PackPointerPayload`, `interface:PointerRectLike`, `fn:computeNormalizedPointer`, `interface:LerpPointerTracker`, `fn:createLerpPointerTracker`, `fn:shouldForwardPointerEvent`, `fn:postPackAudioSpectrum`, `fn:postPackPointer`, `fn:postPackGeneralProperties`, `fn:postPackContext`, `fn:postPackDirectoryFiles`, `interface:PackMediaEventPayload`, `fn:postPackMediaEvent`, `fn:rgbFloatToHex`, `fn:hexToRgbFloat`, `fn:evaluatePackCondition`
+- `src/wallpapers/pack-importer.ts`: `type:PackInputFile`, `interface:PackImportResult`, `fn:sanitizePackRelativePath`, `fn:normalizeDirectoryFiles`, `fn:checkVideoCodecSupport`, `fn:stripPackLabelHtml`, `fn:normalizePackProperties`, `fn:importLocalDynamicPack`, `re:evaluatePackCondition`
+- `src/wallpapers/pack-sandbox-runtime.ts`: `fn:getPackSandboxUrl`, `fn:postPackLoad`, `fn:postPackProperties`, `fn:postPackPause`, `type:PackPointerKind`, `interface:PackPointerPayload`, `interface:PointerRectLike`, `fn:computeNormalizedPointer`, `interface:LerpPointerTracker`, `fn:createLerpPointerTracker`, `fn:shouldForwardPointerEvent`, `fn:postPackAudioSpectrum`, `fn:postPackPointer`, `fn:postPackGeneralProperties`, `fn:postPackContext`, `fn:postPackDirectoryFiles`, `interface:PackMediaEventPayload`, `fn:postPackMediaEvent`, `fn:rgbFloatToHex`, `fn:hexToRgbFloat`, `fn:evaluatePackCondition`
 - `src/wallpapers/pkg/lz4-decompress.ts`: `fn:decompressLz4Block`
-- `src/wallpapers/pkg/pkg-unpacker.ts`: `const:MAX_PKG_UNPACK_BYTES`, `const:MAX_PKG_ENTRIES`, `interface:PkgEntryMeta`, `interface:PkgDiagnosticSummary`, `interface:PkgIndex`, `interface:PkgOpfsUnpackResult`, `fn:sanitizePkgEntryPath`, `fn:parsePkgIndex`, `fn:parsePkgIndexFromBlob`, `fn:extractPkgEntry`, `fn:unpackPkgToMap`, `fn:streamUnpackPkgToOpfs`, `fn:streamUnpackPkgBlobToOpfs`
+- `src/wallpapers/pkg/pkg-unpacker.ts`: `interface:PkgEntryMeta`, `interface:PkgDiagnosticSummary`, `interface:PkgIndex`, `interface:PkgOpfsUnpackResult`, `fn:sanitizePkgEntryPath`, `fn:parsePkgIndex`, `fn:parsePkgIndexFromBlob`, `fn:unpackPkgToMap`, `fn:streamUnpackPkgToOpfs`, `fn:streamUnpackPkgBlobToOpfs`
 - `src/wallpapers/pkg/scene-particles.ts`: `interface:ParticleEmitterConfig`, `interface:ParticleState`, `fn:parseParticleJson`, `class:ParticleEmitterSystem`
 - `src/wallpapers/pkg/scene-renderer.ts`: `type:SceneBlendMode`, `interface:ResolvedSceneLayerAsset`, `interface:SceneParticleSpec`, `interface:SceneLayerEffect`, `interface:SceneLayerSpec`, `interface:ParsedSceneDocument`, `fn:resolveSceneLayerAsset`, `fn:parseSceneJson`, `class:WebGl2SceneRenderer`
-- `src/wallpapers/pkg/scene-script-bridge.ts`: `interface:SceneScriptDiagnostic`, `interface:SceneScriptTickInput`, `interface:SceneScriptTickResult`, `fn:analyzeSceneScript`, `fn:buildSceneScriptSandboxHtml`, `class:SceneScriptSandbox`
-- `src/wallpapers/pkg/scene-shaders.ts`: `const:SUPPORTED_SCENE_EFFECTS`, `type:SceneEffectType`, `const:SCENE_EFFECT_ID`, `const:SCENE_QUAD_VERT`, `const:SCENE_LAYER_FRAG`, `const:SCENE_PARTICLE_VERT`, `const:SCENE_PARTICLE_FRAG`
+- `src/wallpapers/pkg/scene-script-bridge.ts`: `interface:SceneScriptDiagnostic`, `interface:SceneScriptTickInput`, `interface:SceneScriptTickResult`, `fn:analyzeSceneScript`, `class:SceneScriptSandbox`
+- `src/wallpapers/pkg/scene-shaders.ts`: `type:SceneEffectType`, `const:SCENE_EFFECT_ID`, `const:SCENE_QUAD_VERT`, `const:SCENE_LAYER_FRAG`, `const:SCENE_PARTICLE_VERT`, `const:SCENE_PARTICLE_FRAG`
 - `src/wallpapers/pkg/tex-decoder.ts`: `type:TexPixelFormat`, `type:TexCompressionFormat`, `interface:TexMipImage`, `interface:TexSpriteFrame`, `interface:DecodedTexEmbedded`, `interface:DecodedTexCompressed`, `interface:DecodedTexRgba`, `type:DecodedTex`, `fn:decodeDxtToRgba`, `fn:decodeTexBinary`, `fn:decodeTexToRgba`
 - `src/wallpapers/providers/bing-provider.ts`: `interface:BingArchiveRecord`, `const:FALLBACK_BING_ITEMS`, `fn:normalizeBingDate`, `fn:formatBingDateDisplay`, `fn:clearBingGalleryCache`, `fn:fetchBingYearlyArchive`, `fn:filterBingOnThisDay`, `fn:pickRandomBingItem`, `fn:fetchBingGallery`
 - `src/wallpapers/providers/custom-json-provider.ts`: `fn:fetchCustomJsonWallpapers`
@@ -279,7 +280,7 @@ Compact AST-extracted export index for `src/` and `packages/widget-sdk/src/`.
 
 ## `src/widgets/declarative`
 
-- `src/widgets/declarative/DeclarativeWidgetHost.tsx`: `interface:DeclarativeWidgetHostProps`, `fn:DeclarativeWidgetHost`, `default:DeclarativeWidgetHost`
+- `src/widgets/declarative/DeclarativeWidgetHost.tsx`: `interface:DeclarativeWidgetHostProps`, `fn:DeclarativeWidgetHost`
 - `src/widgets/declarative/adapters/adaptive-card-adapter.ts`: `fn:adaptAdaptiveCardJson`
 - `src/widgets/declarative/adapters/feed-and-opml-builder.ts`: `fn:buildFeedWidgetSpec`, `fn:adaptOpmlXml`
 - `src/widgets/declarative/adapters/glance-adapter.ts`: `type:AdapterResult`, `fn:adaptGlanceYaml`
@@ -292,7 +293,7 @@ Compact AST-extracted export index for `src/` and `packages/widget-sdk/src/`.
 - `src/widgets/declarative/blocks/LayoutBlocks.tsx`: `fn:StackBlock`, `fn:GridBlock`, `fn:HeaderBlock`, `fn:DividerBlock`, `fn:SpacerBlock`
 - `src/widgets/declarative/blocks/ProductivityBlocks.tsx`: `fn:ChecklistEditorBlock`, `fn:NotePadBlock`, `fn:BreathingGuideBlock`
 - `src/widgets/declarative/blocks/types.ts`: `interface:BlockRenderProps`, `fn:resolveToneColor`, `const:GAP_CLASS`
-- `src/widgets/declarative/core-blueprints.ts`: `const:CUSTOM_DECLARATIVE_STORAGE_KEY`, `const:CORE_BLUEPRINTS`, `const:CORE_BLUEPRINTS_MAP`, `fn:registerRegistryDeclarativeSpecs`, `fn:loadCustomDeclarativeSpecs`, `fn:saveCustomDeclarativeSpec`, `fn:deleteCustomDeclarativeSpec`, `fn:resolveDeclarativeSpecById`, `re:mapLegacyWidgetIdToCore`
+- `src/widgets/declarative/core-blueprints.ts`: `const:CORE_BLUEPRINTS`, `fn:registerRegistryDeclarativeSpecs`, `fn:loadCustomDeclarativeSpecs`, `fn:saveCustomDeclarativeSpec`, `fn:deleteCustomDeclarativeSpec`, `fn:resolveDeclarativeSpecById`, `re:mapLegacyWidgetIdToCore`
 - `src/widgets/declarative/data-pipeline.ts`: `interface:FeedItemNormalized`, `interface:FeedResultNormalized`, `interface:IcalEventNormalized`, `interface:IcalResultNormalized`, `interface:PipelineFetchContext`, `fn:mapWmoCodeToCondition`, `fn:initDeclarativeContextProviders`, `fn:updateCachedWeatherContext`, `fn:updateCachedCalendarContext`, `fn:clearPipelineCache`, `fn:resolveVirtualProtocolUrl`, `fn:readDeclarativeKv`, `fn:writeDeclarativeKv`, `fn:clearDeclarativeKv`, `fn:parseFeedDocument`, `fn:parseIcalDocument`, `fn:resolveDeclarativeSource`, `fn:resolveAllDeclarativeSources`
 - `src/widgets/declarative/expr-engine.ts`: `interface:ExprContext`, `fn:resolvePath`, `fn:evaluateExpr`, `fn:interpolateTemplate`, `fn:evaluateCondition`, `fn:resolveEachItems`
 - `src/widgets/declarative/schema.ts`: `const:DECLARATIVE_SCHEMA_VERSION`, `const:MAX_LAYOUT_DEPTH`, `const:MAX_LAYOUT_NODES`, `const:LocaleTextOrStringSchema`, `type:LocaleTextOrString`, `fn:resolveLocaleText`, `const:DeclarativePermissionsSchema`, `type:DeclarativePermissions`, `const:DeclarativeDataSourceSchema`, `type:DeclarativeDataSource`, `const:DeclarativeActionSchema`, `type:DeclarativeAction`, `type:ActionRef`, `type:ToneToken`, `interface:DeclarativeBlockBase`, `interface:StackBlockNode`, `interface:GridBlockNode`, `interface:HeaderBlockNode`, `interface:DividerBlockNode`, `interface:SpacerBlockNode`, `interface:TextBlockNode`, `interface:BadgeBlockNode`, `interface:MetricBlockNode`, `interface:ProgressBlockNode`, `interface:SparklineBlockNode`, `interface:HeatmapBlockNode`, `interface:ListBlockNode`, `interface:FeedBlockNode`, `interface:LinkGridBlockNode`, `interface:LiveClockBlockNode`, `interface:CountdownViewBlockNode`, `interface:PomodoroTimerBlockNode`, `interface:ChecklistEditorBlockNode`, `interface:NotePadBlockNode`, `interface:BreathingGuideBlockNode`, `type:DeclarativeBlockNode`, `const:DeclarativeBlockNodeSchema`, `const:DeclarativeWidgetSpecSchema`, `type:DeclarativeWidgetSpec`, `type:ValidateDeclarativeSpecResult`, `fn:validateDeclarativeWidgetSpec`, `fn:parseDeclarativeWidgetJson`
@@ -304,24 +305,24 @@ Compact AST-extracted export index for `src/` and `packages/widget-sdk/src/`.
 - `src/widgets/omnibar/OmniBarDropdown.tsx`: `fn:OmniBarModeIcon`, `interface:OmniBarEnginePopoverProps`, `fn:OmniBarEnginePopover`, `interface:OmniBarSuggestionsPopoverProps`, `fn:OmniBarSuggestionsPopover`
 - `src/widgets/omnibar/OmniBarEntryRow.tsx`: `interface:OmniBarEntryRowProps`, `fn:OmniBarEntryRow`
 - `src/widgets/omnibar/OmniBarRuntime.tsx`: `fn:OmniBarRuntime`, `re:OmniBarRuntimeHandle`, `re:OmniBarRuntimeProps`
-- `src/widgets/omnibar/OmniBarWidget.tsx`: `interface:OmniBarWidgetProps`, `fn:OmniBarWidget`, `re:buildSearchTargetUrl`
-- `src/widgets/omnibar/omnibar-history.ts`: `const:SEARCH_HISTORY_STORAGE_KEY`, `const:MAX_SEARCH_HISTORY_ITEMS`, `interface:SearchHistoryEntry`, `fn:readSearchHistory`, `fn:recordSearchHistory`, `fn:removeSearchHistoryItem`, `fn:clearSearchHistory`, `fn:matchSearchHistory`
+- `src/widgets/omnibar/OmniBarWidget.tsx`: `interface:OmniBarWidgetProps`, `fn:OmniBarWidget`
+- `src/widgets/omnibar/omnibar-history.ts`: `interface:SearchHistoryEntry`, `fn:readSearchHistory`, `fn:recordSearchHistory`, `fn:removeSearchHistoryItem`, `fn:clearSearchHistory`, `fn:matchSearchHistory`
 - `src/widgets/omnibar/omnibar-palette.ts`: `interface:BuildCommandsDeps`, `fn:buildPaletteCommands`, `fn:loadGrantedBookmarks`, `fn:matchOmniSuggestionLinks`
 - `src/widgets/omnibar/omnibar-runtime-helpers.ts`: `fn:useOmniAsyncSources`, `fn:filterMatchedHistory`, `interface:OmniBarRuntimeHandle`, `interface:OmniBarRuntimeProps`, `fn:computeOmniDropdownVisibility`, `fn:filterMatchedCommands`, `fn:buildOmniDropdownEntries`, `fn:computeGhostSuffix`, `interface:OmniKeyHandlerContext`, `fn:dispatchOmniKeyDown`, `fn:dispatchOmniSubmit`
-- `src/widgets/omnibar/omnibar-suggest.ts`: `type:ResolvedSuggestProvider`, `interface:SuggestDiagnosticInfo`, `fn:getLastSuggestDiagnostic`, `fn:isSensitiveQuery`, `fn:resolveDirectUrl`, `fn:looksLikeInlineMath`, `fn:splitSuggestionHighlight`, `fn:clearSuggestionCache`, `fn:resolveSuggestProvider`, `fn:getSuggestOriginPattern`, `fn:buildSuggestEndpointUrl`, `fn:parseSuggestPayload`, `fn:shouldFetchOnlineSuggestions`, `interface:FetchSuggestionsOptions`, `fn:fetchSearchSuggestions`
+- `src/widgets/omnibar/omnibar-suggest.ts`: `type:ResolvedSuggestProvider`, `interface:SuggestDiagnosticInfo`, `fn:getLastSuggestDiagnostic`, `fn:isSensitiveQuery`, `fn:resolveDirectUrl`, `fn:looksLikeInlineMath`, `fn:splitSuggestionHighlight`, `fn:clearSuggestionCache`, `fn:resolveSuggestProvider`, `fn:parseSuggestPayload`, `fn:shouldFetchOnlineSuggestions`, `interface:FetchSuggestionsOptions`, `fn:fetchSearchSuggestions`
 - `src/widgets/omnibar/omnibar-utils.ts`: `interface:PaletteCommand`, `interface:OmniSuggestionLink`, `type:OmniDropdownEntry`, `fn:buildSearchTargetUrl`
 
 ## `src/widgets/sandbox`
 
 - `src/widgets/sandbox/WidgetConfigModal.tsx`: `interface:WidgetConfigModalProps`, `fn:buildResolvedWidgetConfig`, `fn:WidgetConfigModal`
-- `src/widgets/sandbox/WidgetSandboxHost.tsx`: `interface:WidgetSandboxHostProps`, `fn:WidgetSandboxHost`, `default:WidgetSandboxHost`
-- `src/widgets/sandbox/capabilities/widget-fetch-proxy.ts`: `const:WIDGET_FETCH_DEFAULT_TIMEOUT_MS`, `const:WIDGET_FETCH_MAX_TIMEOUT_MS`, `const:WIDGET_FETCH_MAX_RESPONSE_BYTES`, `class:WidgetFetchError`, `type:WidgetFetchRequest`, `interface:WidgetFetchResponse`, `interface:WidgetFetchOptions`, `fn:validateWidgetFetchUrl`, `fn:proxyWidgetFetch`, `re:isPrivateOrLocalHost`
+- `src/widgets/sandbox/WidgetSandboxHost.tsx`: `interface:WidgetSandboxHostProps`, `default:WidgetSandboxHost`
+- `src/widgets/sandbox/capabilities/widget-fetch-proxy.ts`: `const:WIDGET_FETCH_MAX_TIMEOUT_MS`, `const:WIDGET_FETCH_MAX_RESPONSE_BYTES`, `class:WidgetFetchError`, `type:WidgetFetchRequest`, `interface:WidgetFetchResponse`, `interface:WidgetFetchOptions`, `fn:validateWidgetFetchUrl`, `fn:proxyWidgetFetch`, `re:isPrivateOrLocalHost`
 - `src/widgets/sandbox/capabilities/widget-storage.ts`: `const:WIDGET_KV_PREFIX`, `const:WIDGET_STORAGE_MAX_TOTAL_BYTES`, `const:WIDGET_STORAGE_MAX_KEY_BYTES`, `const:WIDGET_STORAGE_MAX_KEYS`, `type:JsonPrimitive`, `type:JsonValue`, `interface:WidgetStorageBackend`, `interface:WidgetStorageUsage`, `class:WidgetStorageError`, `fn:createDefaultStorageBackend`, `fn:buildWidgetKvKey`, `interface:WidgetStorageService`, `fn:createWidgetStorageService`, `const:defaultWidgetStorage`, `fn:clearWidgetInstanceStorage`
 - `src/widgets/sandbox/host-bridge.ts`: `const:WIDGET_SANDBOX_PATH`, `fn:getWidgetSandboxUrl`, `fn:postSandboxPackLoad`, `fn:getReducedMotionPreference`, `fn:buildLifecycleMessage`, `interface:SandboxRpcContext`, `fn:handleSandboxRpcRequest`
 - `src/widgets/sandbox/js-widget-parser.ts`: `fn:buildManifestFromJsSource`, `fn:buildJsWidgetWrapperHtml`
 - `src/widgets/sandbox/protocol.ts`: `const:SANDBOX_PROTOCOL_VERSION`, `const:SANDBOX_THEME_TOKEN_KEYS`, `type:SandboxThemeTokenKey`, `const:SandboxThemePayloadSchema`, `const:SandboxSizePayloadSchema`, `const:SandboxLifecyclePayloadSchema`, `const:SandboxConfigPayloadSchema`, `const:OmtReadyMessageSchema`, `const:OmtRpcStorageGetSchema`, `const:OmtRpcStorageSetSchema`, `const:OmtRpcStorageRemoveSchema`, `const:OmtRpcStorageClearSchema`, `const:OmtRpcFetchSchema`, `const:OmtRpcRequestMessageSchema`, `const:SandboxToHostMessageSchema`, `const:OmtInitMessageSchema`, `const:OmtThemeMessageSchema`, `const:OmtResizeMessageSchema`, `const:OmtLifecycleMessageSchema`, `const:OmtConfigMessageSchema`, `const:OmtRpcResponseMessageSchema`, `const:HostToSandboxMessageSchema`, `type:SandboxThemePayload`, `type:SandboxSizePayload`, `type:SandboxLifecyclePayload`, `type:SandboxConfigPayload`, `type:OmtReadyMessage`, `type:OmtRpcRequestMessage`, `type:SandboxToHostMessage`, `type:OmtInitMessage`, `type:OmtThemeMessage`, `type:OmtResizeMessage`, `type:OmtLifecycleMessage`, `type:OmtConfigMessage`, `type:OmtRpcResponseMessage`, `type:HostToSandboxMessage`, `fn:isOmtProtocolMessage`, `fn:parseSandboxToHostMessage`, `fn:parseHostToSandboxMessage`
 - `src/widgets/sandbox/theme-bridge.ts`: `fn:extractSandboxThemePayload`, `interface:SandboxThemeTarget`, `fn:broadcastThemeToSandboxes`, `fn:registerSandboxThemeTarget`, `fn:getActiveSandboxThemeTargetCount`
 - `src/widgets/sandbox/use-widget-sandbox-runtime.ts`: `interface:UseWidgetSandboxRuntimeParams`, `fn:useWidgetSandboxRuntime`
-- `src/widgets/sandbox/widget-pack-importer.ts`: `const:MAX_WIDGET_PACK_BYTES`, `const:MAX_WIDGET_PACK_FILES`, `const:ALLOWED_WIDGET_EXTENSIONS`, `interface:WidgetPackInputFile`, `interface:WidgetPackImportResult`, `fn:isAllowedWidgetExtension`, `fn:sanitizeWidgetPackPath`, `fn:normalizeWidgetDirectoryFiles`, `fn:extractZipArchive`, `fn:importLocalWidgetFiles`, `fn:importJsWidgetFile`, `fn:importZipWidgetFile`, `fn:importLocalWidgetFile`, `fn:reloadLocalWidgetPack`, `re:deleteLocalWidgetPack`, `re:getLocalWidgetPackMeta`, `re:isWidgetOpfsAvailable`, `re:LOCAL_WIDGET_PACK_UPDATED_EVENT`, `re:LocalWidgetPackMeta`, `re:listLocalWidgetPacks`, `re:loadLocalWidgetPackFiles`, `re:StoredWidgetPackFile`
+- `src/widgets/sandbox/widget-pack-importer.ts`: `const:MAX_WIDGET_PACK_BYTES`, `const:MAX_WIDGET_PACK_FILES`, `const:ALLOWED_WIDGET_EXTENSIONS`, `type:WidgetPackInputFile`, `interface:WidgetPackImportResult`, `fn:isAllowedWidgetExtension`, `fn:sanitizeWidgetPackPath`, `fn:normalizeWidgetDirectoryFiles`, `fn:extractZipArchive`, `fn:importLocalWidgetFiles`, `fn:importJsWidgetFile`, `fn:importZipWidgetFile`, `fn:importLocalWidgetFile`, `fn:reloadLocalWidgetPack`, `re:deleteLocalWidgetPack`, `re:getLocalWidgetPackMeta`, `re:isWidgetOpfsAvailable`, `re:LOCAL_WIDGET_PACK_UPDATED_EVENT`, `re:LocalWidgetPackMeta`, `re:listLocalWidgetPacks`, `re:loadLocalWidgetPackFiles`, `re:StoredWidgetPackFile`
 - `src/widgets/sandbox/widget-pack-storage.ts`: `interface:StoredWidgetPackFile`, `interface:LocalWidgetPackMeta`, `const:LOCAL_WIDGET_PACK_UPDATED_EVENT`, `fn:isWidgetOpfsAvailable`, `fn:saveLocalWidgetPack`, `fn:loadLocalWidgetPackFiles`, `fn:listLocalWidgetPacks`, `fn:getLocalWidgetPackMeta`, `fn:deleteLocalWidgetPack`, `fn:notifyLocalWidgetPackUpdated`
-- `src/widgets/sandbox/zip-extractor.ts`: `interface:ExtractedZipEntry`, `interface:ExtractZipOptions`, `fn:stripCommonRootPrefix`, `fn:extractZipArchiveEntries`
+- `src/widgets/sandbox/zip-extractor.ts`: `interface:ExtractedZipEntry`, `interface:ExtractZipOptions`, `fn:extractZipArchiveEntries`

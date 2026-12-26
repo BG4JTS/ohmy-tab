@@ -48,7 +48,7 @@ interface ContextMenuState {
   y: number;
 }
 
-export function DesktopGrid({
+function DesktopGrid({
   editMode,
   showWidgetBoundsDebug,
   onOpenGallery,
