@@ -215,10 +215,16 @@ export function useShowcaseMode(
           exitShowcase();
           return;
         }
+        // Keep Quick Look active while Space is held (ignore OS key auto-repeat)
+        if (triggerRef.current === 'quick-look' && e.code === 'Space') {
+          e.preventDefault();
+          return;
+        }
         // First-char typing passthrough in auto-idle showcase -> focus OmniBar
         if (
           !lockedRef.current &&
           config.exitOnKeyPress &&
+          !e.repeat &&
           e.key.length === 1 &&
           !e.ctrlKey &&
           !e.metaKey &&

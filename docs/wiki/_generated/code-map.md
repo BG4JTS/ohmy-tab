@@ -188,12 +188,12 @@ Controlled source files: **261**
 | `src/entrypoints/newtab/index.html` | 14 | [01-runtime-and-boot.md](../topics/01-runtime-and-boot.md) |
 | `src/entrypoints/newtab/main.tsx` | 15 | [01-runtime-and-boot.md](../topics/01-runtime-and-boot.md) |
 
-## `src/hooks` (2 files, 623 lines)
+## `src/hooks` (2 files, 629 lines)
 
 | File | Lines | Topic |
 | :--- | ---: | :--- |
 | `src/hooks/use-newtab-shortcuts.ts` | 293 | [01-runtime-and-boot.md](../topics/01-runtime-and-boot.md) |
-| `src/hooks/use-showcase-mode.ts` | 330 | [05-wallpaper-engine.md](../topics/05-wallpaper-engine.md) |
+| `src/hooks/use-showcase-mode.ts` | 336 | [05-wallpaper-engine.md](../topics/05-wallpaper-engine.md) |
 
 ## `src/i18n` (24 files, 2275 lines)
 
