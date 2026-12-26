@@ -1,10 +1,8 @@
 import {
   ArrowSquareOut,
-  Bug,
-  ChatCircleText,
+  Check,
   Copy,
   DownloadSimple,
-  Lightbulb,
   MagnifyingGlass,
 } from '@phosphor-icons/react';
 import { useEffect, useMemo, useState } from 'react';
@@ -21,13 +19,13 @@ import { Badge, Button, Surface } from '@/ui';
 import {
   buildBugReportIssueUrl,
   buildCompactDiagnosticsSummary,
-  buildFeatureRequestIssueUrl,
-  DISCUSSIONS_URL,
   downloadSanitizedDiagnosticsJson,
   PRIVACY_URL,
   RELEASES_URL,
   REPO_URL,
 } from '@/utils/feedback-builder';
+import { AiFeedbackCard } from './AiFeedbackCard';
+import { GitHubFeedbackCard } from './GitHubFeedbackCard';
 
 type UpdateState =
   | { status: 'idle' }
@@ -75,8 +73,19 @@ export function FeedbackAboutTab() {
       buildBugReportIssueUrl({
         includeDiagnostics,
         summary: compactSummary,
+        target: 'github',
       }),
     [compactSummary, includeDiagnostics],
+  );
+
+  const portalPreview = useMemo(
+    () =>
+      buildBugReportIssueUrl({
+        includeDiagnostics: true,
+        summary: compactSummary,
+        target: 'portal',
+      }),
+    [compactSummary],
   );
 
   const handleReportBug = async () => {
@@ -128,12 +137,18 @@ export function FeedbackAboutTab() {
   };
 
   return (
-    <div className="omt-scroll flex max-h-[58dvh] flex-col gap-5 overflow-y-auto pr-1">
+    <div className="omt-scroll flex max-h-[58dvh] flex-col gap-4 overflow-y-auto pr-1">
       <section className="flex flex-col gap-3">
         <div className="flex flex-col gap-1">
-          <h3 className="text-xs font-semibold uppercase tracking-wider opacity-80">
-            {t('help.feedback.title')}
-          </h3>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-xs font-semibold uppercase tracking-wider opacity-80">
+              {t('help.feedback.title')}
+            </h3>
+            <Badge tone="secondary" size="sm">
+              <Check size={11} weight="bold" aria-hidden="true" />
+              {t('help.feedback.equalBadge')}
+            </Badge>
+          </div>
           <p
             className="text-xs leading-relaxed"
             style={{ color: 'var(--omt-on-surface-variant)' }}
@@ -142,82 +157,23 @@ export function FeedbackAboutTab() {
           </p>
         </div>
 
-        <label className="flex cursor-pointer items-center gap-2 text-xs font-medium">
-          <input
-            type="checkbox"
-            checked={includeDiagnostics}
-            onChange={(e) => setIncludeDiagnostics(e.target.checked)}
-            className="h-3.5 w-3.5 accent-[var(--omt-primary)]"
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <AiFeedbackCard
+            storageReport={storageReport}
+            compactSummary={compactSummary}
+            submitUrl={portalPreview.url}
+            onNotice={setFeedbackNotice}
           />
-          <span>{t('help.feedback.includeDiagnostics')}</span>
-        </label>
-
-        {includeDiagnostics ? (
-          <details
-            className="rounded-xl px-3 py-2"
-            style={{
-              backgroundColor: 'var(--omt-surface-high)',
-              border: '1px solid var(--omt-outline-variant)',
-            }}
-          >
-            <summary className="cursor-pointer text-xs font-medium">
-              {t('help.feedback.previewToggle')}
-            </summary>
-            <pre
-              className="mt-2 overflow-x-auto whitespace-pre-wrap font-mono text-[11px] leading-relaxed"
-              style={{ color: 'var(--omt-on-surface-variant)' }}
-            >
-              {compactSummary}
-            </pre>
-            {bugPreview.truncated ? (
-              <p className="mt-1.5 text-[11px]" style={{ color: 'var(--omt-primary)' }}>
-                {t('help.feedback.previewTruncated')}
-              </p>
-            ) : null}
-          </details>
-        ) : null}
-
-        <div className="flex flex-wrap gap-2">
-          <Button
-            variant="primary"
-            size="sm"
-            pill
-            onClick={() => void handleReportBug()}
-          >
-            <Bug size={14} aria-hidden="true" />
-            {t('help.feedback.submitBug')}
-          </Button>
-          <a
-            href={buildFeatureRequestIssueUrl()}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="omt-focus-ring inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium no-underline"
-            style={{
-              backgroundColor: 'var(--omt-surface-high)',
-              color: 'var(--omt-on-surface)',
-              border: '1px solid var(--omt-outline-variant)',
-            }}
-          >
-            <Lightbulb size={13} aria-hidden="true" />
-            {t('help.feedback.submitFeature')}
-          </a>
-          <a
-            href={DISCUSSIONS_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="omt-focus-ring inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium no-underline"
-            style={{
-              backgroundColor: 'var(--omt-surface-high)',
-              color: 'var(--omt-on-surface)',
-              border: '1px solid var(--omt-outline-variant)',
-            }}
-          >
-            <ChatCircleText size={13} aria-hidden="true" />
-            {t('help.feedback.discussions')}
-          </a>
+          <GitHubFeedbackCard
+            includeDiagnostics={includeDiagnostics}
+            onToggleDiagnostics={setIncludeDiagnostics}
+            compactSummary={compactSummary}
+            truncated={bugPreview.truncated}
+            onReportBug={() => void handleReportBug()}
+          />
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             variant="ghost"
             size="sm"
@@ -231,17 +187,16 @@ export function FeedbackAboutTab() {
             <DownloadSimple size={13} aria-hidden="true" />
             {t('help.feedback.downloadJson')}
           </Button>
+          {feedbackNotice ? (
+            <p
+              role="status"
+              className="text-xs font-medium"
+              style={{ color: 'var(--omt-primary)' }}
+            >
+              {feedbackNotice}
+            </p>
+          ) : null}
         </div>
-
-        {feedbackNotice ? (
-          <p
-            role="status"
-            className="text-xs font-medium"
-            style={{ color: 'var(--omt-primary)' }}
-          >
-            {feedbackNotice}
-          </p>
-        ) : null}
       </section>
 
       <Surface

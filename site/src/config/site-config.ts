@@ -9,6 +9,7 @@ export const SITE_CONFIG = {
   githubReleasesUrl: 'https://github.com/BG4JTS/ohmy-tab/releases',
   githubIssuesUrl:
     'https://github.com/BG4JTS/ohmy-tab/issues/new?labels=widget-wish&title=%5BWidget+Wish%5D+',
+  feedbackPortalUrl: 'https://fb.bg4jts.cn/ohmy-tab/issues',
   /** Fill with published Bilibili BV URL once Phase 4 video goes live. */
   bilibiliVideoUrl: null as string | null,
   registryCdnBase: 'https://cdn.jsdelivr.net/gh/BG4JTS/ohmy-tab@main/registry',

@@ -122,5 +122,6 @@ export const EN_STUDIO = {
   'studio.dock.item.shortcuts': 'Keyboard Shortcuts',
   'studio.dock.item.studio': 'Theme Studio',
   'studio.resetDefaults': 'Reset All Defaults',
+  'studio.feedback': 'Feedback & AI Diagnostics',
   'studio.devUnlock.feedbackLink': 'Help & Feedback',
 } as const;

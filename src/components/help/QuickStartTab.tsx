@@ -1,5 +1,6 @@
 import {
   ArrowSquareOut,
+  ChatCircleText,
   Compass,
   DownloadSimple,
   Image as ImageIcon,
@@ -93,6 +94,19 @@ export function QuickStartTab({ onStartOnboarding, onStartTour }: QuickStartTabP
           <Button variant="secondary" size="sm" pill onClick={onStartTour}>
             <Compass size={14} aria-hidden="true" />
             {t('help.quick.startTour')}
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            pill
+            onClick={() =>
+              window.dispatchEvent(
+                new CustomEvent('omt:open-help', { detail: { tab: 'feedback' } }),
+              )
+            }
+          >
+            <ChatCircleText size={14} aria-hidden="true" />
+            {t('help.quick.openFeedback')}
           </Button>
         </div>
       </section>

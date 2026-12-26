@@ -229,6 +229,7 @@ export const COPY = {
       close: '关闭',
     },
     footer: {
+      feedback: '反馈中心',
       privacy: '隐私政策',
       terms: '使用条款',
       releases: '发行日志',
@@ -463,6 +464,7 @@ export const COPY = {
       close: 'Close',
     },
     footer: {
+      feedback: 'Feedback',
       privacy: 'Privacy Policy',
       terms: 'Terms of Use',
       releases: 'Releases',

@@ -87,6 +87,7 @@ export const EN_HELP = {
   'help.quick.actionsTitle': 'Guided Experience',
   'help.quick.replayOnboarding': 'Replay Onboarding',
   'help.quick.startTour': 'Start 30s Tour',
+  'help.quick.openFeedback': 'AI Feedback & Diagnostics',
   'help.quick.safeModeTitle': 'Safe Style Mode',
   'help.quick.safeModeDesc':
     'If custom CSS hides buttons or breaks the layout, toggle Safe Style Mode with Alt+Shift+0.',
@@ -136,16 +137,34 @@ export const EN_HELP = {
   'help.privacy.revokeAllOrigins': 'Revoke All',
 
   // Feedback & About Tab
+  'help.aiFeedback.title': 'AI + Direct Portal',
+  'help.aiFeedback.badge': 'No Login',
+  'help.aiFeedback.bestFor':
+    'Best for direct access without a GitHub account, or letting AI organize the details.',
+  'help.aiFeedback.step1': 'Copy the sanitized prompt below.',
+  'help.aiFeedback.step2': 'Chat with any AI to describe the issue.',
+  'help.aiFeedback.step3': 'Paste the omt-feedback block into the portal.',
+  'help.aiFeedback.previewToggle': 'Preview AI prompt',
+  'help.aiFeedback.copyPrompt': 'Copy AI Prompt',
+  'help.aiFeedback.copiedShort': 'Copied',
+  'help.aiFeedback.openPortal': 'Open Portal',
+  'help.aiFeedback.copied': 'AI feedback prompt copied. Paste it into any AI chat.',
+  'help.aiFeedback.clipboardError':
+    'Clipboard unavailable. Expand the preview above and copy manually.',
+  'help.githubFeedback.title': 'GitHub + Manual',
+  'help.githubFeedback.badge': 'Native Issue',
+  'help.githubFeedback.bestFor':
+    'Best if you have a GitHub account and prefer writing issues or joining discussions directly.',
   'help.feedback.title': 'Zero-Telemetry Feedback',
+  'help.feedback.equalBadge': 'Same Queue · Equal Priority',
   'help.feedback.desc':
-    'OhMyTab has no analytics server. Submitting an issue opens GitHub in a new tab with an optional sanitized summary.',
-  'help.feedback.includeDiagnostics':
-    'Include sanitized environment summary (no personal data)',
+    'Pick whichever path fits you best. Both channels go to the exact same issue queue with equal priority.',
+  'help.feedback.includeDiagnostics': 'Include sanitized summary (no personal data)',
   'help.feedback.previewToggle': 'Preview attached summary',
   'help.feedback.previewTruncated':
     'URL summary was shortened to fit browser limits. Full JSON is copied to clipboard.',
-  'help.feedback.submitBug': 'Report a Bug on GitHub',
-  'help.feedback.submitFeature': 'Request a Feature',
+  'help.feedback.submitBug': 'Report Bug',
+  'help.feedback.submitFeature': 'Feature',
   'help.feedback.discussions': 'Discussions',
   'help.feedback.copySummary': 'Copy Summary',
   'help.feedback.downloadJson': 'Download Diagnostics JSON',

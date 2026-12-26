@@ -12,6 +12,7 @@ export const EN_DESKTOP = {
   'context.canvasMenu': 'Desktop canvas actions',
   'context.editSection': 'Edit this page section',
   'context.showDock': 'Restore hidden page sections',
+  'context.feedback': 'Feedback & AI Diagnostics',
 
   // Shortcuts Modal
   'shortcuts.title': 'Keyboard Shortcuts',

@@ -1,4 +1,5 @@
 import {
+  ChatCircleText,
   Eye,
   Image as ImageIcon,
   Keyboard,
@@ -105,6 +106,18 @@ export default function CanvasContextMenu({
         onClick={() => run(onOpenShortcuts)}
       >
         {t('shortcuts.title')}
+      </ContextMenuItem>
+      <ContextMenuItem
+        icon={<ChatCircleText size={14} aria-hidden="true" />}
+        onClick={() =>
+          run(() =>
+            window.dispatchEvent(
+              new CustomEvent('omt:open-help', { detail: { tab: 'feedback' } }),
+            ),
+          )
+        }
+      >
+        {t('context.feedback')}
       </ContextMenuItem>
       {hasHiddenSections ? (
         <>

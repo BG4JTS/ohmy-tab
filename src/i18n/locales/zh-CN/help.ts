@@ -79,6 +79,7 @@ export const ZH_HELP = {
   'help.quick.actionsTitle': '引导与导览',
   'help.quick.replayOnboarding': '重新运行入门向导',
   'help.quick.startTour': '启动 30 秒界面导览',
+  'help.quick.openFeedback': 'AI 协助反馈与诊断',
   'help.quick.safeModeTitle': '安全样式应急模式',
   'help.quick.safeModeDesc':
     '若自定义 CSS 隐藏按钮或导致错乱，可按 Alt+Shift+0 临时跳过自定义样式。',
@@ -127,16 +128,34 @@ export const ZH_HELP = {
   'help.privacy.revokeAllOrigins': '一键全部撤销',
 
   // Feedback & About Tab
-  'help.feedback.title': '零遥测反馈与诊断',
+  'help.aiFeedback.title': 'AI + 国内直连自建站',
+  'help.aiFeedback.badge': '免登录',
+  'help.aiFeedback.bestFor':
+    '适合无 GitHub 账号、国内直连访问，或希望让 AI 帮忙梳理细节的用户。',
+  'help.aiFeedback.step1': '复制下方含脱敏信息的提示词。',
+  'help.aiFeedback.step2': '发给任意 AI 描述问题并回答追问。',
+  'help.aiFeedback.step3': '把 omt-feedback 代码块粘贴到反馈站。',
+  'help.aiFeedback.previewToggle': '预览 AI 提示词',
+  'help.aiFeedback.copyPrompt': '复制 AI 提示词',
+  'help.aiFeedback.copiedShort': '已复制',
+  'help.aiFeedback.openPortal': '打开自建反馈站',
+  'help.aiFeedback.copied': '已复制 AI 反馈提示词，请粘贴给任意 AI 对话开始整理。',
+  'help.aiFeedback.clipboardError': '剪贴板不可用，请展开上方预览手动复制。',
+  'help.githubFeedback.title': 'GitHub + 手写直提',
+  'help.githubFeedback.badge': '原生 Issue',
+  'help.githubFeedback.bestFor':
+    '适合已有 GitHub 账号，习惯直接撰写 Issue 或参与社区讨论的用户。',
+  'help.feedback.title': '零遥测反馈',
+  'help.feedback.equalBadge': '同一队列 · 平等处理',
   'help.feedback.desc':
-    'OhMyTab 无任何统计后端。提交问题将在新标签页打开 GitHub，并可选附带脱敏环境摘要。',
+    '按自己顺手的方式选择即可。两条通道汇入同一处理队列，优先级完全平等。',
   'help.feedback.includeDiagnostics': '附带脱敏环境摘要（不含个人数据）',
   'help.feedback.previewToggle': '预览附带的摘要内容',
   'help.feedback.previewTruncated':
     '摘要已为适应 URL 长度限制自动截断，完整 JSON 已复制到剪贴板。',
-  'help.feedback.submitBug': '前往 GitHub 提交 Bug',
-  'help.feedback.submitFeature': '提交功能建议',
-  'help.feedback.discussions': '社区讨论',
+  'help.feedback.submitBug': '提交 Bug',
+  'help.feedback.submitFeature': '功能建议',
+  'help.feedback.discussions': '讨论',
   'help.feedback.copySummary': '复制环境摘要',
   'help.feedback.downloadJson': '下载脱敏诊断 JSON',
   'help.feedback.copiedBug': '已复制完整脱敏诊断 JSON，可在 GitHub Issue 中按需粘贴。',

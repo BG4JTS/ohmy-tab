@@ -15,6 +15,7 @@ export const ZH_DESKTOP = {
   'context.canvasMenu': '桌面画布快捷菜单',
   'context.editSection': '编辑此页面区块',
   'context.showDock': '恢复已隐藏的页面区块',
+  'context.feedback': '反馈与 AI 诊断',
 
   // Shortcuts Modal
   'shortcuts.title': '快捷键速查',

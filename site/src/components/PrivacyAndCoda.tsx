@@ -311,6 +311,14 @@ export function PrivacyAndCoda({ locale, onOpenChromeModal }: PrivacyAndCodaProp
               style={{ color: 'var(--ink-secondary)' }}
             >
               <a
+                href={SITE_CONFIG.feedbackPortalUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="transition-colors hover:text-[#f3f3ef]"
+              >
+                {tf.feedback}
+              </a>
+              <a
                 href={withBase('privacy.html')}
                 className="transition-colors hover:text-[#f3f3ef]"
               >

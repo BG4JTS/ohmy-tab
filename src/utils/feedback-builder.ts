@@ -11,6 +11,9 @@ const REPO_OWNER = 'BG4JTS';
 const REPO_NAME = 'ohmy-tab';
 export const REPO_URL = `https://github.com/${REPO_OWNER}/${REPO_NAME}`;
 const ISSUES_NEW_URL = `${REPO_URL}/issues/new`;
+export const FEEDBACK_PORTAL_BASE_URL = 'https://fb.bg4jts.cn/ohmy-tab';
+export const FEEDBACK_ISSUES_URL = `${FEEDBACK_PORTAL_BASE_URL}/issues`;
+const PORTAL_ISSUES_NEW_URL = `${FEEDBACK_PORTAL_BASE_URL}/issues/new`;
 export const DISCUSSIONS_URL = `${REPO_URL}/discussions`;
 export const RELEASES_URL = `${REPO_URL}/releases`;
 export const PRIVACY_URL = `${REPO_URL}/blob/main/PRIVACY.md`;
@@ -77,20 +80,31 @@ export function buildCompactDiagnosticsSummary(
   return lines.join('\n');
 }
 
+function getResolvedThemeParam(): 'dark' | 'light' | null {
+  const mode =
+    typeof document !== 'undefined' ? document.documentElement.dataset.mode : '';
+  return mode === 'dark' || mode === 'light' ? mode : null;
+}
+
 export function buildBugReportIssueUrl(options: {
   includeDiagnostics: boolean;
   summary?: string;
+  target?: 'github' | 'portal';
 }): { url: string; truncated: boolean } {
-  const version = `v${getExtensionVersion()}`;
-  const browser = detectBrowserSummary();
+  const isPortal = options.target === 'portal';
+  const endpoint = isPortal ? PORTAL_ISSUES_NEW_URL : ISSUES_NEW_URL;
   const params = new URLSearchParams();
   params.set('template', 'bug_report.yml');
-  params.set('version', version);
-  params.set('browser', browser);
+  params.set('version', `v${getExtensionVersion()}`);
+  params.set('browser', detectBrowserSummary());
+  if (isPortal) {
+    const theme = getResolvedThemeParam();
+    if (theme) params.set('theme', theme);
+  }
 
   let truncated = false;
   if (options.includeDiagnostics && options.summary) {
-    const baseUrl = `${ISSUES_NEW_URL}?${params.toString()}`;
+    const baseUrl = `${endpoint}?${params.toString()}`;
     const available = MAX_ISSUE_URL_LENGTH - baseUrl.length - 20;
     if (available > 60) {
       let env = options.summary;
@@ -112,7 +126,7 @@ export function buildBugReportIssueUrl(options: {
   }
 
   return {
-    url: `${ISSUES_NEW_URL}?${params.toString()}`,
+    url: `${endpoint}?${params.toString()}`,
     truncated,
   };
 }
