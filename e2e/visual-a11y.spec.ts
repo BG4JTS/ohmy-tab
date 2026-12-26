@@ -176,8 +176,10 @@ test.describe('Gate 9 — Visual Regression Baselines & Runtime A11y', () => {
     await expect(storeDialog).toBeVisible();
     await page.waitForTimeout(250);
     await assertZeroCriticalOrSeriousAxe(page, 'm3/dark:WidgetGalleryModal');
-    await storeDialog.getByRole('button', { name: 'Online' }).click();
-    await expect(storeDialog.getByText('Year Progress')).toBeVisible();
+    await storeDialog.getByRole('button', { name: 'Market' }).click();
+    await expect(
+      storeDialog.getByRole('heading', { name: 'Pixel Pomodoro' }),
+    ).toBeVisible();
     await page.waitForTimeout(250);
     await assertZeroCriticalOrSeriousAxe(page, 'm3/dark:WidgetGalleryModal:OnlineTab');
     await page.keyboard.press('Escape');

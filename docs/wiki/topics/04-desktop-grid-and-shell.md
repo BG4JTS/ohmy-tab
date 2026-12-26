@@ -18,9 +18,9 @@ covers:
 
 ## 1. Desktop Grid & Responsive Container Architecture
 
-- **`src/components/DesktopGrid.tsx`**:
-  - Renders `desktopItems` from `useSettingsStore` (both `app` tiles via `AppIconTile.tsx` and `widget` tiles via `WidgetShell.tsx`).
-  - Supports edit mode (`Alt+L`) with zero-overlap action controls and drag-to-reorder powered by `src/components/use-pointer-flip.ts` (Pointer Events + FLIP animation, zero third-party DnD dependencies).
+- **`src/components/DesktopGrid.tsx`** & **`src/components/DesktopGridTile.tsx`**:
+  - Renders `desktopItems` from `useSettingsStore` through memoized `DesktopGridTile` slots (`AppIconTile.tsx`, `DeclarativeWidgetHost.tsx`, or lazy `WidgetSandboxHost.tsx`).
+  - Supports edit mode (`Alt+L`) with zero-overlap action controls and drag-to-reorder powered by `src/components/use-pointer-flip.ts` (Pointer Events + FLIP animation, cached `DOMRect` hit-testing, zero third-party DnD dependencies).
   - Opens `TileContextMenu.tsx` (Portal-backed) for resizing, configuring, or removing tiles.
 - **`src/components/WidgetShell.tsx`**:
   - Establishes a dual-axis CSS container (`@container omt-widget` with `container-type: size`) so every widget adapts cleanly across `2x1`, `2x2`, `4x2`, and `4x3` tile sizes without double scrollbars or crushed content.
@@ -49,7 +49,7 @@ Lazy-loaded modal (`Alt+A`) with category rail (`StoreCategoryRail.tsx`) and 3 m
 - `BgmPlayer.tsx`: Lazy ambient audio player popover (Portal-backed).
 - `ShortcutsModal.tsx`: Thin compatibility wrapper opening `HelpCenterModal` on the `shortcuts` tab (`?`).
 - `src/components/onboarding/`: Lazy 3-step `OnboardingModal.tsx` (live paradigm/mode/preset setup), `OnboardingTourOverlay.tsx` (`data-omt-part` spotlight tour via `PortalOverlay`), and `onboarding-steps.ts`.
-- `src/components/help/`: Lazy 4-tab `HelpCenterModal.tsx` (`QuickStartTab.tsx`, `ShortcutsTab.tsx`, `FaqPrivacyTab.tsx`, `FeedbackAboutTab.tsx`) with safe-style recovery, real-time optional permission revocation, sanitized feedback preview/export, and manual update checking.
+- `src/components/help/`: Lazy 4-tab `HelpCenterModal.tsx` (`QuickStartTab.tsx`, `ShortcutsTab.tsx`, `FaqPrivacyTab.tsx`, `FeedbackAboutTab.tsx`, `AiFeedbackCard.tsx`, `GitHubFeedbackCard.tsx`) with safe-style recovery, real-time optional permission revocation, equal-weight dual feedback paths (AI + direct Feedback Portal vs. GitHub manual), sanitized feedback preview/export, and manual update checking. Also surfaced via the `ThemeStudioDrawer` header button, `CanvasContextMenu`, `QuickStartTab`, and OmniBar `> feedback`.
 
 ## 5. Common Modification Recipes
 

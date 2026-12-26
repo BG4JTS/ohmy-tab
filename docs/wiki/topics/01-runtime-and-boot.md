@@ -71,7 +71,8 @@ sequenceDiagram
 - **Utilities (`src/utils/`)**:
   - `browser-permissions.ts`: Wraps `wxt/browser` `permissions.contains/request/remove/getAll` for `optional_permissions` (`bookmarks`, `topSites`, `favicon`, dynamic origin access).
   - `onboarding-storage.ts`: Manages local non-synced onboarding state (`omt:l1:onboarding`), silent migration for upgrading users, and What's New version tracking.
-  - `feedback-builder.ts`: Builds strictly allowlisted Markdown environment summaries, clamped GitHub Issue URLs (`<= 1800` chars), and downloadable sanitized diagnostics JSON.
+  - `feedback-builder.ts`: Builds strictly allowlisted Markdown environment summaries, clamped GitHub & Feedback Portal (`https://fb.bg4jts.cn/ohmy-tab`) Issue URLs (`<= 1800` chars, with `theme=dark|light` sync on the portal), and downloadable sanitized diagnostics JSON.
+  - `ai-feedback-prompt.ts`: Generates bilingual prompts with embedded sanitized environment data instructing any AI to interview the user and emit an `omt-feedback` v1 structured block for automatic parsing.
   - `safe-math.ts`: CSP-safe arithmetic parser/evaluator used by OmniBar `=` calculator (zero `eval`/`Function`).
   - `ambient-audio.ts`: Web Audio API procedural ambient sound generator for `BgmPlayer`.
   - `wallpaper-services.ts`: Helpers for wallpaper URL resolution and image fetching.

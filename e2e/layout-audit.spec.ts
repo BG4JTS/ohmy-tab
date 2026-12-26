@@ -40,6 +40,7 @@ async function openNewTabWithTheme(
   paradigm: Paradigm,
   mode: 'dark' | 'light' = 'dark',
   customDesktopItems?: Array<Record<string, unknown>>,
+  developerOverride?: Record<string, unknown>,
 ) {
   await page.route('**/*', (route) => {
     const url = route.request().url();
@@ -59,10 +60,12 @@ async function openNewTabWithTheme(
       p,
       m,
       items,
+      dev,
     }: {
       p: Paradigm;
       m: 'dark' | 'light';
       items?: Array<Record<string, unknown>>;
+      dev?: Record<string, unknown>;
     }) => {
       localStorage.removeItem('omt:l1:theme-snapshot');
       const state: Record<string, unknown> = {
@@ -84,6 +87,9 @@ async function openNewTabWithTheme(
           desktopItems: items,
         };
       }
+      if (dev) {
+        state.developer = dev;
+      }
       localStorage.setItem(
         'omt:l2:settings',
         JSON.stringify({
@@ -92,7 +98,7 @@ async function openNewTabWithTheme(
         }),
       );
     },
-    { p: paradigm, m: mode, items: customDesktopItems },
+    { p: paradigm, m: mode, items: customDesktopItems, dev: developerOverride },
   );
 
   await page.goto('/newtab.html', { waitUntil: 'domcontentloaded' });
@@ -571,7 +577,10 @@ for (const viewport of VIEWPORTS) {
         await page.keyboard.press('Escape');
 
         // 3. BGM Popover Open
-        const bgmTrigger = page.getByRole('button', { name: 'Music settings' });
+        const bgmTrigger = page.getByRole('button', {
+          name: 'Music settings',
+          exact: true,
+        });
         await bgmTrigger.click();
         await page.mouse.move(10, 10);
         await page.waitForTimeout(250);
@@ -590,11 +599,7 @@ for (const viewport of VIEWPORTS) {
 
         // 5. Theme Studio Drawer Open
         await page.getByRole('button', { name: 'Theme Studio' }).click();
-        const studioDialog = page
-          .locator(
-            '[role="dialog"][aria-label="Theme Studio"], aside[aria-label="Theme Studio"]',
-          )
-          .first();
+        const studioDialog = page.getByRole('dialog', { name: 'Theme Studio' });
         await assertOverlayBoundsAndHitTest(studioDialog, `${label}:ThemeStudio`, {
           requireStrictMargin: false,
         });
@@ -716,13 +721,17 @@ test.describe('Gate 8 [v0.3.0 Wallpaper Center, Preview Bar & Declarative Widget
     await expect(previewBar).toBeHidden();
     await page.keyboard.press('Escape');
 
-    // 3. Open Widget Store -> Online tab -> Install Year Progress sandboxed widget via consent modal
+    // 3. Open Widget Store -> Market tab -> Install Pixel Pomodoro sandboxed widget via consent modal
     await page.getByRole('button', { name: 'Add to Desktop' }).click();
     const storeDialog = page.getByRole('dialog').first();
     await expect(storeDialog).toBeVisible();
-    await storeDialog.getByRole('button', { name: 'Online' }).click();
-    await expect(storeDialog.getByText('Year Progress')).toBeVisible();
-    await storeDialog.getByRole('button', { name: 'Add' }).first().click();
+    await storeDialog.getByRole('button', { name: 'Market' }).click();
+    const pixelPomodoroCard = storeDialog
+      .locator('article')
+      .filter({ hasText: 'Pixel Pomodoro' })
+      .first();
+    await expect(pixelPomodoroCard).toBeVisible();
+    await pixelPomodoroCard.getByRole('button', { name: 'Add' }).click();
 
     const consentDialog = page.getByRole('dialog', {
       name: 'Widget Permissions & Sandbox Review',
@@ -737,7 +746,9 @@ test.describe('Gate 8 [v0.3.0 Wallpaper Center, Preview Bar & Declarative Widget
     await page.keyboard.press('Escape');
     await expect(storeDialog).toBeHidden();
 
-    await expect(page.getByText('Year Progress')).toBeVisible();
+    await expect(
+      page.locator('[data-omt-widget-id="pixel-pomodoro"]').first(),
+    ).toBeVisible();
     await assertNoHorizontalOverflow(page, 'v0.4:with-sandbox-widget');
     await assertSiblingTilesZeroOverlap(page, 'v0.4:with-sandbox-widget');
     await assertWidgetShellsNotCrushed(page, 'v0.4:with-sandbox-widget');
@@ -772,47 +783,53 @@ test.describe('Gate 8 [v0.3.0 Wallpaper Center, Preview Bar & Declarative Widget
         configSchema: [],
       });
 
-      await openNewTabWithTheme(page, paradigm, 'dark', [
-        {
-          id: 'ow-2x1',
-          kind: 'online-widget',
-          size: '2x1',
-          manifest: makeV2Manifest(
-            'year-progress',
-            'Year Progress',
-            'card',
-            'adaptive',
-          ),
-        },
-        {
-          id: 'ow-2x2',
-          kind: 'online-widget',
-          size: '2x2',
-          manifest: makeV2Manifest(
-            'minimal-pulse',
-            'Minimal Pulse',
-            'minimal',
-            'adaptive',
-          ),
-        },
-        {
-          id: 'ow-4x2',
-          kind: 'online-widget',
-          size: '4x2',
-          manifest: makeV2Manifest(
-            'pixel-pomodoro',
-            'Pixel Pomodoro',
-            'frameless',
-            'custom',
-          ),
-        },
-        {
-          id: 'ow-4x3',
-          kind: 'online-widget',
-          size: '4x3',
-          manifest: makeV2Manifest('year-board', 'Year Board', 'card', 'adaptive'),
-        },
-      ]);
+      await openNewTabWithTheme(
+        page,
+        paradigm,
+        'dark',
+        [
+          {
+            id: 'ow-2x1',
+            kind: 'sandbox-js',
+            size: '2x1',
+            manifest: makeV2Manifest(
+              'year-progress',
+              'Year Progress',
+              'card',
+              'adaptive',
+            ),
+          },
+          {
+            id: 'ow-2x2',
+            kind: 'sandbox-js',
+            size: '2x2',
+            manifest: makeV2Manifest(
+              'minimal-pulse',
+              'Minimal Pulse',
+              'minimal',
+              'adaptive',
+            ),
+          },
+          {
+            id: 'ow-4x2',
+            kind: 'sandbox-js',
+            size: '4x2',
+            manifest: makeV2Manifest(
+              'pixel-pomodoro',
+              'Pixel Pomodoro',
+              'frameless',
+              'custom',
+            ),
+          },
+          {
+            id: 'ow-4x3',
+            kind: 'sandbox-js',
+            size: '4x3',
+            manifest: makeV2Manifest('year-board', 'Year Board', 'card', 'adaptive'),
+          },
+        ],
+        { enabled: true, securityLevel: 'allowlisted' },
+      );
 
       await expect(page.locator('iframe')).toHaveCount(4);
       await assertNoHorizontalOverflow(page, `v0.4-sandbox:${paradigm}`);

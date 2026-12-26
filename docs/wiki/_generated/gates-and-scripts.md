@@ -49,13 +49,19 @@
 | `MAX_BOOT_JS_RAW_KB` | `1.5` |
 | `MAX_ENTRY_JS_GZIP_KB` | `32` |
 | `MAX_SINGLE_JS_CHUNK_GZIP_KB` | `80` |
-| `MAX_TOTAL_CODE_GZIP_KB` | `435` |
-| `MAX_TOTAL_BUNDLE_GZIP_KB` | `450` |
+| `MAX_COLD_PRELOAD_GZIP_KB` | `125` |
+| `MAX_TOTAL_CODE_GZIP_KB` | `428` |
+| `MAX_TOTAL_BUNDLE_GZIP_KB` | `442` |
 | `MAX_COMPONENT_LINES` | `400` |
 
 ## Forbidden Cold-Start Preload Chunks
 
 - `m3-color-engine`
+- `core-blueprints`
+- `registry-schema`
+- `wallpaper-db`
+- `opfs-idb-helpers`
+- `icons-secondary`
 - `WallpaperGalleryModal`
 - `PkgSceneBackdrop`
 - `pack-importer`

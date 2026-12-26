@@ -1,5 +1,5 @@
 import { ArrowCounterClockwise, Pause, Play, Plus, Trash } from '@phosphor-icons/react';
-import { type FormEvent, useEffect, useId, useState } from 'react';
+import { type FormEvent, useEffect, useId, useMemo, useState } from 'react';
 import { buildDateContext } from '@/services/context-bridge';
 import { useSettingsStore } from '@/stores/use-settings-store';
 import { Button, IconButton, Input } from '@/ui';
@@ -39,24 +39,72 @@ export function LiveClockBlock({ node }: BlockRenderProps<LiveClockBlockNode>) {
   const use24 = node.use24Hour ?? storeUse24;
   const showSec = node.showSeconds ?? storeShowSec;
 
+  const timeFormatter = useMemo(
+    () =>
+      new Intl.DateTimeFormat(undefined, {
+        hour: '2-digit',
+        minute: '2-digit',
+        ...(showSec ? { second: '2-digit' } : {}),
+        hour12: !use24,
+      }),
+    [use24, showSec],
+  );
+
+  const dateFormatter = useMemo(
+    () =>
+      new Intl.DateTimeFormat(undefined, {
+        weekday: 'short',
+        month: 'short',
+        day: 'numeric',
+      }),
+    [],
+  );
+
+  const worldClockFormatters = useMemo(
+    () =>
+      worldClocks.slice(0, 3).map((wc) => {
+        try {
+          return {
+            id: wc.id,
+            label: wc.label,
+            formatter: new Intl.DateTimeFormat(undefined, {
+              timeZone: wc.timeZone,
+              hour: '2-digit',
+              minute: '2-digit',
+              hour12: !use24,
+            }),
+          };
+        } catch {
+          return { id: wc.id, label: wc.label, formatter: null };
+        }
+      }),
+    [worldClocks, use24],
+  );
+
   useEffect(() => {
     if (!visible) return;
-    const id = setInterval(() => setNow(new Date()), showSec ? 1000 : 15_000);
-    return () => clearInterval(id);
+    setNow(new Date());
+    let timeoutId: ReturnType<typeof setTimeout> | null = null;
+    let intervalId: ReturnType<typeof setInterval> | null = null;
+    if (showSec) {
+      intervalId = setInterval(() => setNow(new Date()), 1000);
+    } else {
+      const delay = 60_000 - (Date.now() % 60_000) + 50;
+      timeoutId = setTimeout(() => {
+        timeoutId = null;
+        setNow(new Date());
+        intervalId = setInterval(() => setNow(new Date()), 60_000);
+      }, delay);
+    }
+    return () => {
+      if (timeoutId !== null) clearTimeout(timeoutId);
+      if (intervalId !== null) clearInterval(intervalId);
+    };
   }, [visible, showSec]);
 
-  const timeStr = now.toLocaleTimeString(undefined, {
-    hour: '2-digit',
-    minute: '2-digit',
-    ...(showSec ? { second: '2-digit' } : {}),
-    hour12: !use24,
-  });
+  const timeStr = timeFormatter.format(now);
   const dateCtx = buildDateContext(now);
-  const dateStr = now.toLocaleDateString(undefined, {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-  });
+  const dateStr = dateFormatter.format(now);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col justify-between gap-2">
@@ -75,20 +123,10 @@ export function LiveClockBlock({ node }: BlockRenderProps<LiveClockBlockNode>) {
         ) : null}
       </div>
 
-      {worldClocks.length > 0 ? (
+      {worldClockFormatters.length > 0 ? (
         <div className="omt-decl-world-clocks flex flex-wrap gap-2">
-          {worldClocks.slice(0, 3).map((wc) => {
-            let formatted = '';
-            try {
-              formatted = now.toLocaleTimeString(undefined, {
-                timeZone: wc.timeZone,
-                hour: '2-digit',
-                minute: '2-digit',
-                hour12: !use24,
-              });
-            } catch {
-              formatted = '--:--';
-            }
+          {worldClockFormatters.map((wc) => {
+            const formatted = wc.formatter ? wc.formatter.format(now) : '--:--';
             return (
               <div
                 key={wc.id}
@@ -176,6 +214,7 @@ export function CountdownViewBlock({ node }: BlockRenderProps<CountdownViewBlock
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           placeholder="Event..."
+          aria-label="Countdown event title"
           className="min-w-0 flex-1"
         />
         <Input
@@ -183,6 +222,7 @@ export function CountdownViewBlock({ node }: BlockRenderProps<CountdownViewBlock
           type="date"
           value={targetDate}
           onChange={(e) => setTargetDate(e.target.value)}
+          aria-label="Countdown target date"
           className="w-28 shrink-0"
         />
         <IconButton type="submit" size="sm" variant="tonal" aria-label="Add countdown">

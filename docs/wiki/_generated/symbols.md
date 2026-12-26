@@ -18,8 +18,9 @@ Compact AST-extracted export index for `src/` and `packages/widget-sdk/src/`.
 - `src/components/BgmPlayer.tsx`: `interface:BgmPlayerProps`, `default:BgmPlayer`
 - `src/components/CanvasContextMenu.tsx`: `interface:CanvasContextMenuProps`, `default fn:CanvasContextMenu`
 - `src/components/DesktopGrid.tsx`: `default:DesktopGrid`
+- `src/components/DesktopGridTile.tsx`: `interface:DesktopGridTileProps`, `fn:resolveDesktopItemLabel`, `const:DesktopGridTile`
 - `src/components/FloatingDock.tsx`: `interface:FloatingDockProps`, `fn:FloatingDock`
-- `src/components/LiveCanvasBackdrop.tsx`: `type:CanvasLiveMode`, `default fn:LiveCanvasBackdrop`
+- `src/components/LiveCanvasBackdrop.tsx`: `default fn:LiveCanvasBackdrop`, `re:CanvasLiveMode`
 - `src/components/ShortcutsModal.tsx`: `default fn:ShortcutsModal`
 - `src/components/ShowcaseController.tsx`: `default fn:ShowcaseController`
 - `src/components/ShowcaseOverlay.tsx`: `fn:ShowcaseOverlay`
@@ -39,7 +40,7 @@ Compact AST-extracted export index for `src/` and `packages/widget-sdk/src/`.
 - `src/components/debug/DebugSandboxTab.tsx`: `fn:DebugSandboxTab`
 - `src/components/debug/DebugStorageTab.tsx`: `fn:DebugStorageTab`
 - `src/components/debug/DebugTokensTab.tsx`: `fn:DebugTokensTab`
-- `src/components/debug/debug-diagnostics.ts`: `interface:LocalStorageEntryInfo`, `interface:ThemeTokenEntry`, `interface:StorageAndPermissionsReport`, `fn:isSensitiveStorageKey`, `fn:utf8ByteLength`, `fn:formatBytes`, `fn:getExtensionVersion`, `fn:inspectLocalStorageEntries`, `fn:collectThemeTokensSnapshot`, `fn:collectStorageAndPermissionsReport`, `fn:buildSanitizedDiagnosticsReport`
+- `src/components/debug/debug-diagnostics.ts`: `interface:LocalStorageEntryInfo`, `interface:ThemeTokenEntry`, `interface:StorageAndPermissionsReport`, `fn:isSensitiveStorageKey`, `fn:utf8ByteLength`, `fn:formatBytes`, `fn:inspectLocalStorageEntries`, `fn:collectThemeTokensSnapshot`, `fn:collectStorageAndPermissionsReport`, `fn:buildSanitizedDiagnosticsReport`, `re:getExtensionVersion`
 
 ## `src/components/developer`
 
@@ -47,8 +48,10 @@ Compact AST-extracted export index for `src/` and `packages/widget-sdk/src/`.
 
 ## `src/components/help`
 
+- `src/components/help/AiFeedbackCard.tsx`: `interface:AiFeedbackCardProps`, `fn:AiFeedbackCard`
 - `src/components/help/FaqPrivacyTab.tsx`: `fn:FaqPrivacyTab`
 - `src/components/help/FeedbackAboutTab.tsx`: `fn:FeedbackAboutTab`
+- `src/components/help/GitHubFeedbackCard.tsx`: `interface:GitHubFeedbackCardProps`, `fn:GitHubFeedbackCard`
 - `src/components/help/HelpCenterModal.tsx`: `type:HelpTabId`, `interface:HelpCenterModalProps`, `default fn:HelpCenterModal`
 - `src/components/help/QuickStartTab.tsx`: `interface:QuickStartTabProps`, `fn:QuickStartTab`
 - `src/components/help/ShortcutsTab.tsx`: `fn:ShortcutsTab`
@@ -119,6 +122,7 @@ Compact AST-extracted export index for `src/` and `packages/widget-sdk/src/`.
 - `src/components/wallpaper/WallpaperModeLinkCard.tsx`: `fn:WallpaperModeLinkCard`
 - `src/components/wallpaper/WallpaperPreviewBar.tsx`: `default fn:WallpaperPreviewBar`
 - `src/components/wallpaper/backdrop-utils.ts`: `fn:buildBackdropFilterStyle`, `fn:getBackdropFitStyles`, `fn:resolveOnlineBackdropUrl`
+- `src/components/wallpaper/live-canvas-renderer.ts`: `type:CanvasLiveMode`, `const:MATRIX_GLYPHS`, `const:LINK_DIST`, `const:LINK_DIST_SQ`, `const:CONSTELLATION_LINK_ALPHAS`, `const:CONSTELLATION_DOT_ALPHAS`, `const:STARFIELD_BUCKET_COUNT`, `const:STARFIELD_MAX_ALPHA`, `const:RAIN_BUCKET_ALPHAS`, `interface:CanvasParticle`, `interface:MeshFlowColors`, `fn:readThemeTokenColor`, `fn:quantizeBucket`, `fn:createCanvasParticles`, `fn:createPrecomputedStyles`, `fn:drawMeshFlowFrame`, `fn:drawConstellationFrame`, `fn:drawStarfieldFrame`, `fn:drawRainFrame`
 - `src/components/wallpaper/use-backdrop-media.ts`: `fn:useResolvedSystemMode`, `fn:useBackdropMediaLoaders`
 - `src/components/wallpaper/use-wallpaper-actions.ts`: `fn:useWallpaperActions`
 
@@ -215,7 +219,7 @@ Compact AST-extracted export index for `src/` and `packages/widget-sdk/src/`.
 - `src/themes/style-compiler.ts`: `type:ElementStyleScope`, `type:ElementPseudoState`, `interface:ParsedElementRuleMeta`, `interface:CompiledStyleResult`, `fn:encodeScopedTokenKey`, `fn:parseScopedTokenKey`, `fn:resolveEffectiveTokenOverrides`, `fn:buildElementRuleSelector`, `fn:parseElementRuleSelector`, `fn:compileElementStyleRules`, `fn:compileStyleSheet`
 - `src/themes/style-controls-catalog.ts`: `type:StyleControlKind`, `type:StyleControlGroupId`, `interface:StyleControlOption`, `interface:StyleControlDescriptor`, `interface:StyleControlGroup`, `const:STYLE_CONTROL_GROUPS`
 - `src/themes/style-recipes.ts`: `type:StyleRecipeId`, `interface:StyleRecipe`, `const:STYLE_RECIPES`
-- `src/themes/theme-bridge.ts`: `fn:subscribeThemeBridgeUpdates`, `fn:notifyThemeBridgeUpdated`, `fn:previewRootTokenOverride`
+- `src/themes/theme-bridge.ts`: `fn:getPreviewRevision`, `fn:subscribeThemeBridgeUpdates`, `fn:notifyThemeBridgeUpdated`, `fn:previewRootTokenOverride`
 - `src/themes/tokens-shared.ts`: `const:DEFAULT_SEED_COLOR`, `const:FONT_STACKS`, `fn:normalizeSeedHex`
 - `src/themes/types.ts`: `type:ThemeParadigm`, `type:ColorMode`, `type:ResolvedColorMode`, `type:M3Variant`, `type:FontFamilyPreference`, `type:TokenOverrideScope`, `interface:ThemeConfig`, `const:THEME_CSS_VARS`, `const:SLOT_CSS_VARS`, `const:ALL_STYLE_TOKEN_VARS`, `type:CoreThemeCssVar`, `type:SlotCssVar`, `type:StyleTokenVar`, `type:ScopedThemeCssVar`, `type:ThemeCssVar`, `type:ThemeTokens`, `interface:L1ThemeSnapshot`, `const:L1_SNAPSHOT_STORAGE_KEY`, `const:SAFE_STYLE_SESSION_KEY`, `re:isOmtPartId`, `re:OMT_PARTS`, `re:OmtPartId`
 - `src/themes/wallpaper-quantizer.ts`: `fn:extractSeedColorFromBlob`, `fn:extractSeedColorFromVideoBlob`, `fn:extractSeedColorFromUrl`, `fn:extractSeedColorForWallpaper`
@@ -238,13 +242,14 @@ Compact AST-extracted export index for `src/` and `packages/widget-sdk/src/`.
 
 ## `src/utils`
 
+- `src/utils/ai-feedback-prompt.ts`: `const:AI_FEEDBACK_PROTOCOL_VERSION`, `const:AI_FEEDBACK_FENCE_TAG`, `const:AI_FEEDBACK_AREAS`, `interface:BuildAiFeedbackPromptOptions`, `fn:buildAiFeedbackPrompt`
 - `src/utils/ambient-audio.ts`: `const:ambientAudio`
 - `src/utils/browser-permissions.ts`: `type:OptionalPermissionName`, `interface:BrowserBookmarkEntry`, `fn:hasOptionalPermission`, `fn:requestOptionalPermission`, `fn:hasOptionalOriginPermission`, `fn:requestOptionalOriginPermission`, `fn:removeOptionalPermission`, `fn:removeOptionalOriginPermission`, `fn:getAllGrantedPermissions`, `fn:getExtensionFaviconUrl`, `fn:fetchBrowserBookmarks`, `fn:fetchTopSites`
-- `src/utils/feedback-builder.ts`: `const:REPO_URL`, `const:DISCUSSIONS_URL`, `const:RELEASES_URL`, `const:PRIVACY_URL`, `const:MAX_ISSUE_URL_LENGTH`, `fn:buildCompactDiagnosticsSummary`, `fn:buildBugReportIssueUrl`, `fn:buildFeatureRequestIssueUrl`, `fn:downloadSanitizedDiagnosticsJson`
+- `src/utils/feedback-builder.ts`: `const:REPO_URL`, `const:FEEDBACK_PORTAL_BASE_URL`, `const:FEEDBACK_ISSUES_URL`, `const:DISCUSSIONS_URL`, `const:RELEASES_URL`, `const:PRIVACY_URL`, `const:MAX_ISSUE_URL_LENGTH`, `fn:buildCompactDiagnosticsSummary`, `fn:buildBugReportIssueUrl`, `fn:buildFeatureRequestIssueUrl`, `fn:downloadSanitizedDiagnosticsJson`
 - `src/utils/icon-uri.ts`: `type:IconUriScheme`, `const:DEFAULT_ICON_CDN_BASE_URL`, `interface:ParsedIconUri`, `interface:ResolveIconUriOptions`, `interface:ResolvedPhosphorIcon`, `interface:ResolvedRemoteIcon`, `interface:ResolvedFallbackIcon`, `type:ResolvedIconUri`, `type:IconCacheResolver`, `fn:registerLocalPhosphorIcons`, `fn:getLocalPhosphorIcon`, `fn:registerIconCacheResolver`, `fn:parseIconUri`, `fn:resolveIconUri`, `fn:resolveIconUriAsync`, `fn:installIconL3Cache`, `fn:clearIconMemoryCache`
 - `src/utils/onboarding-storage.ts`: `const:ONBOARDING_STORAGE_KEY`, `type:OnboardingStatus`, `interface:OnboardingState`, `fn:getOnboardingState`, `fn:resolveInitialOnboardingState`, `fn:shouldShowOnboardingOnBoot`, `fn:hasWhatsNewVersion`, `fn:markOnboardingStatus`, `fn:markTourCompleted`, `fn:markWhatsNewSeen`
 - `src/utils/pack-path-utils.ts`: `fn:sanitizeRelativePackPath`, `interface:NormalizedPackInputFile`, `fn:stripCommonRootPrefix`, `fn:normalizePackDirectoryFiles`, `fn:getPackFileExtension`, `fn:guessPackMimeType`
-- `src/utils/runtime-globals.ts`: `interface:RuntimeStorageArea`, `interface:RuntimeStorageChange`, `interface:RuntimeStorageOnChanged`, `interface:RuntimePermissionsApi`, `interface:RuntimeBookmarkNode`, `interface:RuntimeChromeApi`, `fn:getChromeGlobal`, `fn:getAudioContextConstructor`
+- `src/utils/runtime-globals.ts`: `interface:RuntimeStorageArea`, `interface:RuntimeStorageChange`, `interface:RuntimeStorageOnChanged`, `interface:RuntimePermissionsApi`, `interface:RuntimeBookmarkNode`, `interface:RuntimeChromeApi`, `fn:getChromeGlobal`, `fn:getAudioContextConstructor`, `fn:getExtensionVersion`
 - `src/utils/safe-fetch.ts`: `const:SAFE_FETCH_DEFAULT_TIMEOUT_MS`, `const:SAFE_FETCH_MAX_TIMEOUT_MS`, `const:SAFE_FETCH_MAX_RESPONSE_BYTES`, `type:SafeFetchErrorCode`, `class:SafeFetchError`, `interface:SafeFetchRequest`, `interface:SafeFetchResponse`, `interface:SafeFetchUrlOptions`, `interface:SafeFetchOptions`, `fn:isPrivateOrLocalHost`, `fn:normalizeLanAllowlistEntry`, `fn:validateSafeFetchUrl`, `fn:safeFetch`
 - `src/utils/safe-math.ts`: `fn:evaluateSafeMath`
 - `src/utils/wallpaper-services.ts`: `interface:BingWallpaperData`, `const:ONLINE_WALLPAPER_URLS`, `fn:fetchBingWallpaper`
@@ -314,7 +319,7 @@ Compact AST-extracted export index for `src/` and `packages/widget-sdk/src/`.
 
 ## `src/widgets/sandbox`
 
-- `src/widgets/sandbox/WidgetConfigModal.tsx`: `interface:WidgetConfigModalProps`, `fn:buildResolvedWidgetConfig`, `fn:WidgetConfigModal`
+- `src/widgets/sandbox/WidgetConfigModal.tsx`: `interface:WidgetConfigModalProps`, `fn:WidgetConfigModal`, `re:buildResolvedWidgetConfig`
 - `src/widgets/sandbox/WidgetSandboxHost.tsx`: `interface:WidgetSandboxHostProps`, `default:WidgetSandboxHost`
 - `src/widgets/sandbox/capabilities/widget-fetch-proxy.ts`: `const:WIDGET_FETCH_MAX_TIMEOUT_MS`, `const:WIDGET_FETCH_MAX_RESPONSE_BYTES`, `class:WidgetFetchError`, `type:WidgetFetchRequest`, `interface:WidgetFetchResponse`, `interface:WidgetFetchOptions`, `fn:validateWidgetFetchUrl`, `fn:proxyWidgetFetch`, `re:isPrivateOrLocalHost`
 - `src/widgets/sandbox/capabilities/widget-storage.ts`: `const:WIDGET_KV_PREFIX`, `const:WIDGET_STORAGE_MAX_TOTAL_BYTES`, `const:WIDGET_STORAGE_MAX_KEY_BYTES`, `const:WIDGET_STORAGE_MAX_KEYS`, `type:JsonPrimitive`, `type:JsonValue`, `interface:WidgetStorageBackend`, `interface:WidgetStorageUsage`, `class:WidgetStorageError`, `fn:createDefaultStorageBackend`, `fn:buildWidgetKvKey`, `interface:WidgetStorageService`, `fn:createWidgetStorageService`, `const:defaultWidgetStorage`, `fn:clearWidgetInstanceStorage`
@@ -323,6 +328,7 @@ Compact AST-extracted export index for `src/` and `packages/widget-sdk/src/`.
 - `src/widgets/sandbox/protocol.ts`: `const:SANDBOX_PROTOCOL_VERSION`, `const:SANDBOX_THEME_TOKEN_KEYS`, `type:SandboxThemeTokenKey`, `const:SandboxThemePayloadSchema`, `const:SandboxSizePayloadSchema`, `const:SandboxLifecyclePayloadSchema`, `const:SandboxConfigPayloadSchema`, `const:OmtReadyMessageSchema`, `const:OmtRpcStorageGetSchema`, `const:OmtRpcStorageSetSchema`, `const:OmtRpcStorageRemoveSchema`, `const:OmtRpcStorageClearSchema`, `const:OmtRpcFetchSchema`, `const:OmtRpcRequestMessageSchema`, `const:SandboxToHostMessageSchema`, `const:OmtInitMessageSchema`, `const:OmtThemeMessageSchema`, `const:OmtResizeMessageSchema`, `const:OmtLifecycleMessageSchema`, `const:OmtConfigMessageSchema`, `const:OmtRpcResponseMessageSchema`, `const:HostToSandboxMessageSchema`, `type:SandboxThemePayload`, `type:SandboxSizePayload`, `type:SandboxLifecyclePayload`, `type:SandboxConfigPayload`, `type:OmtReadyMessage`, `type:OmtRpcRequestMessage`, `type:SandboxToHostMessage`, `type:OmtInitMessage`, `type:OmtThemeMessage`, `type:OmtResizeMessage`, `type:OmtLifecycleMessage`, `type:OmtConfigMessage`, `type:OmtRpcResponseMessage`, `type:HostToSandboxMessage`, `fn:isOmtProtocolMessage`, `fn:parseSandboxToHostMessage`, `fn:parseHostToSandboxMessage`
 - `src/widgets/sandbox/theme-bridge.ts`: `fn:extractSandboxThemePayload`, `interface:SandboxThemeTarget`, `fn:broadcastThemeToSandboxes`, `fn:registerSandboxThemeTarget`, `fn:getActiveSandboxThemeTargetCount`
 - `src/widgets/sandbox/use-widget-sandbox-runtime.ts`: `interface:UseWidgetSandboxRuntimeParams`, `fn:useWidgetSandboxRuntime`
+- `src/widgets/sandbox/widget-config.ts`: `fn:buildResolvedWidgetConfig`
 - `src/widgets/sandbox/widget-pack-importer.ts`: `const:MAX_WIDGET_PACK_BYTES`, `const:MAX_WIDGET_PACK_FILES`, `const:ALLOWED_WIDGET_EXTENSIONS`, `type:WidgetPackInputFile`, `interface:WidgetPackImportResult`, `fn:isAllowedWidgetExtension`, `fn:sanitizeWidgetPackPath`, `fn:normalizeWidgetDirectoryFiles`, `fn:extractZipArchive`, `fn:importLocalWidgetFiles`, `fn:importJsWidgetFile`, `fn:importZipWidgetFile`, `fn:importLocalWidgetFile`, `fn:reloadLocalWidgetPack`, `re:deleteLocalWidgetPack`, `re:getLocalWidgetPackMeta`, `re:isWidgetOpfsAvailable`, `re:LOCAL_WIDGET_PACK_UPDATED_EVENT`, `re:LocalWidgetPackMeta`, `re:listLocalWidgetPacks`, `re:loadLocalWidgetPackFiles`, `re:StoredWidgetPackFile`
 - `src/widgets/sandbox/widget-pack-storage.ts`: `interface:StoredWidgetPackFile`, `interface:LocalWidgetPackMeta`, `const:LOCAL_WIDGET_PACK_UPDATED_EVENT`, `fn:isWidgetOpfsAvailable`, `fn:saveLocalWidgetPack`, `fn:loadLocalWidgetPackFiles`, `fn:listLocalWidgetPacks`, `fn:getLocalWidgetPackMeta`, `fn:deleteLocalWidgetPack`, `fn:notifyLocalWidgetPackUpdated`
 - `src/widgets/sandbox/zip-extractor.ts`: `interface:ExtractedZipEntry`, `interface:ExtractZipOptions`, `fn:extractZipArchiveEntries`
