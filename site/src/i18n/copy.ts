@@ -204,8 +204,8 @@ export const COPY = {
     coda: {
       sloganLine: '生来顺手，生而由你。',
       sloganSub: 'Ready from tab one. Built to be yours.',
-      filmPending: '75 秒旗舰宣传片 · 即将于 B站首映',
-      filmLive: '观看 75 秒 B站旗舰宣传片',
+      filmPending: '100 秒旗舰宣传片 · 即将于 B站首映',
+      filmLive: '观看 100 秒 B站旗舰宣传片',
       wishLink: '想要什么小组件？去 GitHub 许愿（高赞直推 OTA）',
       ctaEdge: '安装 Edge 扩展',
       ctaChromePending: 'Chrome 离线直装',
@@ -438,8 +438,8 @@ export const COPY = {
     coda: {
       sloganLine: 'Ready from tab one. Built to be yours.',
       sloganSub: '生来顺手，生而由你。',
-      filmPending: '75-second showcase film · Premiering soon on Bilibili',
-      filmLive: 'Watch the 75-second showcase film on Bilibili',
+      filmPending: '100-second showcase film · Premiering soon on Bilibili',
+      filmLive: 'Watch the 100-second showcase film on Bilibili',
       wishLink: 'Request a widget on GitHub (top votes ship via OTA)',
       ctaEdge: 'Install on Edge',
       ctaChromePending: 'Chrome Direct ZIP',

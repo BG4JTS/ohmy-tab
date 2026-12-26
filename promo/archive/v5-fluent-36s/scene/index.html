@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080, initial-scale=1.0" />
+    <title>OhMyTab v1.1.0 — v6 One-Take 3D Architectural Fly-Through</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main id="canvas">
+      <!-- Dynamic Sky / Studio Atmosphere -->
+      <div id="sky-bg"></div>
+
+      <!-- Synchronized 6-DOF 3D Spatial Particles, Light Beams & Speed Depth Canvas -->
+      <canvas id="space-fx" width="1920" height="1080"></canvas>
+
+      <!-- Full-Bleed Wallpaper Engine Portal World (Seamless inside Station 2->3) -->
+      <div id="we-portal-layer">
+        <img id="we-frame-img" alt="" />
+        <img id="we-glass-ui" alt="" />
+        <div id="we-scrim"></div>
+        <div id="we-hud-title">
+          <div class="we-h1">Wallpaper Engine</div>
+          <div class="we-h2">原生 .pkg WebGL2 · 无需客户端</div>
+        </div>
+        <div id="we-space-bar">SPACE · 沉浸</div>
+        <div id="we-gpu-pill"><span class="g-dot"></span> 切后台 · 0% GPU</div>
+      </div>
+
+      <!-- ═══ UNIFIED SINGLE 3D WORLD (Z = 0 to Z = -18000px, ZERO HARD CUTS) ═══ -->
+      <div id="viewport-3d">
+        <div id="camera-3d">
+          <div id="world-3d">
+            <!-- Continuous Architectural Floor Grid Ribbon spanning the whole corridor -->
+            <div id="corridor-floor"></div>
+
+            <!-- STATION 0 (Z = -600): 50x Sculpture Portal + Orbiting Chaos Debris -->
+            <div id="st-0-counter" class="w-node">
+              <div class="s0-tag">NEW TAB · EVERY SINGLE DAY</div>
+              <div class="s0-num-row">
+                <span id="s0-num">50</span><span class="s0-x">×</span>
+              </div>
+              <div class="s0-sub">你每天打开新标签页五十次</div>
+              <!-- Floating 3D Pain Debris around the 50x sculpture -->
+              <div class="debris d-red d1">99+</div>
+              <div class="debris d-orange d2">AD</div>
+              <div class="debris d-red d3">热搜</div>
+              <div class="debris d-spin d4"></div>
+              <div class="debris d-lock d5">
+                <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <rect x="4" y="11" width="16" height="10" rx="2" />
+                  <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+                </svg>
+              </div>
+              <div class="debris d-spin d6"></div>
+            </div>
+
+            <!-- STATION 0B (Z = -2100): Iconic 3D Giant Fluent Toggle Portal -->
+            <div id="st-0-toggle" class="w-node">
+              <span class="s0-brand">OhMyTab</span>
+              <div id="s0-toggle-pill">
+                <div id="s0-toggle-thumb"></div>
+              </div>
+            </div>
+
+            <!-- STATION 1A (Z = -3500 .. -4700): 8 Glass Tab Archways + Blinking Eye Sculpture -->
+            <div id="st-1-tunnel" class="w-node">
+              <div class="arch-gate ag1"></div>
+              <div class="arch-gate ag2"></div>
+              <div class="arch-gate ag3"></div>
+              <div class="arch-gate ag4"></div>
+              <div class="arch-gate ag5"></div>
+              <div class="arch-gate ag6"></div>
+              <div id="s1-eye-card">
+                <svg width="480" height="220" viewBox="0 0 480 220" fill="none" aria-hidden="true">
+                  <path id="eye-top" d="M 24 110 Q 240 6 456 110" stroke="#111318" stroke-width="9" stroke-linecap="round" />
+                  <path id="eye-bot" d="M 24 110 Q 240 214 456 110" stroke="#111318" stroke-width="9" stroke-linecap="round" />
+                  <circle id="eye-iris" cx="240" cy="110" r="48" fill="#2563eb" />
+                  <circle id="eye-pupil" cx="240" cy="110" r="18" fill="#111318" />
+                </svg>
+                <div class="s1-metric"><span class="m-blue">16ms</span> <small>vs</small> 300ms 眨眼</div>
+              </div>
+            </div>
+
+            <!-- STATION 1B (Z = -5800): 3D Weight Collision — 18.47 KB Sphere vs MB Monolith -->
+            <div id="st-1-weight" class="w-node">
+              <div id="s1-monolith">
+                <div class="mono-face mf-f"><span>MB</span><small>臃肿扩展</small></div>
+                <div class="mono-face mf-r"></div>
+                <div class="mono-face mf-t"></div>
+              </div>
+              <div id="s1-sphere">
+                <strong>18.47</strong>
+                <span>KB</span>
+              </div>
+            </div>
+
+            <!-- STATION 2 (Z = -8400): 3D Floating Living Modular UI Plaza (Real Z-extruded tiles!) -->
+            <div id="st-2-plaza" class="w-node">
+              <div id="plaza-board">
+                <div id="pl-clock" class="pl-tile">
+                  <div class="pl-time">09:30</div>
+                  <div class="pl-date">12月20日 · 周日</div>
+                </div>
+                <div id="pl-omni" class="pl-tile">
+                  <span class="pl-eng">Google</span>
+                  <span class="pl-ph">搜索、= 计算 或 &gt; 命令...</span>
+                  <span class="pl-btn">→</span>
+                </div>
+                <div id="pl-apps">
+                  <div class="pl-app">G</div>
+                  <div class="pl-app a-pink">哔</div>
+                  <div class="pl-app a-teal">F</div>
+                  <div class="pl-app a-ind">L</div>
+                  <div class="pl-app a-sky">M</div>
+                  <div class="pl-app a-blu">T</div>
+                </div>
+                <div id="pl-bento">
+                  <div class="pl-card">
+                    <div class="plc-h"><span>✦ 今日运势</span><em>再抽一签</em></div>
+                    <div class="plc-badge">上上签 · 灵感爆棚</div>
+                    <div class="plc-m">宜：散步吹风 · 忌：忘写单测</div>
+                  </div>
+                  <div class="pl-card">
+                    <div class="plc-h"><span>⚡ 今天吃什么</span><em>换一个</em></div>
+                    <div class="plc-meal">兰州拉面</div>
+                  </div>
+                  <div class="pl-card">
+                    <div class="plc-h"><span>☑ 待办清单</span><em>3</em></div>
+                    <div class="plc-t done">打磨 3D 运镜细节</div>
+                    <div class="plc-t">午休喝杯冰美式</div>
+                    <div class="plc-t">早点下班吹吹风</div>
+                  </div>
+                </div>
+              </div>
+              <div id="plaza-caption">Zen Bento</div>
+              <div id="plaza-pkg-gate">scene.pkg</div>
+            </div>
+
+            <!-- STATION 3A (Z = -11400): Floating X-Ray Security Monolith (02 + manifest.json) -->
+            <div id="st-3-security" class="w-node">
+              <div class="s3-tag">manifest.json · MV3</div>
+              <div class="s3-row">
+                <div class="s3-num">02</div>
+                <div class="s3-right">
+                  <div class="s3-code">
+                    <span class="ck">"permissions"</span>: [<span class="cv">"storage"</span>, <span class="cv">"unlimitedStorage"</span>]
+                  </div>
+                  <div class="s3-locks">
+                    <div class="s3-lk" id="s3-lk-1">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
+                      书签 · 默认锁闭
+                    </div>
+                    <div class="s3-lk" id="s3-lk-2">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
+                      常用站点 · 默认锁闭
+                    </div>
+                    <div class="s3-lk" id="s3-lk-3">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
+                      图标 · 默认锁闭
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- STATION 3B (Z = -13000): True 3D Glass Sandbox Vault + 0 Trackers Laser -->
+            <div id="st-3-sandbox" class="w-node">
+              <div id="vault-cube">
+                <div class="vf v-front"><span>SANDBOX</span></div>
+                <div class="vf v-back"></div>
+                <div class="vf v-left"></div>
+                <div class="vf v-right"></div>
+                <div class="vf v-top"></div>
+                <div class="vf v-bot"></div>
+                <div class="vault-core">第三方小组件</div>
+              </div>
+              <div class="s3-vault-title">Null-Origin 隔离沙箱</div>
+              <div class="s3-laser">0 Trackers · 零遥测 · 商店零 eval 合规</div>
+            </div>
+
+            <!-- STATION 4A (Z = -14600): Living 3D Interactive Widgets Corridor -->
+            <div id="st-4-widgets" class="w-node">
+              <div class="s4-omni">
+                <span class="s4-ctag">即时计算</span>
+                <span id="s4-expr">= 299 * 0.85</span>
+                <span id="s4-ans">= 254.15</span>
+              </div>
+              <div class="s4-pair">
+                <div id="s4-fortune">
+                  <div class="f4-front">✦ 今日运势</div>
+                  <div class="f4-back">
+                    <span>上上签</span>
+                    <strong>灵感爆棚</strong>
+                    <small>忌：周五下午上线</small>
+                  </div>
+                </div>
+                <div class="s4-meal">
+                  <div class="m4-h">⚡ 今天吃什么</div>
+                  <div class="m4-win">
+                    <div id="s4-reel">
+                      <div>黄焖鸡米饭</div>
+                      <div>寿司便当</div>
+                      <div>牛肉汉堡</div>
+                      <div class="m4-win-txt">兰州拉面</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- STATION 4B (Z = -16100): Liquid Morphing Pro CSS Hero Sculpture + Dev Mode Rail -->
+            <div id="st-4-liquid" class="w-node">
+              <div id="liq-card">
+                <div class="liq-badge">data-omt-part="widget-card"</div>
+                <div class="liq-clock">09:30</div>
+                <div class="liq-bar"></div>
+                <div class="liq-row"><span></span><span></span><span></span></div>
+              </div>
+              <div class="liq-side">
+                <div id="liq-name">瑞士极简</div>
+                <div id="liq-css">--omt-radius-card: 4px;</div>
+                <div class="liq-dev">
+                  <span id="ld-0">严格本地</span>
+                  <span id="ld-1">域名白名单</span>
+                  <span id="ld-2">实验沙箱</span>
+                  <span class="ld-kill">KILL SWITCH</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- STATION 5 (Z = -17800): True 3D Orbital Ecosystem Ring + Final Porcelain Monolith -->
+            <div id="st-5-orbit" class="w-node">
+              <div class="orbit-ring or-1"></div>
+              <div class="orbit-ring or-2"></div>
+              <div class="eco-orb eo1">30+ 声明式组件</div>
+              <div class="eco-orb eo2">免审 OTA 热更</div>
+              <div class="eco-orb eo3">Glance 兼容</div>
+              <div class="eco-orb eo4">Homepage 兼容</div>
+              <div class="eco-orb eo5">RSS / OPML</div>
+              <div class="eco-orb eo6">Adaptive Cards</div>
+              <div class="eco-orb eo7">@ohmytab/widget-sdk</div>
+              <div class="eco-orb eo8">GPL-3.0 开源共建</div>
+              <div id="st-5-core">
+                <div class="coda-icon-box">
+                  <img src="/icon/128.png" alt="OhMyTab" />
+                </div>
+                <h1>生来顺手，生而由你。</h1>
+                <p>OhMyTab v1.1 &nbsp;·&nbsp; Chrome &amp; Edge &nbsp;·&nbsp; GPL-3.0 开源</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Subtle Cinema Vignette & Grain -->
+      <div id="vignette"></div>
+      <div id="film-grain"></div>
+    </main>
+
+    <div id="preview-bar">
+      <button id="preview-play" type="button">Play</button>
+      <input id="preview-range" type="range" min="0" max="36" step="0.016666" value="0" />
+      <span id="preview-time">00.00s</span>
+    </div>
+
+    <script type="module" src="./director.js"></script>
+  </body>
+</html>
