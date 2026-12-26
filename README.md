@@ -117,6 +117,41 @@ We don't put "fast and private" in marketing copy and hope for the best. Every c
 | **Minimal Permissions**    | Default manifest contains **only** `storage` & `unlimitedStorage`; `bookmarks`, `topSites`, `favicon` stay strictly opt-in                                      |
 | **Zero-Slop Automated QA** | 36-combo WCAG AA contrast matrix + static design hygiene (`<= 400` lines/component, zero hardcoded hex) + 5-check i18n audit + Playwright zero-overlap & Axe    |
 
+### Self-Audit & Hardening Snapshot (`5e62278` → `9bf6de6`)
+
+We regularly put OhMyTab through reproducible self-audits (`pnpm gate`, `pnpm audit:knip`, `pnpm audit:slop`, and Vitest v8 coverage) rather than letting technical debt pile up quietly. Here is the latest Before / After snapshot after our security and code-health pass (4 commits: `4f7bda8` → `9bf6de6`):
+
+```mermaid
+xychart-beta
+    title "Core Security & Parser Branch Coverage (%) — Before vs After"
+    x-axis ["host-bridge", "protocol", "desktop-slice", "yaml-codec", "tex-decoder", "lz4", "contrast", "pack-importer"]
+    y-axis "Branch Coverage (%)" 0 --> 100
+    bar [27.08, 42.85, 41.79, 47.44, 47.65, 50.00, 48.21, 50.61]
+    line [95.83, 95.23, 87.56, 92.33, 81.27, 85.71, 96.42, 73.15]
+```
+
+<sub>Chart legend: **Bars** = Before (`5e62278`) · **Line** = After (`9bf6de6`). All numbers are reproduced directly from Vitest v8 coverage.</sub>
+
+| Area                       | Metric                                               |  Before (`5e62278`) |        After (`9bf6de6`) | Change                    |
+| :------------------------- | :--------------------------------------------------- | ------------------: | -----------------------: | :------------------------ |
+| **Gate & Tests**           | `pnpm gate` (all 9 gates)                            |                   — |             **PASS (0)** | `429.28 KB / 435 KB` gzip |
+|                            | Vitest test suites / tests                           |        `43` / `223` |         **`43` / `255`** | `+32` tests (100% pass)   |
+|                            | Overall coverage (Lines / Branches)                  | `58.71%` / `46.73%` |  **`65.36%` / `52.20%`** | `+6.65%` / `+5.47%`       |
+| **Core Security Coverage** | `host-bridge.ts` (Lines / Branches)                  | `37.28%` / `27.08%` | **`100.00%` / `95.83%`** | `+62.72%` / `+68.75%`     |
+|                            | `protocol.ts` (Lines / Branches)                     | `68.75%` / `42.85%` | **`100.00%` / `95.23%`** | `+31.25%` / `+52.38%`     |
+|                            | `css-sanitizer.ts` (Lines / Branches)                | `85.22%` / `79.71%` |  **`90.61%` / `81.16%`** | `+5.39%` / `+1.45%`       |
+|                            | `pack-importer.ts` (Lines / Branches)                | `58.33%` / `50.61%` |  **`79.03%` / `73.15%`** | `+20.70%` / `+22.54%`     |
+|                            | `safe-fetch.ts` (Lines / Branches)                   | `91.70%` / `83.46%` |  **`93.17%` / `84.27%`** | `+1.47%` / `+0.81%`       |
+| **Static Hygiene & Slop**  | `as any` / `@ts-ignore` / security redlines          |                 `0` |                  **`0`** | Clean baseline preserved  |
+|                            | `as unknown as` type escapes                         |                `14` |                  **`0`** | `-100%`                   |
+|                            | High weak-assertion test files                       |                 `2` |                  **`0`** | `-100%`                   |
+|                            | Automated doc/naming drift flags                     |                 `1` |                  **`0`** | `-100%`                   |
+| **Dead Code (`knip`)**     | Unused files / duplicate exports / unlisted binaries |    `1` / `11` / `1` |      **`0` / `0` / `0`** | All cleared               |
+|                            | Unused exports / files with issues                   |        `189` / `82` |         **`122` / `57`** | `-67` exports (`-35.4%`)  |
+|                            | Unused runtime dependencies                          |                 `0` |                  **`0`** | Zero bloat                |
+
+<sub>Still tracked honestly as follow-up: `3` verified-benign `biome-ignore` suppressions (WebGL2 `gl.useProgram` & FLIP trigger), `1` Knip devDep false positive (`lefthook` invoked via YAML), `122` exported schema/public-surface symbols, and `22` logic modules over 400 lines slated for gradual decomposition.</sub>
+
 <details>
 <summary><strong>What OhMyTab Refuses to Ship</strong></summary>
 
