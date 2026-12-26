@@ -79,17 +79,27 @@ Consult the versioned prompt specifications in [`prompts/`](./prompts/README.md)
 
 ---
 
-## 6. Mandatory Quality Gate (`pnpm gate`)
+## 6. Risk-Tiered Quality Gate (`pnpm gate:smart` & `pnpm gate`)
 
-No task or PR is complete until `pnpm gate` passes all checks with zero errors:
+Use **`pnpm gate:smart`** (`scripts/smart-gate.mjs`) by default at the end of every task so verification matches the real blast radius of your diff (never over-testing non-runtime edits, never under-testing product code; fail-closed on unclassified files):
+
+| Tier   | Triggered By                                                                                                                                                                       | Executed Checks                                                                                            |
+| :----- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------- |
+| **T0** | Docs, `.agents/`, `prompts/`, `docs/wiki/`, `.gitignore`, `biome.json`, dev-only tooling configs & `devDependencies`                                                               | `pnpm check` (+ `pnpm audit:wiki` if wiki or `package.json` scripts changed)                               |
+| **T1** | `scripts/`, `registry/`, `site/`, `examples/`, `promo/`                                                                                                                            | `pnpm check` + targeted gate (`audit:wiki`, `validate:registry`, `site:build`, script syntax check)        |
+| **T2** | Scoped `src/`, `tests/`, `packages/widget-sdk/`, `public/_locales/`                                                                                                                | `check` + `typecheck` + `audit:wiki` + conditional `audit:hygiene` / `audit:i18n` + `vitest related --run` |
+| **T3** | `wxt.config.ts`, `tsconfig.json`, `vitest.config.ts`, `public/boot.js`, `public/*-sandbox.html`, `src/{entrypoints,stores,themes}/`, runtime `dependencies`, or unclassified paths | Full **`pnpm gate`** (+ `pnpm build:store && pnpm audit:budget:store` when sandbox/CSP changes)            |
+
+For **PR merges, releases, or explicit full verification** (or `--full`), run the full **`pnpm gate`** with zero errors:
 
 1. `pnpm check` — Biome formatting, lint, and a11y static rules (Gate 1)
 2. `pnpm typecheck` — Strict TypeScript verification (Gate 2)
 3. `pnpm audit:hygiene` — Static Design Hygiene audit: no hardcoded colors, no `transition-all`, no static widget IDs, no arbitrary z-index, `<= 400` line cap (Gate 6)
-4. `pnpm audit:wiki` — LLM Repo Wiki coverage, dead-link, privacy-leak, and AST index freshness audit (Gate 10)
-5. `pnpm validate:registry` — Marketplace registry schema & widget manifest validation
-6. `pnpm test:run` — Vitest unit, component & 36-combo WCAG AA contrast matrix (Gates 3 & 7)
-7. `pnpm build` — WXT Chromium MV3 production build (Gate 4)
-8. `pnpm audit:budget` — Bundle gzip size budget, cold-start preload guard & Manifest permission/CSP audit (Gate 5)
+4. `pnpm audit:i18n` — Static 5-check i18n parity, dead-key, and core-budget audit
+5. `pnpm audit:wiki` — LLM Repo Wiki coverage, dead-link, privacy-leak, and AST index freshness audit (Gate 10)
+6. `pnpm validate:registry` — Marketplace registry schema & widget manifest validation
+7. `pnpm test:run` — Vitest unit, component & 36-combo WCAG AA contrast matrix (Gates 3 & 7)
+8. `pnpm build` — WXT Chromium MV3 production build (Gate 4)
+9. `pnpm audit:budget` — Bundle gzip size budget, cold-start preload guard & Manifest permission/CSP audit (Gate 5)
 
 For UI/CSS/layout changes, also run `pnpm gate:visual` (Gates 8 & 9: Playwright real-Chromium zero-overlap / no-crush / hit-test audit, visual regression baselines & Axe A11y).

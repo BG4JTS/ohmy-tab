@@ -1,0 +1,49 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": [
+    "src/entrypoints/newtab/main.tsx!",
+    "public/boot.js!",
+    "packages/widget-sdk/src/index.ts!",
+    "packages/widget-sdk/build.mjs",
+    "scripts/*.mjs",
+    "site/src/main.tsx",
+    "site/vite.config.ts",
+    "e2e/**/*.spec.ts",
+    "wxt.config.ts",
+    "vitest.config.ts",
+    "playwright.config.ts"
+  ],
+  "project": [
+    "src/**/*.{ts,tsx}",
+    "packages/widget-sdk/src/**/*.ts",
+    "scripts/*.mjs",
+    "site/src/**/*.{ts,tsx}",
+    "tests/**/*.{ts,tsx}",
+    "e2e/**/*.ts"
+  ],
+  "paths": {
+    "@/*": ["src/*"],
+    "@omt/*": ["src/*"],
+    "@registry/*": ["registry/*"]
+  },
+  "ignore": [
+    ".audit/**",
+    ".agents/**",
+    ".output/**",
+    ".wxt/**",
+    "_site/**",
+    "site/dist/**",
+    "promo/**",
+    "examples/**",
+    "registry/**",
+    "docs/**"
+  ],
+  "ignoreDependencies": [
+    "@stryker-mutator/vitest-runner",
+    "@vitest/coverage-v8",
+    "@wxt-dev/module-react",
+    "jsdom",
+    "tailwindcss"
+  ],
+  "ignoreBinaries": ["vite"]
+}

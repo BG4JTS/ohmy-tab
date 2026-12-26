@@ -7,7 +7,13 @@
   },
   "files": {
     "ignoreUnknown": true,
-    "includes": ["**", "!playwright-report", "!test-results", "!docs/wiki/_generated"]
+    "includes": [
+      "**",
+      "!playwright-report",
+      "!test-results",
+      "!docs/wiki/_generated",
+      "!promo/archive"
+    ]
   },
   "formatter": {
     "enabled": true,

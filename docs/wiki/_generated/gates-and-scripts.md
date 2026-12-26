@@ -26,6 +26,9 @@
 | `pnpm audit:budget:store` | `node scripts/quality-gate.mjs --profile=store` |
 | `pnpm audit:hygiene` | `node scripts/design-hygiene-gate.mjs` |
 | `pnpm audit:i18n` | `node scripts/i18n-audit-gate.mjs` |
+| `pnpm audit:knip` | `knip` |
+| `pnpm audit:mutate` | `stryker run` |
+| `pnpm audit:slop` | `node .agents/skills/anti-slop-audit/scripts/hard-scan.mjs` |
 | `pnpm audit:wiki` | `node scripts/wiki-audit-gate.mjs` |
 | `pnpm wiki:sync` | `node scripts/wiki-sync.mjs` |
 | `pnpm validate:registry` | `node scripts/validate-registry.mjs` |
@@ -33,6 +36,7 @@
 | `pnpm site:build` | `tsc -p site/tsconfig.json --noEmit && vite build site --config site/vite.config.ts` |
 | `pnpm pages:assemble` | `node scripts/assemble-pages.mjs` |
 | `pnpm gate` | `pnpm check && pnpm typecheck && pnpm audit:hygiene && pnpm audit:i18n && pnpm audit:wiki && pnpm validate:registry && pnpm test:run && pnpm build && pnpm audit:budget` |
+| `pnpm gate:smart` | `node scripts/smart-gate.mjs` |
 | `pnpm gate:visual` | `playwright test` |
 | `pnpm validate:commit` | `node scripts/validate-commit-msg.mjs` |
 | `pnpm postinstall` | `wxt prepare` |

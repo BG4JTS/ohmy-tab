@@ -12,6 +12,14 @@ coverage/
 test-results/
 playwright-report/
 
+# Anti-slop audit reports & Stryker mutation testing artifacts
+.audit/
+.stryker-tmp/
+
+# Promo video capture cache, local reference media & rendered outputs
+promo/.cache/
+promo/assets/
+
 # Internal planning & PRD docs (only docs/wiki/ is tracked)
 docs/*
 !docs/wiki/

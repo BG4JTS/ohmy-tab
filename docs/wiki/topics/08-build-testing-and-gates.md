@@ -45,6 +45,7 @@ See `docs/wiki/_generated/gates-and-scripts.md` for exact current thresholds and
 
 ## 4. Utility Scripts (`scripts/`)
 
+- `scripts/smart-gate.mjs`: Risk-tiered, diff-aware quality gate router (`pnpm gate:smart`, supports `--dry-run`, `--base <ref>`, `--files <csv>`, `--full`, `--visual`) mapping changed paths to T0–T3 verification sets.
 - `scripts/i18n-audit-gate.mjs`: Static 5-check i18n audit gate (`pnpm audit:i18n`).
 - `scripts/wiki-sync.mjs`: Zero-dependency static extractor generating `docs/wiki/_generated/*.md` (`pnpm wiki:sync`, supports `--check`).
 - `scripts/wiki-audit-gate.mjs`: Gate 10 anti-drift & privacy audit (`pnpm audit:wiki`, supports `--diff-base <ref>` / `--staged`).
