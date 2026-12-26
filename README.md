@@ -112,10 +112,29 @@ We don't put "fast and private" in marketing copy and hope for the best. Every c
 | Principle                  | Enforced Invariant                                                                                                                                              |
 | :------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Zero-FOUC Cold Start**   | Synchronous `public/boot.js` (`<= 1.5 KB` raw) paints accurate tokens on frame 1 (`< 16ms`) before React mounts                                                 |
-| **Ruthless Bundle Budget** | Entry JS `<= 32 KB` gzip · Single chunk `<= 80 KB` gzip · Total code `<= 435 KB` gzip · Total bundle `<= 450 KB` gzip (with build-time Phosphor weight pruning) |
+| **Ruthless Bundle Budget** | Cold-start preload `<= 125 KB` gzip · Entry JS `<= 32 KB` gzip · Single chunk `<= 80 KB` gzip · Total code `<= 428 KB` gzip · Total bundle `<= 442 KB` gzip (with build-time Phosphor pruning) |
 | **Strict Lazy Isolation**  | M3 color engine, `.pkg` WebGL2 renderer, Style Editor, YAML editor, wallpaper gallery, debug inspector & sandbox hosts are **forbidden** from cold preloads     |
 | **Minimal Permissions**    | Default manifest contains **only** `storage` & `unlimitedStorage`; `bookmarks`, `topSites`, `favicon` stay strictly opt-in                                      |
 | **Zero-Slop Automated QA** | 36-combo WCAG AA contrast matrix + static design hygiene (`<= 400` lines/component, zero hardcoded hex) + 5-check i18n audit + Playwright zero-overlap & Axe    |
+
+### Performance Update: _Swift & Still_ (`c707295` → `3d94fca`)
+
+Our 4-commit themed update series (**Swift & Still** — `4fd61e3` → `3d94fca`) cut cold-start preloads, tightened enforced bundle budgets, eliminated runtime frame/timer waste, and restored the full Playwright visual & accessibility gate — all while shipping AI feedback diagnostics in the same window:
+
+| Metric                                     |    Before (`c707295`) |                 After (`3d94fca`) | Change                   |
+| :----------------------------------------- | --------------------: | --------------------------------: | :----------------------- |
+| Cold-start JS modules (`newtab.html`)      |        `12` JS assets |         **`7` JS assets** (9 tot) | `-5` (`-41.7%`)          |
+| Cold-start total preload (`boot`+JS+CSS)   |        `128.14 KB` gz | **`113.16 KB` gz** (`<= 125` gate) | `-14.98 KB` (`-11.7%`)   |
+| Cold-start CSS (`newtab-*.css`)            | `61.91 KB` / `11.80` gz |      **`51.38 KB` / `10.18` gz** | `-10.53 KB` raw          |
+| `DeclarativeWidgetHost` chunk              | `58.51 KB` / `17.21` gz |       **`32.94 KB` / `9.92` gz** | `-43.7%` raw / `-42.4%` gz |
+| Total JS chunks / Phosphor `.es` micro-chunks |          `144` / `42` |  **`112` / `0`** (core+secondary) | `-32` chunks / `-42` split |
+| Total code (JS/CSS/HTML, Chrome Full)      | `434.60 KB` / `435` gz | **`418.46 KB` / `428` gz** (tight) | `-16.14 KB` (`9.54` head) |
+| Total package (Chrome Full)                | `448.88 KB` / `450` gz | **`432.74 KB` / `442` gz** (tight) | `-16.14 KB` (`9.26` head) |
+| `mesh-flow` `getComputedStyle` / frame     |              `3` / f |                     **`0` / f** | `-100%`                  |
+| Hidden-tab clock timer wakes               |          `1s` / `15s` |                   **`0` / min** | Paused when hidden       |
+| Automated suites (Vitest / Playwright)     |    `43` / `255` · E2E |   **`45` / `270` · `37/37` pass** | Full visual + perf green |
+
+<sub>Also landed in _Swift & Still_: single-write L1 theme deduplication, bounded 64-entry LRU cache + scoped `in-flight` request deduplication + memory-cached `local-kv` in `data-pipeline.ts`, cached FLIP `DOMRect` hit-testing with `React.memo` tile isolation, and `e2e/perf-budget.spec.ts` cold-start & drag long-task assertions.</sub>
 
 ### Self-Audit & Hardening Snapshot (`5e62278` → `9bf6de6`)
 
