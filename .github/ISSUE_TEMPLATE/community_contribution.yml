@@ -1,0 +1,50 @@
+name: Community Registry Contribution / 社区生态投稿
+description: Submit a theme preset, curated wallpaper, YAML blueprint, single-file widget, or translation / 投稿配色预设、壁纸、YAML 蓝图、单文件小组件或翻译。
+labels: ["registry"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        No Git required! Paste a snippet exported from OhMyTab's **Blueprint Editor** or **Pro CSS Studio**, or from the online **Widget Playground**.
+        无需会用 Git！直接粘贴来自扩展内置「分享给社区」或官网 Widget Playground 导出的片段即可。
+  - type: dropdown
+    id: tier
+    attributes:
+      label: Contribution Tier / 投稿类型
+      options:
+        - "L0 · Theme Seed / Preset (registry/presets.json)"
+        - "L0 · Curated Wallpaper (registry/wallpapers-curated.json)"
+        - "L0 · Translation / Copy Fix (src/i18n/ or public/_locales/)"
+        - "L1 · Declarative YAML Blueprint (registry/blueprints/*.yaml)"
+        - "L1 · Single-file JS Widget (// ==OhMyTabWidget==)"
+    validations:
+      required: true
+  - type: input
+    id: target_id
+    attributes:
+      label: ID / Name (suggested slug)
+      placeholder: e.g. seed-ocean-mist or daily-water-tracker
+    validations:
+      required: true
+  - type: textarea
+    id: snippet
+    attributes:
+      label: Exported JSON / YAML / JS Snippet
+      description: Paste the full snippet exported from OhMyTab or the Widget Playground.
+      render: yaml
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes & Preview Screenshot (optional)
+      placeholder: Briefly describe what it does or attach a screenshot.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Quick Checks
+      options:
+        - label: Contains no tracking pixels, secrets, or unsafe URLs
+          required: true
+        - label: I agree to share this contribution under GPL-3.0-or-later
+          required: true

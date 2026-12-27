@@ -134,6 +134,8 @@ export const EN_STYLE_EDITOR = {
   'styleEditor.pro.stylePack': 'Style Pack',
   'styleEditor.pro.copyPack': 'Copy omt-style1',
   'styleEditor.pro.copied': 'Copied!',
+  'styleEditor.pro.sharePreset': 'Share Preset',
+  'styleEditor.pro.sharedPreset': 'Opened!',
   'styleEditor.pro.importPack': 'Import Pack',
   'styleEditor.pro.importPlaceholder': 'Paste omt-style1:... or JSON style pack',
   'styleEditor.pro.applyPack': 'Apply',

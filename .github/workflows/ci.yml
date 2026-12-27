@@ -64,3 +64,34 @@ jobs:
           else
             node scripts/smart-gate.mjs --full
           fi
+
+      - name: Post Friendly Failure Summary
+        if: failure()
+        shell: bash
+        run: |
+          if ! node scripts/wiki-sync.mjs --check > /dev/null 2>&1; then
+            {
+              echo "### Generated Wiki Indexes Are Out of Date"
+              echo ""
+              echo "This failure includes stale files under \`docs/wiki/_generated/\`."
+              echo "Run one command locally and commit the updated files (no manual edits needed):"
+              echo ""
+              echo "\`\`\`bash"
+              echo "pnpm wiki:sync"
+              echo "\`\`\`"
+              echo ""
+              echo "Or run \`pnpm fix\` to both format with Biome and refresh \`docs/wiki/_generated/\`."
+              echo ""
+              echo "> **Note for maintainers**: You can also run \`pnpm wiki:sync\` on this branch before merging."
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            {
+              echo "### Quality Gate Needs Attention"
+              echo ""
+              echo "Check the **HOW:** and **FIX:** hints in the log above — most formatting issues can be resolved with:"
+              echo ""
+              echo "\`\`\`bash"
+              echo "pnpm fix && pnpm gate:smart"
+              echo "\`\`\`"
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi

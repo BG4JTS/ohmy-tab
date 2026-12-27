@@ -1,5 +1,12 @@
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import {
+  existsSync,
+  readdirSync,
+  readFileSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { join, relative } from 'node:path';
+import { createDiagnostic, printDiagnostics } from './lib/gate-reporter.mjs';
 
 const ROOT = process.cwd();
 const SRC_DIR = join(ROOT, 'src');
@@ -19,6 +26,42 @@ const EXPECTED_NAMESPACES = [
 
 const MAX_CORE_KEYS = 80;
 const MAX_CORE_RAW_BYTES = 4.5 * 1024;
+const LAZY_NAMESPACES = EXPECTED_NAMESPACES.filter((ns) => ns !== 'core');
+const FIX_MODE = process.argv.includes('--fix');
+
+function formatSingleQuotedTs(value) {
+  return `'${String(value)
+    .replaceAll('\\', '\\\\')
+    .replaceAll("'", "\\'")
+    .replaceAll('\r', '')
+    .replaceAll('\n', '\\n')}'`;
+}
+
+function appendMissingKeysToFile(filePath, missingEntries) {
+  if (missingEntries.length === 0 || !existsSync(filePath)) return 0;
+  const raw = readFileSync(filePath, 'utf8');
+  const closeIdx = raw.lastIndexOf('}');
+  if (closeIdx === -1) return 0;
+
+  const before = raw.slice(0, closeIdx);
+  const after = raw.slice(closeIdx);
+  const trimmedBefore = before.trimEnd();
+  const needsComma =
+    trimmedBefore.length > 0 &&
+    !trimmedBefore.endsWith('{') &&
+    !trimmedBefore.endsWith(',');
+
+  const eol = raw.includes('\r\n') ? '\r\n' : '\n';
+  const entryLines = missingEntries.map(
+    ([key, baseVal]) =>
+      `  ${formatSingleQuotedTs(key)}: ${formatSingleQuotedTs(`TODO: ${baseVal}`)},`,
+  );
+
+  const prefix = needsComma ? `${trimmedBefore},${eol}` : `${before}`;
+  const updated = `${prefix}${entryLines.join(eol)}${eol}${after}`;
+  writeFileSync(filePath, updated, 'utf8');
+  return missingEntries.length;
+}
 
 function walkSourceFiles(dir) {
   const results = [];
@@ -147,10 +190,19 @@ function collectDynamicPatterns(files) {
 }
 
 function runI18nAuditGate() {
-  const errors = [];
+  const diagnostics = [];
+  const fixedCounts = new Map();
 
   if (!existsSync(LOCALES_DIR)) {
-    console.error(`[FAIL] Missing locales directory: ${LOCALES_DIR}`);
+    printDiagnostics([
+      createDiagnostic({
+        rule: 'missing-locales-dir',
+        file: 'src/i18n/locales',
+        why: 'The i18n locales directory is missing.',
+        how: 'Restore src/i18n/locales/ from git history.',
+        fix: 'git checkout -- src/i18n/locales',
+      }),
+    ]);
     process.exit(1);
   }
 
@@ -160,7 +212,15 @@ function runI18nAuditGate() {
     .sort();
 
   if (!locales.includes(BASE_LOCALE)) {
-    errors.push(`[key-parity] Missing base locale directory "${BASE_LOCALE}".`);
+    diagnostics.push(
+      createDiagnostic({
+        rule: 'key-parity',
+        file: 'src/i18n/locales',
+        why: `Missing base locale directory "${BASE_LOCALE}" (source of truth for all keys).`,
+        how: `Ensure src/i18n/locales/${BASE_LOCALE}/ exists with all ${EXPECTED_NAMESPACES.length} namespace files.`,
+        fix: 'pnpm audit:i18n',
+      }),
+    );
   }
 
   // Load all (locale, namespace) dictionaries
@@ -172,29 +232,56 @@ function runI18nAuditGate() {
     const seenAcrossNs = new Map();
 
     for (const ns of EXPECTED_NAMESPACES) {
+      const relFile = `src/i18n/locales/${locale}/${ns}.ts`;
       const filePath = join(LOCALES_DIR, locale, `${ns}.ts`);
       if (!existsSync(filePath)) {
-        errors.push(
-          `[key-parity] Missing namespace file: src/i18n/locales/${locale}/${ns}.ts`,
+        diagnostics.push(
+          createDiagnostic({
+            rule: 'key-parity',
+            file: relFile,
+            why: `Locale "${locale}" is missing required namespace file "${ns}.ts".`,
+            how: `Copy src/i18n/locales/${BASE_LOCALE}/${ns}.ts to ${relFile} and translate values.`,
+            fix: 'pnpm audit:i18n',
+          }),
         );
         continue;
       }
 
       const { entries, duplicates } = parseLocaleDict(filePath);
       for (const dup of duplicates) {
-        errors.push(`[key-parity] Duplicate key "${dup}" inside ${locale}/${ns}.ts`);
+        diagnostics.push(
+          createDiagnostic({
+            rule: 'key-parity',
+            file: relFile,
+            why: `Duplicate key "${dup}" appears more than once in ${locale}/${ns}.ts.`,
+            how: `Keep only one "${dup}" entry in ${relFile}.`,
+            fix: 'pnpm audit:i18n',
+          }),
+        );
       }
 
       for (const [k, v] of entries) {
         if (v.trim().length === 0) {
-          errors.push(
-            `[key-parity] Empty translation for "${k}" in ${locale}/${ns}.ts`,
+          diagnostics.push(
+            createDiagnostic({
+              rule: 'key-parity',
+              file: relFile,
+              why: `Translation value for "${k}" is empty.`,
+              how: `Provide a non-empty string for "${k}" in ${relFile}.`,
+              fix: 'pnpm audit:i18n',
+            }),
           );
         }
         const prevNs = seenAcrossNs.get(k);
         if (prevNs) {
-          errors.push(
-            `[key-parity] Key "${k}" duplicated across namespaces "${prevNs}" and "${ns}" in ${locale}.`,
+          diagnostics.push(
+            createDiagnostic({
+              rule: 'key-parity',
+              file: relFile,
+              why: `Key "${k}" is duplicated across namespaces "${prevNs}" and "${ns}" in ${locale}.`,
+              how: `Rename one key or remove the duplicate from "${prevNs}.ts" or "${ns}.ts".`,
+              fix: 'pnpm audit:i18n',
+            }),
           );
         } else {
           seenAcrossNs.set(k, ns);
@@ -207,13 +294,32 @@ function runI18nAuditGate() {
       if (ns === 'core') {
         const rawBytes = statSync(filePath).size;
         if (entries.size > MAX_CORE_KEYS) {
-          errors.push(
-            `[core-budget] ${locale}/core.ts has ${entries.size} keys (limit <= ${MAX_CORE_KEYS}). Move non-Frame-1 strings to lazy namespaces.`,
+          diagnostics.push(
+            createDiagnostic({
+              rule: 'core-budget',
+              file: relFile,
+              why: `${locale}/core.ts has ${entries.size} keys (limit <= ${MAX_CORE_KEYS}); core loads eagerly on Frame 1.`,
+              how: [
+                'Move non-Frame-1 strings to one of the 8 lazy-loaded namespaces:',
+                `  ${LAZY_NAMESPACES.join(', ')}`,
+                "Then load it on demand via useI18n('<namespace>').",
+              ].join('\n'),
+              fix: 'pnpm audit:i18n',
+            }),
           );
         }
         if (rawBytes > MAX_CORE_RAW_BYTES) {
-          errors.push(
-            `[core-budget] ${locale}/core.ts is ${(rawBytes / 1024).toFixed(2)} KB raw (limit <= ${(MAX_CORE_RAW_BYTES / 1024).toFixed(1)} KB).`,
+          diagnostics.push(
+            createDiagnostic({
+              rule: 'core-budget',
+              file: relFile,
+              why: `${locale}/core.ts is ${(rawBytes / 1024).toFixed(2)} KB raw (limit <= ${(MAX_CORE_RAW_BYTES / 1024).toFixed(1)} KB).`,
+              how: [
+                'Move non-Frame-1 strings to one of the 8 lazy-loaded namespaces:',
+                `  ${LAZY_NAMESPACES.join(', ')}`,
+              ].join('\n'),
+              fix: 'pnpm audit:i18n',
+            }),
           );
         }
       }
@@ -235,27 +341,66 @@ function runI18nAuditGate() {
         if (locale === BASE_LOCALE) continue;
         const targetEntries = dicts.get(locale)?.get(ns);
         if (!targetEntries) continue;
+        const relFile = `src/i18n/locales/${locale}/${ns}.ts`;
+        const filePath = join(LOCALES_DIR, locale, `${ns}.ts`);
+        const missingForFile = [];
 
         for (const [key, baseVal] of baseEntries) {
           if (!targetEntries.has(key)) {
-            errors.push(
-              `[key-parity] Missing key "${key}" in ${locale}/${ns}.ts (present in ${BASE_LOCALE}/${ns}.ts).`,
+            if (FIX_MODE) {
+              missingForFile.push([key, baseVal]);
+              targetEntries.set(key, `TODO: ${baseVal}`);
+              continue;
+            }
+            diagnostics.push(
+              createDiagnostic({
+                rule: 'key-parity',
+                file: relFile,
+                why: `Missing translation key "${key}" (present in ${BASE_LOCALE}/${ns}.ts).`,
+                how: [
+                  `Add this entry to ${relFile}:`,
+                  `  ${formatSingleQuotedTs(key)}: ${formatSingleQuotedTs(`TODO: ${baseVal}`)},  // ${BASE_LOCALE}: ${JSON.stringify(baseVal)}`,
+                ].join('\n'),
+                fix: 'pnpm audit:i18n --fix',
+              }),
             );
             continue;
           }
           const basePh = extractPlaceholders(baseVal);
           const targetPh = extractPlaceholders(targetEntries.get(key));
           if (basePh.join(',') !== targetPh.join(',')) {
-            errors.push(
-              `[placeholder-parity] Key "${key}" in ${locale}/${ns}.ts has placeholders [${targetPh.join(', ')}], expected [${basePh.join(', ')}] from ${BASE_LOCALE}.`,
+            diagnostics.push(
+              createDiagnostic({
+                rule: 'placeholder-parity',
+                file: relFile,
+                why: `Key "${key}" has placeholders [${targetPh.join(', ')}], expected [${basePh.join(', ')}] from ${BASE_LOCALE}.`,
+                how: [
+                  `Preserve all placeholder names verbatim (${BASE_LOCALE}):`,
+                  `  ${formatSingleQuotedTs(key)}: ${JSON.stringify(baseVal)}`,
+                ].join('\n'),
+                fix: 'pnpm audit:i18n',
+              }),
             );
+          }
+        }
+
+        if (FIX_MODE && missingForFile.length > 0) {
+          const added = appendMissingKeysToFile(filePath, missingForFile);
+          if (added > 0) {
+            fixedCounts.set(relFile, added);
           }
         }
 
         for (const key of targetEntries.keys()) {
           if (!baseEntries.has(key)) {
-            errors.push(
-              `[key-parity] Extra undefined key "${key}" in ${locale}/${ns}.ts (not in ${BASE_LOCALE}/${ns}.ts).`,
+            diagnostics.push(
+              createDiagnostic({
+                rule: 'key-parity',
+                file: relFile,
+                why: `Extra key "${key}" is not defined in ${BASE_LOCALE}/${ns}.ts.`,
+                how: `Remove "${key}" from ${relFile}, or add the canonical English entry to src/i18n/locales/${BASE_LOCALE}/${ns}.ts.`,
+                fix: 'pnpm audit:i18n',
+              }),
             );
           }
         }
@@ -290,8 +435,19 @@ function runI18nAuditGate() {
         const usedDynamically = dynamicPatterns.some((re) => re.test(key));
         if (usedDynamically) continue;
 
-        errors.push(
-          `[dead-key-scan] Unused i18n key "${key}" in ${BASE_LOCALE}/${ns}.ts (not referenced in src/).`,
+        diagnostics.push(
+          createDiagnostic({
+            rule: 'dead-key-scan',
+            file: `src/i18n/locales/${BASE_LOCALE}/${ns}.ts`,
+            why: `Key "${key}" is not referenced anywhere in src/.`,
+            how: [
+              `If unused, remove "${key}" from ALL locales (${locales.join(', ')}).`,
+              'If referenced dynamically, ensure the call uses a template literal like t(`prefix.$' +
+                '{id}`)',
+              'so the static scanner can detect the pattern.',
+            ].join('\n'),
+            fix: 'pnpm audit:i18n',
+          }),
         );
       }
     }
@@ -315,8 +471,17 @@ function runI18nAuditGate() {
         file.rel === 'src/i18n/runtime.ts' &&
         (spec === './locales/en-US/core' || spec === '@/i18n/locales/en-US/core');
       if (!isAllowedFallback) {
-        errors.push(
-          `[no-eager-all-locales] Forbidden static locale import "${spec}" in ${file.rel}. Use lazy dynamic import() via src/i18n/runtime.ts.`,
+        diagnostics.push(
+          createDiagnostic({
+            rule: 'no-eager-all-locales',
+            file: file.rel,
+            why: `Static import "${spec}" pulls locale dictionaries into the cold-start bundle.`,
+            how: [
+              'Load dictionaries lazily via useI18n() or src/i18n/runtime.ts:',
+              "  const { t } = useI18n('widgets');",
+            ].join('\n'),
+            fix: 'pnpm audit:i18n',
+          }),
         );
       }
     }
@@ -337,11 +502,22 @@ function runI18nAuditGate() {
     }
   }
 
-  if (errors.length > 0) {
-    console.error(`\n[I18N AUDIT FAILED] ${errors.length} violation(s):`);
-    for (const err of errors) {
-      console.error(`  - ${err}`);
+  if (fixedCounts.size > 0) {
+    console.log('\n[AUTO-FIX] Inserted TODO placeholder entries:');
+    for (const [relFile, count] of fixedCounts.entries()) {
+      console.log(`  • ${relFile}: +${count} key(s)`);
     }
+    console.log(
+      '  Note: Run `pnpm exec biome check --write src/i18n/locales` if formatting differs.',
+    );
+  }
+
+  if (diagnostics.length > 0) {
+    printDiagnostics(diagnostics, {
+      banner: `[I18N AUDIT FAILED] ${diagnostics.length} violation(s):`,
+      footer:
+        'Tip: For missing translations in non-base locales, run `pnpm audit:i18n --fix` to insert TODO placeholders.',
+    });
     process.exit(1);
   }
 

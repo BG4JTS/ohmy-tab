@@ -1,7 +1,11 @@
-import { Check, Copy, DownloadSimple } from '@phosphor-icons/react';
+import { ArrowSquareOut, Check, Copy, DownloadSimple } from '@phosphor-icons/react';
 import { useState } from 'react';
 import type { NoParamMessageKey } from '@/i18n/types';
 import { useI18n } from '@/i18n/use-i18n';
+import {
+  buildPresetEntryJson,
+  buildPresetIssueUrl,
+} from '@/marketplace/registry-share';
 import type {
   DotfilesThemeConfig,
   StylePackDocument,
@@ -26,6 +30,20 @@ export function ProCssToolbar({
   const [packInput, setPackInput] = useState('');
   const [packError, setPackError] = useState('');
   const [copiedPack, setCopiedPack] = useState(false);
+  const [sharedPreset, setSharedPreset] = useState(false);
+
+  const handleSharePreset = async () => {
+    const snippet = buildPresetEntryJson(theme);
+    const url = buildPresetIssueUrl(theme);
+    try {
+      await navigator.clipboard?.writeText(snippet);
+      setSharedPreset(true);
+      setTimeout(() => setSharedPreset(false), 1800);
+    } catch {
+      // Clipboard may be restricted; still open the pre-filled issue link.
+    }
+    window.open(url, '_blank', 'noopener,noreferrer');
+  };
 
   const handleCopyPack = async () => {
     const code = encodeStylePackCode({
@@ -77,6 +95,12 @@ export function ProCssToolbar({
           <Button size="sm" variant="tonal" onClick={handleCopyPack}>
             {copiedPack ? <Check size={12} /> : <Copy size={12} />}
             {copiedPack ? t('styleEditor.pro.copied') : t('styleEditor.pro.copyPack')}
+          </Button>
+          <Button size="sm" variant="ghost" onClick={() => void handleSharePreset()}>
+            {sharedPreset ? <Check size={12} /> : <ArrowSquareOut size={12} />}
+            {sharedPreset
+              ? t('styleEditor.pro.sharedPreset')
+              : t('styleEditor.pro.sharePreset')}
           </Button>
           <Button
             size="sm"

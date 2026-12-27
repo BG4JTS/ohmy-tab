@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
+import { createDiagnostic, printDiagnostics } from './lib/gate-reporter.mjs';
 import {
   collectControlledSourceFiles,
   loadWikiTopics,
@@ -9,6 +10,52 @@ import {
   toPosix,
   WIKI_DIR,
 } from './wiki-sync.mjs';
+
+const FIX_MODE = process.argv.includes('--fix');
+
+const TOPIC_PREFIX_HINTS = [
+  ['src/themes/', 'docs/wiki/topics/03-theme-and-ui.md'],
+  ['src/ui/', 'docs/wiki/topics/03-theme-and-ui.md'],
+  ['src/styles/', 'docs/wiki/topics/03-theme-and-ui.md'],
+  ['src/components/style-editor/', 'docs/wiki/topics/03-theme-and-ui.md'],
+  ['src/stores/', 'docs/wiki/topics/02-state-and-storage.md'],
+  ['src/schemas/', 'docs/wiki/topics/02-state-and-storage.md'],
+  ['src/storage/', 'docs/wiki/topics/02-state-and-storage.md'],
+  ['src/wallpapers/', 'docs/wiki/topics/05-wallpaper-engine.md'],
+  ['src/widgets/', 'docs/wiki/topics/06-widgets-and-sandbox.md'],
+  ['packages/widget-sdk/', 'docs/wiki/topics/06-widgets-and-sandbox.md'],
+  ['src/marketplace/', 'docs/wiki/topics/07-marketplace-and-registry.md'],
+  ['registry/', 'docs/wiki/topics/07-marketplace-and-registry.md'],
+  ['src/components/debug/', 'docs/wiki/topics/01-runtime-and-boot.md'],
+  ['src/entrypoints/', 'docs/wiki/topics/01-runtime-and-boot.md'],
+  ['src/i18n/', 'docs/wiki/topics/01-runtime-and-boot.md'],
+  ['src/commands/', 'docs/wiki/topics/01-runtime-and-boot.md'],
+  ['src/services/', 'docs/wiki/topics/01-runtime-and-boot.md'],
+  ['src/utils/', 'docs/wiki/topics/01-runtime-and-boot.md'],
+  ['src/components/', 'docs/wiki/topics/04-desktop-grid-and-shell.md'],
+  ['src/hooks/', 'docs/wiki/topics/04-desktop-grid-and-shell.md'],
+  ['scripts/', 'docs/wiki/topics/08-build-testing-and-gates.md'],
+];
+
+function inferTopicForFile(relPath, topics) {
+  const matchedHint = TOPIC_PREFIX_HINTS.find(([prefix]) => relPath.startsWith(prefix));
+  if (matchedHint) return matchedHint[1];
+
+  const firstTwo = relPath.split('/').slice(0, 2).join('/');
+  for (const topic of topics) {
+    const covers = topic.meta?.covers ?? [];
+    if (covers.some((glob) => glob.startsWith(firstTwo))) {
+      return topic.relPath;
+    }
+  }
+  return 'docs/wiki/topics/04-desktop-grid-and-shell.md';
+}
+
+function suggestCoverGlob(relPath) {
+  const parts = relPath.split('/');
+  if (parts.length <= 2) return relPath;
+  return `${parts.slice(0, 2).join('/')}/**`;
+}
 
 const FORBIDDEN_PATTERNS = [
   {
@@ -192,15 +239,19 @@ function emitSemanticDriftAdvisory(topics) {
 
 function runWikiAuditGate() {
   const startMs = performance.now();
-  const violations = [];
+  const diagnostics = [];
 
   if (!existsSync(join(WIKI_DIR, 'INDEX.md'))) {
-    violations.push({
-      rule: 'missing-index',
-      file: 'docs/wiki/INDEX.md',
-      line: 1,
-      detail: 'Missing required LLM Repo Wiki entrypoint docs/wiki/INDEX.md.',
-    });
+    diagnostics.push(
+      createDiagnostic({
+        rule: 'missing-index',
+        file: 'docs/wiki/INDEX.md',
+        line: 1,
+        why: 'Missing required LLM Repo Wiki entrypoint docs/wiki/INDEX.md.',
+        how: 'Restore docs/wiki/INDEX.md from git history.',
+        fix: 'git checkout -- docs/wiki/INDEX.md',
+      }),
+    );
   }
 
   const topics = loadWikiTopics();
@@ -208,30 +259,51 @@ function runWikiAuditGate() {
 
   for (const topic of topics) {
     if (!topic.meta?.id || !topic.meta?.title || !topic.meta?.summary) {
-      violations.push({
-        rule: 'invalid-frontmatter',
-        file: topic.relPath,
-        line: 1,
-        detail: 'Topic frontmatter must declare id, title, summary, and covers.',
-      });
+      diagnostics.push(
+        createDiagnostic({
+          rule: 'invalid-frontmatter',
+          file: topic.relPath,
+          line: 1,
+          why: 'Topic frontmatter must declare id, title, summary, and covers.',
+          how: [
+            'Add valid YAML frontmatter at the top of the file:',
+            '  ---',
+            '  id: wiki.example',
+            '  title: Example Topic',
+            '  summary: One-line description.',
+            '  covers:',
+            '    - src/example/**',
+            '  ---',
+          ].join('\n'),
+          fix: 'pnpm audit:wiki',
+        }),
+      );
     } else if (seenIds.has(topic.meta.id)) {
-      violations.push({
-        rule: 'duplicate-topic-id',
-        file: topic.relPath,
-        line: 1,
-        detail: `Duplicate topic id "${topic.meta.id}".`,
-      });
+      diagnostics.push(
+        createDiagnostic({
+          rule: 'duplicate-topic-id',
+          file: topic.relPath,
+          line: 1,
+          why: `Duplicate topic id "${topic.meta.id}". Each wiki topic must have a unique id.`,
+          how: `Rename "id:" in ${topic.relPath} frontmatter.`,
+          fix: 'pnpm audit:wiki',
+        }),
+      );
     } else {
       seenIds.add(topic.meta.id);
     }
 
     if (!topic.meta?.covers || topic.meta.covers.length === 0) {
-      violations.push({
-        rule: 'empty-covers',
-        file: topic.relPath,
-        line: 1,
-        detail: 'Topic frontmatter must define at least one covers glob pattern.',
-      });
+      diagnostics.push(
+        createDiagnostic({
+          rule: 'empty-covers',
+          file: topic.relPath,
+          line: 1,
+          why: 'Topic frontmatter must define at least one covers glob pattern.',
+          how: 'Add a `covers:` list in frontmatter (e.g. `- src/my-module/**`).',
+          fix: 'pnpm audit:wiki',
+        }),
+      );
     }
   }
 
@@ -240,40 +312,86 @@ function runWikiAuditGate() {
   for (const relPath of sourceFiles) {
     const covered = topics.some((t) => t.matchers.some((rx) => rx.test(relPath)));
     if (!covered) {
-      violations.push({
-        rule: 'uncovered-source-file',
-        file: relPath,
-        line: 1,
-        detail:
-          'Source file is not covered by any docs/wiki/topics/*.md `covers:` glob.',
-      });
+      const suggestedTopic = inferTopicForFile(relPath, topics);
+      const suggestedGlob = suggestCoverGlob(relPath);
+      diagnostics.push(
+        createDiagnostic({
+          rule: 'uncovered-source-file',
+          file: relPath,
+          line: 1,
+          why: 'Every controlled source file must belong to a docs/wiki/topics/*.md `covers:` glob.',
+          how: [
+            `Likely owning topic: ${suggestedTopic}`,
+            'Add one of these lines under `covers:` in its frontmatter:',
+            `  - ${suggestedGlob}`,
+            `  (or exact path: - ${relPath})`,
+          ].join('\n'),
+          fix: 'pnpm wiki:sync && pnpm audit:wiki',
+        }),
+      );
     }
   }
 
   // Generated wiki freshness check
-  const { drifted } = syncWiki({ checkOnly: true });
-  for (const relPath of drifted) {
-    violations.push({
-      rule: 'stale-generated-wiki',
-      file: relPath,
-      line: 1,
-      detail: 'Generated wiki artifact is out of date. Run `pnpm wiki:sync`.',
-    });
+  const { drifted } = syncWiki({ checkOnly: !FIX_MODE });
+  if (FIX_MODE && drifted.length > 0) {
+    console.log(
+      `\n[AUTO-FIX] Regenerated ${drifted.length} stale file(s) under docs/wiki/_generated/:`,
+    );
+    for (const relPath of drifted) {
+      console.log(`  • ${relPath}`);
+    }
+  } else {
+    for (const relPath of drifted) {
+      diagnostics.push(
+        createDiagnostic({
+          rule: 'stale-generated-wiki',
+          file: relPath,
+          line: 1,
+          why: 'Auto-generated wiki index is out of date with current source files.',
+          how: 'Do NOT hand-edit files under docs/wiki/_generated/. Regenerate them automatically.',
+          fix: 'pnpm wiki:sync',
+        }),
+      );
+    }
   }
 
   // Dead links, phantom paths, internal plan/privacy leak checks
+  const rawLinkViolations = [];
   const allWikiFiles = collectMarkdownFiles(WIKI_DIR);
-  checkLinksAndPaths(violations, allWikiFiles);
+  checkLinksAndPaths(rawLinkViolations, allWikiFiles);
+  for (const v of rawLinkViolations) {
+    const howMap = {
+      'dead-wiki-link':
+        'Fix the relative markdown link target or remove the link if the file was moved/deleted.',
+      'phantom-code-path':
+        'Update the backticked repo path to match an existing file, or remove the stale reference.',
+      'internal-doc-reference':
+        'Remove references to internal planning/PRD docs so docs/wiki/ stays public-safe.',
+      'absolute-local-path':
+        'Replace local absolute filesystem paths with repo-relative paths.',
+    };
+    diagnostics.push(
+      createDiagnostic({
+        rule: v.rule,
+        file: v.file,
+        line: v.line,
+        why: v.detail,
+        how: howMap[v.rule] ?? 'Fix the wiki document issue reported above.',
+        fix: 'pnpm audit:wiki',
+      }),
+    );
+  }
 
   const elapsedMs = (performance.now() - startMs).toFixed(1);
   console.log(`\n=== OhMyTab Gate 10: LLM Repo Wiki Audit (${elapsedMs} ms) ===`);
 
-  if (violations.length > 0) {
-    console.error(`\n[WIKI AUDIT GATE FAILED] ${violations.length} violation(s):`);
-    for (const v of violations) {
-      console.error(`  [${v.rule}] ${v.file}:${v.line} — ${v.detail}`);
-    }
-    console.error('');
+  if (diagnostics.length > 0) {
+    printDiagnostics(diagnostics, {
+      banner: `[WIKI AUDIT GATE FAILED] ${diagnostics.length} violation(s):`,
+      footer:
+        'Tip: Run `pnpm fix` (runs Biome format + `pnpm wiki:sync`) to auto-fix formatting & stale generated wiki files.',
+    });
     process.exit(1);
   }
 

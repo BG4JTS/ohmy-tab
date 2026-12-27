@@ -1,6 +1,14 @@
-import { Check, Code, Plus, WarningCircle, X } from '@phosphor-icons/react';
+import {
+  ArrowSquareOut,
+  Check,
+  Code,
+  Plus,
+  WarningCircle,
+  X,
+} from '@phosphor-icons/react';
 import { useEffect, useId, useState } from 'react';
 import { useI18n } from '@/i18n/use-i18n';
+import { buildBlueprintIssueUrl } from '@/marketplace/registry-share';
 import type { WidgetTileSize } from '@/schemas/dotfiles-defaults';
 import { Badge, Button, Dialog, IconButton, SegmentedControl } from '@/ui';
 import { saveCustomDeclarativeSpec } from '@/widgets/declarative/core-blueprints';
@@ -147,6 +155,21 @@ function DeclarativeEditorModal({
     onClose();
   };
 
+  const [sharedCopied, setSharedCopied] = useState(false);
+
+  const handleShareToRegistry = async () => {
+    if (!parsedSpec || error) return;
+    const url = buildBlueprintIssueUrl(parsedSpec, sourceText, format);
+    try {
+      await navigator.clipboard?.writeText(sourceText);
+      setSharedCopied(true);
+      setTimeout(() => setSharedCopied(false), 1800);
+    } catch {
+      // Clipboard may be restricted; still open the pre-filled issue link.
+    }
+    window.open(url, '_blank', 'noopener,noreferrer');
+  };
+
   return (
     <Dialog
       open={open}
@@ -285,26 +308,48 @@ function DeclarativeEditorModal({
       </div>
 
       <footer
-        className="flex shrink-0 items-center justify-end gap-2 px-5 py-3"
+        className="flex shrink-0 items-center justify-between gap-2 px-5 py-3"
         style={{ borderTop: '1px solid var(--omt-outline-variant)' }}
       >
-        <Button size="sm" variant="secondary" pill onClick={onClose}>
-          {isZh ? '取消' : 'Cancel'}
-        </Button>
         <Button
           size="sm"
-          variant="primary"
+          variant="ghost"
           pill
           disabled={Boolean(error) || !parsedSpec}
-          onClick={handleSave}
+          onClick={() => void handleShareToRegistry()}
         >
-          {onSavedAndInstall ? (
-            <Plus size={13} weight="bold" aria-hidden="true" />
-          ) : (
+          {sharedCopied ? (
             <Check size={13} weight="bold" aria-hidden="true" />
+          ) : (
+            <ArrowSquareOut size={13} weight="bold" aria-hidden="true" />
           )}
-          {isZh ? '保存并添加到桌面' : 'Save & Add to Desktop'}
+          {sharedCopied
+            ? isZh
+              ? '已复制并打开投稿'
+              : 'Copied & Opening'
+            : isZh
+              ? '分享给社区'
+              : 'Share to Registry'}
         </Button>
+        <div className="flex items-center gap-2">
+          <Button size="sm" variant="secondary" pill onClick={onClose}>
+            {isZh ? '取消' : 'Cancel'}
+          </Button>
+          <Button
+            size="sm"
+            variant="primary"
+            pill
+            disabled={Boolean(error) || !parsedSpec}
+            onClick={handleSave}
+          >
+            {onSavedAndInstall ? (
+              <Plus size={13} weight="bold" aria-hidden="true" />
+            ) : (
+              <Check size={13} weight="bold" aria-hidden="true" />
+            )}
+            {isZh ? '保存并添加到桌面' : 'Save & Add to Desktop'}
+          </Button>
+        </div>
       </footer>
     </Dialog>
   );

@@ -1,0 +1,26 @@
+{
+  "themeSeeds": [
+    {
+      "id": "seed-morning-mist",
+      "name": { "en": "Morning Mist", "zh": "晨雾松蓝" },
+      "paradigm": "zen-bento",
+      "seedColor": "#4A6F82",
+      "tags": ["calm", "blue"]
+    }
+  ],
+  "workspaceTemplates": [
+    {
+      "id": "ws-minimal-focus",
+      "name": { "en": "Minimal Focus", "zh": "极简专注" },
+      "description": {
+        "en": "A calm desk with Clock, Pomodoro, and Daily Reflection.",
+        "zh": "只保留时钟、番茄钟与每日一句的极简桌面。"
+      },
+      "paradigm": "zen-bento",
+      "widgets": [
+        { "widgetId": "core-pomodoro", "size": "2x2" },
+        { "widgetId": "daily-reflection", "size": "4x2" }
+      ]
+    }
+  ]
+}

@@ -20,9 +20,11 @@ playwright-report/
 promo/.cache/
 promo/assets/
 
-# Internal planning & PRD docs (only docs/wiki/ is tracked)
+# Internal planning & PRD docs (only public docs are tracked)
 docs/*
 !docs/wiki/
+!docs/WIDGET-SDK.md
+!docs/good-first-issues.md
 
 # Logs & OS files
 *.log

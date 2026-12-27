@@ -1,5 +1,10 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { extname, join, relative } from 'node:path';
+import {
+  createDiagnostic,
+  printDiagnostics,
+  readSourceLine,
+} from './lib/gate-reporter.mjs';
 
 const ROOT = process.cwd();
 const SRC_DIR = join(ROOT, 'src');
@@ -104,18 +109,60 @@ const STATIC_WIDGET_ID_RE =
 const ARBITRARY_Z_CLASS_RE = /\bz-\[[^\]]+\]/g;
 const RAW_Z_INDEX_STYLE_RE = /\bzIndex\s*:\s*(?:-?\d+|['"]-?\d+['"])/g;
 
-function pushLineMatches(violations, rule, relPath, lines, regex, formatDetail) {
+const Z_INDEX_LADDER_GUIDE = [
+  'Use the project Z-index ladder (.omt-z-* classes or var(--omt-z-*)):',
+  '  .omt-z-backdrop (0)      < .omt-z-canvas (10)   < .omt-z-dock (20)',
+  '  .omt-z-omnibar (30)      < .omt-z-showcase-hud (35)',
+  '  .omt-z-popover (40)      < .omt-z-modal (50)    < .omt-z-inspector (60)',
+].join('\n');
+
+function suggestColorTokens(sourceLine, token) {
+  const ctx = String(sourceLine ?? '');
+  if (/\bbg-|\bbackground/i.test(ctx)) {
+    return [
+      `Replace "${token}" with a semantic surface/background token:`,
+      '  bg-[var(--omt-bg)] | bg-[var(--omt-surface)] | bg-[var(--omt-surface-low)]',
+      '  bg-[var(--omt-surface-high)] | bg-[var(--omt-primary-container)] | bg-[var(--omt-secondary-container)]',
+    ].join('\n');
+  }
+  if (/\btext-|\bcolor\s*:/i.test(ctx)) {
+    return [
+      `Replace "${token}" with a semantic text token:`,
+      '  text-[var(--omt-on-surface)] | text-[var(--omt-on-surface-variant)]',
+      '  text-[var(--omt-primary)] | text-[var(--omt-on-primary)] | text-[var(--omt-danger)]',
+    ].join('\n');
+  }
+  if (/\bborder-|\boutline-|\bring-|\bstroke/i.test(ctx)) {
+    return [
+      `Replace "${token}" with a semantic border/outline token:`,
+      '  border-[var(--omt-outline-variant)] | border-[var(--omt-outline)] | border-[var(--omt-primary)]',
+    ].join('\n');
+  }
+  return [
+    `Replace "${token}" with a semantic --omt-* CSS token (see src/styles/globals.css):`,
+    '  Surfaces: --omt-bg, --omt-surface-low, --omt-surface, --omt-surface-high',
+    '  Text:     --omt-on-surface, --omt-on-surface-variant, --omt-on-primary',
+    '  Borders:  --omt-outline-variant, --omt-outline   Accent: --omt-primary, --omt-danger',
+  ].join('\n');
+}
+
+function pushLineMatches(violations, rule, relPath, raw, lines, regex, buildDiag) {
   for (let idx = 0; idx < lines.length; idx += 1) {
     const line = lines[idx];
     regex.lastIndex = 0;
     let match = regex.exec(line);
     while (match !== null) {
-      violations.push({
-        rule,
-        file: relPath,
-        line: idx + 1,
-        detail: formatDetail(match[0]),
-      });
+      const lineNum = idx + 1;
+      const sourceLine = readSourceLine(raw, lineNum);
+      violations.push(
+        createDiagnostic({
+          rule,
+          file: relPath,
+          line: lineNum,
+          sourceLine,
+          ...buildDiag(match[0], sourceLine),
+        }),
+      );
       match = regex.exec(line);
     }
   }
@@ -137,10 +184,18 @@ function runDesignHygieneGate() {
       violations,
       'no-transition-all',
       relPath,
+      raw,
       lines,
       TRANSITION_ALL_RE,
-      (token) =>
-        `Forbidden "${token}" — use explicit property transitions (e.g. transition-colors, transition-opacity, transition-transform).`,
+      (token) => ({
+        why: `"${token}" animates layout properties unnecessarily and hurts frame stability.`,
+        how: [
+          'Specify exact properties instead:',
+          '  transition-colors | transition-opacity | transition-transform',
+          '  or transition-[transform,opacity,background-color]',
+        ].join('\n'),
+        fix: 'pnpm audit:hygiene',
+      }),
     );
   }
 
@@ -161,19 +216,27 @@ function runDesignHygieneGate() {
           violations,
           'no-hardcoded-color',
           relPath,
+          raw,
           colorLines,
           HEX_COLOR_RE,
-          (token) =>
-            `Hardcoded hex color "${token}" — use semantic --omt-* CSS tokens.`,
+          (token, sourceLine) => ({
+            why: `Hardcoded color "${token}" breaks light/dark modes and multi-paradigm theming (Zen / M3 / Mono).`,
+            how: suggestColorTokens(sourceLine, token),
+            fix: 'pnpm audit:hygiene',
+          }),
         );
         pushLineMatches(
           violations,
           'no-hardcoded-color',
           relPath,
+          raw,
           colorLines,
           FUNC_COLOR_RE,
-          (token) =>
-            `Hardcoded functional color "${token}..." — use semantic --omt-* CSS tokens.`,
+          (token, sourceLine) => ({
+            why: `Hardcoded functional color "${token}...)" breaks light/dark modes and multi-paradigm theming.`,
+            how: suggestColorTokens(sourceLine, `${token}...)`),
+            fix: 'pnpm audit:hygiene',
+          }),
         );
       }
 
@@ -181,19 +244,27 @@ function runDesignHygieneGate() {
         violations,
         'no-arbitrary-z-index',
         relPath,
+        raw,
         lines,
         ARBITRARY_Z_CLASS_RE,
-        (token) =>
-          `Arbitrary z-index class "${token}" — use semantic .omt-z-* ladder classes.`,
+        (token) => ({
+          why: `Arbitrary z-index class "${token}" causes stacking conflicts across overlays and portals.`,
+          how: Z_INDEX_LADDER_GUIDE,
+          fix: 'pnpm audit:hygiene',
+        }),
       );
       pushLineMatches(
         violations,
         'no-arbitrary-z-index',
         relPath,
+        raw,
         lines,
         RAW_Z_INDEX_STYLE_RE,
-        (token) =>
-          `Raw numeric inline "${token}" — use var(--omt-z-*) or semantic .omt-z-* classes.`,
+        (token) => ({
+          why: `Raw numeric inline "${token}" bypasses the global Portal Z-index ladder.`,
+          how: Z_INDEX_LADDER_GUIDE,
+          fix: 'pnpm audit:hygiene',
+        }),
       );
     }
   }
@@ -210,10 +281,19 @@ function runDesignHygieneGate() {
       violations,
       'no-static-widget-id',
       relPath,
+      raw,
       lines,
       STATIC_WIDGET_ID_RE,
-      (token) =>
-        `Static widget DOM id (${token}) breaks multi-instance widgets — use React useId().`,
+      (token) => ({
+        why: `Static DOM id (${token}) collides when multiple instances of the same widget are on the desktop.`,
+        how: [
+          'Generate a unique per-instance ID with React useId():',
+          "  import { useId } from 'react';",
+          '  const inputId = useId();',
+          '  <input id={inputId} />',
+        ].join('\n'),
+        fix: 'pnpm audit:hygiene',
+      }),
     );
   }
 
@@ -229,12 +309,21 @@ function runDesignHygieneGate() {
           ? rawLines.length - 1
           : rawLines.length;
       if (lineCount > MAX_COMPONENT_LINES) {
-        violations.push({
-          rule: 'max-component-lines',
-          file: relPath,
-          line: lineCount,
-          detail: `File has ${lineCount} lines (limit <= ${MAX_COMPONENT_LINES}). Split into cohesive sub-modules.`,
-        });
+        violations.push(
+          createDiagnostic({
+            rule: 'max-component-lines',
+            file: relPath,
+            line: lineCount,
+            why: `Component has ${lineCount} lines (limit <= ${MAX_COMPONENT_LINES}). Large components slow reviews and obscure state flow.`,
+            how: [
+              'Split into smaller cohesive modules (e.g. same folder):',
+              '  1. Extract state/effects into a custom hook (use-*.ts)',
+              '  2. Extract distinct UI sections into sub-panel components (*Panel.tsx)',
+              '  3. Move pure formatting/calculation helpers into a .ts utility',
+            ].join('\n'),
+            fix: 'pnpm audit:hygiene',
+          }),
+        );
       }
     }
   }
@@ -250,20 +339,10 @@ function runDesignHygieneGate() {
     return;
   }
 
-  const countsByRule = new Map();
-  for (const v of violations) {
-    countsByRule.set(v.rule, (countsByRule.get(v.rule) ?? 0) + 1);
-  }
-
-  console.error(`\n[DESIGN HYGIENE GATE FAILED] ${violations.length} violation(s):`);
-  for (const [rule, count] of countsByRule.entries()) {
-    console.error(`  • ${rule}: ${count}`);
-  }
-  console.error('');
-  for (const v of violations) {
-    console.error(`  [${v.rule}] ${v.file}:${v.line} — ${v.detail}`);
-  }
-  console.error('');
+  printDiagnostics(violations, {
+    banner: `[DESIGN HYGIENE GATE FAILED] ${violations.length} violation(s):`,
+    footer: 'Re-run after editing: pnpm audit:hygiene',
+  });
   process.exit(1);
 }
 

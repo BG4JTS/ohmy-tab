@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createDiagnostic, printDiagnostics } from './lib/gate-reporter.mjs';
 
 const REGISTRY_DIR = join(process.cwd(), 'registry');
 const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
@@ -593,11 +594,72 @@ async function run() {
     );
   }
 
-  if (errors.length > 0) {
-    console.error('\n[REGISTRY VALIDATION FAILED]');
-    for (const err of errors) {
-      console.error(`  - ${err}`);
+  function formatRegistryDiagnostic(rawError) {
+    const colonIdx = rawError.indexOf(': ');
+    const file = colonIdx > 0 ? rawError.slice(0, colonIdx) : 'registry/';
+    const message = colonIdx > 0 ? rawError.slice(colonIdx + 2) : rawError;
+    const lower = message.toLowerCase();
+
+    let rule = 'registry-schema';
+    let how = 'Fix the field in the referenced registry file and re-run validation.';
+
+    if (lower.includes('forbidden prototype key')) {
+      rule = 'registry-security';
+      how = 'Remove __proto__, constructor, or prototype keys from the JSON payload.';
+    } else if (lower.includes('schemaversion')) {
+      how =
+        'Use the expected integer schemaVersion (e.g. "schemaVersion": 2 for widgets, 1 for blueprints/presets).';
+    } else if (
+      lower.includes('invalid widget id') ||
+      lower.includes('invalid declarative widget id')
+    ) {
+      how =
+        'Use lowercase kebab-case letters, digits, and hyphens (e.g. "my-cool-widget").';
+    } else if (lower.includes('semver')) {
+      how = 'Use strict semver format "MAJOR.MINOR.PATCH" (e.g. "1.0.0").';
+    } else if (lower.includes('bilingual')) {
+      how =
+        'Provide both English and Chinese strings: { "en": "Hello", "zh": "你好" }.';
+    } else if (lower.includes('unsupported category')) {
+      how = `Use one of: ${[...ALLOWED_CATEGORIES].join(', ')}.`;
+    } else if (lower.includes('defaultsize') || lower.includes('supportedsize')) {
+      how = `Use only: ${[...ALLOWED_SIZES].join(', ')} (and ensure supportedSizes includes defaultSize).`;
+    } else if (lower.includes('surfacestyle')) {
+      how = `Use one of: ${[...ALLOWED_SURFACE_STYLES].join(', ')}.`;
+    } else if (lower.includes('thememode')) {
+      how = `Use one of: ${[...ALLOWED_THEME_MODES].join(', ')}.`;
+    } else if (lower.includes('permissions.lan') || lower.includes('lan: true')) {
+      rule = 'registry-security';
+      how = 'Remove "lan: true" — public registry widgets must not request LAN access.';
+    } else if (lower.includes('domain') || lower.includes('https://')) {
+      rule = 'registry-security';
+      how =
+        'Use a public HTTPS URL / bare domain (e.g. "api.example.com"); localhost, raw IPs, and wildcards are forbidden.';
+    } else if (lower.includes('dominantcolor') || lower.includes('seedcolor')) {
+      how = 'Use a 6-digit hex color string (e.g. "#3b8f77").';
+    } else if (lower.includes('duplicate')) {
+      how =
+        'Pick a unique widget id that is not already used in registry/catalog.json.';
+    } else if (lower.includes('missing schemaVersion') || lower.includes('layout:')) {
+      how =
+        'Include "schemaVersion: 1" and a top-level "layout:" block in the blueprint YAML.';
     }
+
+    return createDiagnostic({
+      rule,
+      file,
+      why: message,
+      how,
+      fix: 'pnpm validate:registry',
+    });
+  }
+
+  if (errors.length > 0) {
+    printDiagnostics(errors.map(formatRegistryDiagnostic), {
+      banner: `[REGISTRY VALIDATION FAILED] ${errors.length} issue(s):`,
+      footer:
+        'Tip: Check existing examples under registry/widgets/ and registry/blueprints/ for valid templates.',
+    });
     process.exit(1);
   }
 

@@ -1,12 +1,14 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { printNextSteps } from './lib/gate-reporter.mjs';
 
 const ROOT = process.cwd();
 
 const T0_EXACT_FILES = new Set([
   'AGENTS.md',
   'CHANGELOG.md',
+  'CONTRIBUTING.md',
   'LICENSE',
   'PRIVACY.md',
   'README.md',
@@ -21,7 +23,13 @@ const T0_EXACT_FILES = new Set([
   'pnpm-workspace.yaml',
 ]);
 
-const T0_PREFIXES = ['.agents/', 'prompts/', 'docs/wiki/', '.github/'];
+const T0_PREFIXES = [
+  '.agents/',
+  '.devcontainer/',
+  'prompts/',
+  'docs/wiki/',
+  '.github/',
+];
 
 const T3_EXACT_FILES = new Set([
   'wxt.config.ts',
@@ -593,6 +601,56 @@ function main() {
     return;
   }
 
+  function buildFailureNextSteps(step) {
+    const autoFix = [];
+    const manual = [];
+    const label = step.label;
+    const cmd = step.cmd;
+
+    if (cmd === 'pnpm check' || label.includes('Biome')) {
+      autoFix.push('Run `pnpm fix` (auto-formats with Biome and syncs wiki indexes)');
+      manual.push(
+        'Fix any remaining lint/a11y errors shown above, then run `pnpm check`',
+      );
+    } else if (cmd === 'pnpm audit:wiki' || label.includes('Wiki audit')) {
+      autoFix.push(
+        'Run `pnpm wiki:sync` (or `pnpm fix`) if `_generated/` files are stale',
+      );
+      manual.push(
+        'For `uncovered-source-file`, paste the suggested `covers:` glob into `docs/wiki/topics/*.md`, then run `pnpm audit:wiki`',
+      );
+    } else if (cmd === 'pnpm audit:i18n' || label.includes('i18n')) {
+      autoFix.push(
+        'Run `pnpm audit:i18n --fix` to insert `TODO:` placeholders for missing non-base locale keys',
+      );
+      manual.push(
+        'Fix placeholder mismatches, dead keys, or core-budget overflow shown above, then run `pnpm audit:i18n`',
+      );
+    } else if (cmd === 'pnpm audit:hygiene' || label.includes('hygiene')) {
+      manual.push(
+        'Follow the `HOW:` hints above (use `--omt-*` tokens, `.omt-z-*` ladder, `useId()`, or split `>400`-line components), then run `pnpm audit:hygiene`',
+      );
+    } else if (cmd === 'pnpm validate:registry' || label.includes('Registry')) {
+      manual.push(
+        'Fix the invalid registry manifest field(s) shown above, then run `pnpm validate:registry`',
+      );
+    } else if (cmd === 'pnpm gate' || label.includes('Full 10-layer gate')) {
+      autoFix.push(
+        'Run `pnpm fix` first if the failure was Biome formatting or stale `docs/wiki/_generated/`',
+      );
+      autoFix.push(
+        'Run `pnpm audit:i18n --fix` if only non-base translation keys are missing',
+      );
+      manual.push(
+        'Follow the `HOW:` guidance printed by the failing gate above, then re-run that single gate or `pnpm gate:smart`',
+      );
+    } else {
+      manual.push(`Resolve the errors above and re-run \`${cmd}\``);
+    }
+
+    return { autoFix, manual };
+  }
+
   console.log('');
   for (const step of plan.steps) {
     console.log(`>>> ${step.label}`);
@@ -601,6 +659,7 @@ function main() {
       console.error(
         `\n[SMART GATE FAILED] "${step.label}" exited with code ${exitCode}.\n`,
       );
+      printNextSteps(buildFailureNextSteps(step));
       process.exit(exitCode);
     }
   }

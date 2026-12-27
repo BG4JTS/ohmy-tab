@@ -1,0 +1,47 @@
+schemaVersion: 1
+id: hello-quote
+version: 1.0.0
+name:
+  en: Hello Quote
+  zh: 极简格言
+description:
+  en: Minimal offline quote card with a user-editable message.
+  zh: 纯离线可自定义文本的极简格言卡片。
+author: Your Name
+category: reading
+icon: ph:Quotes
+defaultSize: 2x2
+supportedSizes: [2x1, 2x2, 4x2]
+surfaceStyle: card
+permissions:
+  storage: false
+  domains: []
+configSchema:
+  - key: quote
+    type: string
+    label:
+      en: Quote
+      zh: 格言内容
+    default: "Make it clear, make it kind."
+  - key: author
+    type: string
+    label:
+      en: Author
+      zh: 作者
+    default: OhMyTab Community
+sources: {}
+actions: {}
+layout:
+  type: stack
+  direction: vertical
+  gap: sm
+  justify: center
+  children:
+    - type: text
+      value: '{{config.quote | default:"Make it clear, make it kind."}}'
+      size: md
+      weight: medium
+    - type: text
+      value: '— {{config.author | default:"OhMyTab Community"}}'
+      size: xs
+      tone: muted

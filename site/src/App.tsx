@@ -10,6 +10,7 @@ import { ShowcaseEasterEgg } from '@/components/ShowcaseEasterEgg';
 import { SiteHeader } from '@/components/SiteHeader';
 import { WallpaperSection } from '@/components/WallpaperSection';
 import { WidgetAtlas } from '@/components/WidgetAtlas';
+import { WidgetPlaygroundSection } from '@/components/WidgetPlaygroundSection';
 import { detectLocale, type SiteLocale } from '@/i18n/copy';
 
 const ACCENT_SEEDS = [
@@ -186,6 +187,7 @@ export function App() {
         <LiveStudioSection locale={locale} />
         <WidgetAtlas locale={locale} />
         <DeveloperEcosystemSection locale={locale} />
+        <WidgetPlaygroundSection locale={locale} />
         <PrivacyAndCoda
           locale={locale}
           onOpenChromeModal={() => setChromeModalOpen(true)}

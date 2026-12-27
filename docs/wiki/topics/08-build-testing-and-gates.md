@@ -38,18 +38,22 @@ See `docs/wiki/_generated/gates-and-scripts.md` for exact current thresholds and
 ## 3. Automation Hooks & CI
 
 - **`lefthook.yml`**:
-  - `pre-commit`: `pnpm check`, `pnpm typecheck`, `pnpm audit:wiki`
+  - `pre-commit`: `pnpm exec biome check --staged` (fast staged-only lint & format)
   - `commit-msg`: `node scripts/validate-commit-msg.mjs` (Conventional Commits)
-  - `pre-push`: `pnpm test:run` + wiki semantic drift advisory
-- **`.github/workflows/ci.yml`**: Runs `node scripts/smart-gate.mjs` (T0–T3 diff-aware routing against PR base / push `before`, fail-closed to T3 when git base is unavailable or `.github/workflows/ci.yml` changes) with concurrency cancellation and optional manual `full` dispatch (`--full` + store-safe audit).
+  - `pre-push`: `pnpm gate:smart` (diff-aware routing across T0–T3)
+- **`.github/workflows/ci.yml`**: Runs `node scripts/smart-gate.mjs` (T0–T3 diff-aware routing against PR base / push `before`, fail-closed to T3 when git base is unavailable or `.github/workflows/ci.yml` changes) with concurrency cancellation, optional manual `full` dispatch (`--full` + store-safe audit), and a friendly `if: failure()` Job Summary detecting stale `docs/wiki/_generated/`.
 - **`.github/workflows/release.yml`**: Runs static/unit gates (1, 2, 3, 6, 7, 10, i18n, registry), packages Chrome full / Edge full / Chrome store-safe zips once each (auditing the exact `.output/` artifacts via `audit:budget` and `audit:budget:store`), and publishes the GitHub Release.
 - **`.github/workflows/deploy-pages.yml`**: Validates the registry, builds `site/`, assembles `_site`, and deploys to GitHub Pages (skipping failed `Sync Bing` `workflow_run` completions).
 
 ## 4. Utility Scripts (`scripts/`)
 
-- `scripts/smart-gate.mjs`: Risk-tiered, diff-aware quality gate router (`pnpm gate:smart`, supports `--dry-run`, `--base <ref>`, `--files <csv>`, `--full`, `--visual`) mapping changed paths to T0–T3 verification sets.
-- `scripts/i18n-audit-gate.mjs`: Static 5-check i18n audit gate (`pnpm audit:i18n`).
+- `scripts/lib/gate-reporter.mjs`: Shared mentor-style 4-section (`WHERE` / `WHY` / `HOW` / `FIX`) diagnostic formatter and `Next Steps` summary helper used across quality gates.
+- `scripts/new-blueprint.mjs`: Scaffolds an offline declarative YAML widget (`registry/blueprints/<id>.yaml`), appends it to `registry/catalog.json`, and runs `validate-registry.mjs` (`pnpm new:blueprint <id>`).
+- `scripts/new-widget.mjs`: Scaffolds a sandboxed widget as a single-file `.js` (`--single`) or multi-file pack (`--pack`, bundling `omt-sdk.iife.js` + `omt-preset.css`) (`pnpm new:widget <id>`).
+- `scripts/new-locale.mjs`: Copies `src/i18n/locales/en-US/` into a new BCP-47 locale directory with rewritten export prefixes and prints registration instructions (`pnpm new:locale <lang>`).
+- `scripts/smart-gate.mjs`: Risk-tiered, diff-aware quality gate router (`pnpm gate:smart`, supports `--dry-run`, `--base <ref>`, `--files <csv>`, `--full`, `--visual`) mapping changed paths to T0–T3 verification sets, printing auto-fix vs manual `Next Steps` on failure.
+- `scripts/i18n-audit-gate.mjs`: Static 5-check i18n audit gate (`pnpm audit:i18n`, supports `--fix` to insert `TODO:` placeholders for missing non-base locale keys).
 - `scripts/wiki-sync.mjs`: Zero-dependency static extractor generating `docs/wiki/_generated/*.md` (`pnpm wiki:sync`, supports `--check`).
-- `scripts/wiki-audit-gate.mjs`: Gate 10 anti-drift & privacy audit (`pnpm audit:wiki`, supports `--diff-base <ref>` / `--staged`).
+- `scripts/wiki-audit-gate.mjs`: Gate 10 anti-drift & privacy audit (`pnpm audit:wiki`, supports `--diff-base <ref>` / `--staged` / `--fix`).
 - `scripts/generate-icons.mjs`: Generates extension icons (`public/icon/{16,32,48,128}.png`).
-- `scripts/validate-commit-msg.mjs`: Enforces Conventional Commit message format.
+- `scripts/validate-commit-msg.mjs`: Enforces Conventional Commit message format with rewrite suggestions and type cheatsheet.

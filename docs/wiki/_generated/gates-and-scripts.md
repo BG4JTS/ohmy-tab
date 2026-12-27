@@ -16,6 +16,7 @@
 | `pnpm zip:store` | `node -e "import('node:child_process').then(c=>c.execSync('wxt zip',{stdio:'inherit',env:{...process.env,OMT_BUILD_PROFILE:'store'}}))"` |
 | `pnpm zip:edge:store` | `node -e "import('node:child_process').then(c=>c.execSync('wxt zip -b edge',{stdio:'inherit',env:{...process.env,OMT_BUILD_PROFILE:'store'}}))"` |
 | `pnpm check` | `biome check .` |
+| `pnpm fix` | `biome check --write . && pnpm wiki:sync` |
 | `pnpm lint` | `biome lint .` |
 | `pnpm format` | `biome format --write .` |
 | `pnpm typecheck` | `tsc --noEmit` |
@@ -31,6 +32,9 @@
 | `pnpm audit:slop` | `node .agents/skills/anti-slop-audit/scripts/hard-scan.mjs` |
 | `pnpm audit:wiki` | `node scripts/wiki-audit-gate.mjs` |
 | `pnpm wiki:sync` | `node scripts/wiki-sync.mjs` |
+| `pnpm new:blueprint` | `node scripts/new-blueprint.mjs` |
+| `pnpm new:widget` | `node scripts/new-widget.mjs` |
+| `pnpm new:locale` | `node scripts/new-locale.mjs` |
 | `pnpm validate:registry` | `node scripts/validate-registry.mjs` |
 | `pnpm site:dev` | `vite site --config site/vite.config.ts` |
 | `pnpm site:build` | `tsc -p site/tsconfig.json --noEmit && vite build site --config site/vite.config.ts` |

@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { extname, join, relative } from 'node:path';
 import { gzipSync } from 'node:zlib';
+import { createDiagnostic, printDiagnostics } from './lib/gate-reporter.mjs';
 
 const ARGS = process.argv.slice(2);
 const PROFILE =
@@ -108,30 +109,59 @@ function runQualityGate() {
 
   const manifest = JSON.parse(manifestRaw);
   const errors = [];
+  const addError = (rule, file, why, how, fix = 'pnpm build && pnpm audit:budget') => {
+    errors.push(createDiagnostic({ rule, file, why, how, fix }));
+  };
 
   if (manifest.manifest_version !== 3) {
-    errors.push(`Expected manifest_version 3, got ${manifest.manifest_version}`);
+    addError(
+      'mv3-manifest',
+      'wxt.config.ts',
+      `Expected manifest_version 3, got ${manifest.manifest_version}.`,
+      'Keep manifest_version set to 3 for Chrome & Edge Chromium MV3.',
+    );
   }
 
   if (!manifest.chrome_url_overrides?.newtab) {
-    errors.push('Missing chrome_url_overrides.newtab in manifest.json');
+    addError(
+      'mv3-newtab-override',
+      'wxt.config.ts',
+      'Missing chrome_url_overrides.newtab in manifest.json.',
+      'Ensure src/entrypoints/newtab/index.html exists and WXT builds the newtab entrypoint.',
+    );
   }
 
   if (manifest.content_scripts && manifest.content_scripts.length > 0) {
-    errors.push('Forbidden content_scripts detected in manifest.json (privacy guard)');
+    addError(
+      'privacy-no-content-scripts',
+      'wxt.config.ts',
+      'Forbidden content_scripts detected in manifest.json (privacy guard).',
+      'Remove content_scripts; OhMyTab only runs on the New Tab page.',
+    );
   }
 
   if (manifest.host_permissions && manifest.host_permissions.length > 0) {
-    errors.push(
-      `Forbidden default host_permissions detected: ${manifest.host_permissions.join(', ')}`,
+    addError(
+      'privacy-no-host-permissions',
+      'wxt.config.ts',
+      `Forbidden default host_permissions detected: ${manifest.host_permissions.join(', ')}.`,
+      'Move origin access requests to optional_permissions / runtime permissions.request().',
     );
   }
 
   const permissions = manifest.permissions ?? [];
   for (const perm of permissions) {
     if (!ALLOWED_REQUIRED_PERMISSIONS.has(perm)) {
-      errors.push(
-        `Forbidden default permission "${perm}". Move sensitive permissions to optional_permissions.`,
+      addError(
+        'privacy-sensitive-permission',
+        'wxt.config.ts',
+        `Forbidden default permission "${perm}". Only ["storage", "unlimitedStorage"] are allowed by default.`,
+        [
+          `Move "${perm}" into optional_permissions in wxt.config.ts:`,
+          "  permissions: ['storage', 'unlimitedStorage'],",
+          `  optional_permissions: ['bookmarks', 'topSites', 'favicon', '${perm}'],`,
+          'And request it at runtime via src/utils/browser-permissions.ts.',
+        ].join('\n'),
       );
     }
   }
@@ -143,25 +173,39 @@ function runQualityGate() {
       readFileSync(join(process.cwd(), 'registry', 'version.json'), 'utf8'),
     );
     if (manifest.version !== pkg.version) {
-      errors.push(
-        `Version mismatch: manifest.json (${manifest.version}) !== package.json (${pkg.version}).`,
+      addError(
+        'version-mismatch',
+        'manifest.json',
+        `manifest.json (${manifest.version}) !== package.json (${pkg.version}).`,
+        'Align versions across package.json, wxt.config.ts (manifest.version), and registry/version.json.',
       );
     }
     if (regVersion.version !== pkg.version) {
-      errors.push(
-        `Version mismatch: registry/version.json (${regVersion.version}) !== package.json (${pkg.version}).`,
+      addError(
+        'version-mismatch',
+        'registry/version.json',
+        `registry/version.json (${regVersion.version}) !== package.json (${pkg.version}).`,
+        `Update "version" in registry/version.json to "${pkg.version}" to match package.json.`,
       );
     }
   } catch (err) {
-    errors.push(`Failed to verify cross-file version consistency: ${err.message}`);
+    addError(
+      'version-check-failed',
+      'registry/version.json',
+      `Failed to verify cross-file version consistency: ${err.message}`,
+      'Ensure package.json and registry/version.json contain valid JSON.',
+    );
   }
 
   // Verify bilingual _locales store metadata
   for (const locale of REQUIRED_LOCALES) {
     const msgPath = join(process.cwd(), 'public', '_locales', locale, 'messages.json');
     if (!existsSync(msgPath)) {
-      errors.push(
-        `Missing required store locale file: public/_locales/${locale}/messages.json.`,
+      addError(
+        'missing-store-locale',
+        `public/_locales/${locale}/messages.json`,
+        `Missing required store locale file for "${locale}".`,
+        `Create public/_locales/${locale}/messages.json with extName and extDescription.`,
       );
       continue;
     }
@@ -169,17 +213,26 @@ function runQualityGate() {
       const msgs = JSON.parse(readFileSync(msgPath, 'utf8'));
       const desc = msgs.extDescription?.message ?? '';
       if (!desc) {
-        errors.push(
+        addError(
+          'missing-store-description',
+          `public/_locales/${locale}/messages.json`,
           `Missing extDescription.message in public/_locales/${locale}/messages.json.`,
+          'Add "extDescription": { "message": "..." } within 132 characters.',
         );
       } else if (desc.length > MAX_EXT_DESCRIPTION_CHARS) {
-        errors.push(
-          `extDescription in _locales/${locale} (${desc.length} chars) exceeds ${MAX_EXT_DESCRIPTION_CHARS} char store limit.`,
+        addError(
+          'store-description-length',
+          `public/_locales/${locale}/messages.json`,
+          `extDescription (${desc.length} chars) exceeds the ${MAX_EXT_DESCRIPTION_CHARS}-char store limit.`,
+          `Shorten extDescription.message to <= ${MAX_EXT_DESCRIPTION_CHARS} characters.`,
         );
       }
     } catch (err) {
-      errors.push(
-        `Invalid JSON in public/_locales/${locale}/messages.json: ${err.message}`,
+      addError(
+        'invalid-store-locale-json',
+        `public/_locales/${locale}/messages.json`,
+        `Invalid JSON: ${err.message}`,
+        'Fix JSON syntax errors in the messages.json file.',
       );
     }
   }
@@ -189,24 +242,46 @@ function runQualityGate() {
   const sandboxCsp = manifest.content_security_policy?.sandbox;
   if (IS_STORE_PROFILE) {
     if (sandboxPages.includes('widget-sandbox.html')) {
-      errors.push(
+      addError(
+        'store-sandbox-forbidden',
+        'wxt.config.ts',
         'Store profile forbids widget-sandbox.html in manifest.sandbox.pages.',
+        'Gate widget-sandbox.html behind !isStoreBuild in wxt.config.ts.',
+        'pnpm build:store && pnpm audit:budget:store',
       );
     }
     if (existsSync(join(OUTPUT_DIR, 'widget-sandbox.html'))) {
-      errors.push('Store profile forbids widget-sandbox.html in build output.');
+      addError(
+        'store-sandbox-forbidden',
+        `${relative(process.cwd(), OUTPUT_DIR)}/widget-sandbox.html`,
+        'Store profile forbids widget-sandbox.html in build output.',
+        'Exclude widget-sandbox.html when OMT_BUILD_PROFILE=store.',
+        'pnpm build:store && pnpm audit:budget:store',
+      );
     }
     if (sandboxCsp && /unsafe-eval/i.test(sandboxCsp)) {
-      errors.push(
+      addError(
+        'store-csp-unsafe-eval',
+        'wxt.config.ts',
         'Store profile forbids unsafe-eval in manifest.content_security_policy.sandbox.',
+        'Remove unsafe-eval from the store-profile sandbox CSP directive.',
+        'pnpm build:store && pnpm audit:budget:store',
       );
     }
   } else {
     if (!sandboxPages.includes('widget-sandbox.html')) {
-      errors.push('Missing widget-sandbox.html in manifest.sandbox.pages.');
+      addError(
+        'missing-widget-sandbox',
+        'wxt.config.ts',
+        'Missing widget-sandbox.html in manifest.sandbox.pages.',
+        'Include widget-sandbox.html in manifest.sandbox.pages for full builds.',
+      );
     } else if (!existsSync(join(OUTPUT_DIR, 'widget-sandbox.html'))) {
-      errors.push(
+      addError(
+        'missing-widget-sandbox',
+        'public/widget-sandbox.html',
         'Declared sandbox page "widget-sandbox.html" not found in build output.',
+        'Verify public/widget-sandbox.html exists and is copied by WXT.',
       );
     }
   }
@@ -215,16 +290,25 @@ function runQualityGate() {
     sandboxPages.includes('widget-sandbox.html')
   ) {
     if (!sandboxCsp?.startsWith('sandbox ')) {
-      errors.push(
-        'manifest.content_security_policy.sandbox must explicitly configure sandbox directives for sandbox pages.',
+      addError(
+        'sandbox-csp-invalid',
+        'wxt.config.ts',
+        'manifest.content_security_policy.sandbox must explicitly configure sandbox directives.',
+        'Start sandbox CSP with "sandbox allow-scripts ..." (never allow-same-origin).',
       );
     } else if (/allow-same-origin/i.test(sandboxCsp)) {
-      errors.push(
-        'Forbidden allow-same-origin detected in manifest.content_security_policy.sandbox (breaks null-origin isolation).',
+      addError(
+        'sandbox-csp-same-origin',
+        'wxt.config.ts',
+        'Forbidden allow-same-origin detected in sandbox CSP (breaks null-origin isolation).',
+        'Remove allow-same-origin from manifest.content_security_policy.sandbox in wxt.config.ts.',
       );
     } else if (!/child-src[^;]*blob:/i.test(sandboxCsp)) {
-      errors.push(
+      addError(
+        'sandbox-csp-blob',
+        'wxt.config.ts',
         'manifest.content_security_policy.sandbox must allow blob: in child-src so local web packs can frame blob HTML.',
+        'Add "blob:" to child-src inside content_security_policy.sandbox.',
       );
     }
   }
@@ -234,9 +318,19 @@ function runQualityGate() {
   for (const size of REQUIRED_ICON_SIZES) {
     const iconRel = icons[size];
     if (!iconRel) {
-      errors.push(`Missing manifest.icons["${size}"] entry.`);
+      addError(
+        'missing-manifest-icon',
+        'wxt.config.ts',
+        `Missing manifest.icons["${size}"] entry.`,
+        'Ensure public/icon/{16,32,48,128}.png exist and are registered in wxt.config.ts.',
+      );
     } else if (!existsSync(join(OUTPUT_DIR, iconRel))) {
-      errors.push(`Declared icon "${iconRel}" not found in build output.`);
+      addError(
+        'missing-manifest-icon',
+        `public/${iconRel}`,
+        `Declared icon "${iconRel}" not found in build output.`,
+        'Run `node scripts/generate-icons.mjs` to regenerate extension icons.',
+      );
     }
   }
 
@@ -244,12 +338,20 @@ function runQualityGate() {
   const bootPath = join(OUTPUT_DIR, 'boot.js');
   let bootRawKb = 0;
   if (!existsSync(bootPath)) {
-    errors.push('Missing synchronous L1 boot script at build root (boot.js).');
+    addError(
+      'missing-boot-js',
+      'public/boot.js',
+      'Missing synchronous L1 boot script at build root (boot.js).',
+      'Restore public/boot.js so Frame 1 applies theme tokens before React mounts.',
+    );
   } else {
     bootRawKb = statSync(bootPath).size / 1024;
     if (bootRawKb > MAX_BOOT_JS_RAW_KB) {
-      errors.push(
+      addError(
+        'boot-js-budget',
+        'public/boot.js',
         `boot.js (${bootRawKb.toFixed(2)} KB raw) exceeds ${MAX_BOOT_JS_RAW_KB} KB Zero-FOUC budget.`,
+        'Keep public/boot.js minimal — move non-Frame-1 logic into src/themes/ or lazy React modules.',
       );
     }
   }
@@ -260,15 +362,25 @@ function runQualityGate() {
   if (existsSync(newtabHtmlPath)) {
     const html = readFileSync(newtabHtmlPath, 'utf8');
     if (!/<script\s+src="\/boot\.js"><\/script>/i.test(html)) {
-      errors.push(
+      addError(
+        'missing-boot-script-tag',
+        'src/entrypoints/newtab/index.html',
         'newtab.html must load synchronous <script src="/boot.js"></script> in <head>.',
+        'Add `<script src="/boot.js"></script>` inside `<head>` before any CSS/module scripts.',
       );
     }
     for (const chunkName of FORBIDDEN_COLD_PRELOADS) {
       const preloadRe = new RegExp(`modulepreload[^>]+${chunkName}`, 'i');
       if (preloadRe.test(html)) {
-        errors.push(
-          `${chunkName} must be lazily loaded on demand, not modulepreloaded on cold start.`,
+        addError(
+          'forbidden-cold-preload',
+          'newtab.html',
+          `"${chunkName}" is modulepreloaded on cold start instead of lazily loaded on demand.`,
+          [
+            `Replace static import of "${chunkName}" with React.lazy() or dynamic import():`,
+            `  const Comp = React.lazy(() => import('./${chunkName}'));`,
+            `Then inspect .output/${TARGET === 'edge' ? 'edge-mv3' : 'chrome-mv3'}/newtab.html for <link rel="modulepreload">.`,
+          ].join('\n'),
         );
       }
     }
@@ -277,15 +389,23 @@ function runQualityGate() {
     for (const relPath of coldAssets) {
       const fullAssetPath = join(OUTPUT_DIR, relPath);
       if (!existsSync(fullAssetPath)) {
-        errors.push(
+        addError(
+          'missing-cold-asset',
+          relPath,
           `Cold-start asset "${relPath}" referenced in newtab.html not found.`,
+          'Re-run `pnpm build` and check Vite/WXT asset output.',
         );
         continue;
       }
       coldPreloadGzipBytes += gzipSync(readFileSync(fullAssetPath)).length;
     }
   } else {
-    errors.push('Missing newtab.html in build output.');
+    addError(
+      'missing-newtab-html',
+      `${relative(process.cwd(), OUTPUT_DIR)}/newtab.html`,
+      'Missing newtab.html in build output.',
+      'Re-run `pnpm build` and verify src/entrypoints/newtab/index.html exists.',
+    );
   }
 
   const files = collectFiles(OUTPUT_DIR);
@@ -359,40 +479,58 @@ function runQualityGate() {
   );
 
   if (coldPreloadGzipKb > MAX_COLD_PRELOAD_GZIP_KB) {
-    errors.push(
+    addError(
+      'cold-preload-budget',
+      'newtab.html',
       `Cold-start preload total (${coldPreloadGzipKb.toFixed(2)} KB gzip) exceeds ${MAX_COLD_PRELOAD_GZIP_KB} KB budget.`,
+      [
+        '1. Move secondary components/engines behind React.lazy(() => import(...)).',
+        `2. Inspect .output/${TARGET === 'edge' ? 'edge-mv3' : 'chrome-mv3'}/newtab.html <link rel="modulepreload"> tags to find heavy chunks.`,
+      ].join('\n'),
     );
   }
 
   if (entryJsKb > MAX_ENTRY_JS_GZIP_KB) {
-    errors.push(
-      `Cold-start entry JS ${entryJsName} (${entryJsKb.toFixed(2)} KB gzip) exceeds ${MAX_ENTRY_JS_GZIP_KB} KB budget.`,
+    addError(
+      'entry-js-budget',
+      entryJsName || 'newtab.js',
+      `Cold-start entry JS (${entryJsKb.toFixed(2)} KB gzip) exceeds ${MAX_ENTRY_JS_GZIP_KB} KB budget.`,
+      'Defer non-critical UI with React.lazy() and avoid eager barrel imports on the newtab entry path.',
     );
   }
 
   if (largestJsKb > MAX_SINGLE_JS_CHUNK_GZIP_KB) {
-    errors.push(
-      `Largest JS chunk ${largestJsChunkName} (${largestJsKb.toFixed(2)} KB gzip) exceeds ${MAX_SINGLE_JS_CHUNK_GZIP_KB} KB budget.`,
+    addError(
+      'single-chunk-budget',
+      largestJsChunkName || 'chunks/',
+      `Largest JS chunk (${largestJsKb.toFixed(2)} KB gzip) exceeds ${MAX_SINGLE_JS_CHUNK_GZIP_KB} KB budget.`,
+      'Check for accidental heavy dependency imports or split the feature into smaller lazy chunks.',
     );
   }
 
   if (totalCodeGzipKb > MAX_TOTAL_CODE_GZIP_KB) {
-    errors.push(
+    addError(
+      'total-code-budget',
+      `${relative(process.cwd(), OUTPUT_DIR)}`,
       `Total code gzipped bundle (${totalCodeGzipKb.toFixed(2)} KB) exceeds ${MAX_TOTAL_CODE_GZIP_KB} KB budget.`,
+      'Audit newly added dependencies or large inline assets in the bundle listing above.',
     );
   }
 
   if (totalGzipKb > MAX_TOTAL_BUNDLE_GZIP_KB) {
-    errors.push(
+    addError(
+      'total-bundle-budget',
+      `${relative(process.cwd(), OUTPUT_DIR)}`,
       `Total gzipped bundle (${totalGzipKb.toFixed(2)} KB) exceeds ${MAX_TOTAL_BUNDLE_GZIP_KB} KB budget.`,
+      'Compress large static assets or remove unused files from public/.',
     );
   }
 
   if (errors.length > 0) {
-    console.error('\n[QUALITY GATE FAILED]');
-    for (const err of errors) {
-      console.error(`  - ${err}`);
-    }
+    printDiagnostics(errors, {
+      banner: `[QUALITY GATE FAILED] ${errors.length} issue(s):`,
+      footer: `Re-run after fixing: pnpm build && pnpm audit:budget${IS_STORE_PROFILE ? ':store' : ''}`,
+    });
     process.exit(1);
   }
 

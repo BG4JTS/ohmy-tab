@@ -130,6 +130,8 @@ export const ZH_STYLE_EDITOR = {
   'styleEditor.pro.stylePack': '样式包',
   'styleEditor.pro.copyPack': '复制 omt-style1',
   'styleEditor.pro.copied': '已复制！',
+  'styleEditor.pro.sharePreset': '分享预设',
+  'styleEditor.pro.sharedPreset': '已打开！',
   'styleEditor.pro.importPack': '导入样式包',
   'styleEditor.pro.importPlaceholder': '粘贴 omt-style1:... 或 JSON 样式包',
   'styleEditor.pro.applyPack': '应用',
