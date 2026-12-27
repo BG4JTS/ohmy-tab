@@ -4,6 +4,13 @@ import type { DeclarativeWidgetSpec } from '@/widgets/declarative/schema';
 export const GITHUB_REPO_URL = 'https://github.com/BG4JTS/ohmy-tab';
 
 const MAX_ISSUE_BODY_CHARS = 5000;
+const MAX_ISSUE_URL_CHARS = 7500;
+
+function makeSafeFence(content: string): string {
+  const matches = content.match(/`{3,}/g);
+  const longest = matches ? Math.max(...matches.map((m) => m.length)) : 2;
+  return '`'.repeat(longest + 1);
+}
 
 function slugifyId(raw: string): string {
   const cleaned = raw
@@ -40,16 +47,36 @@ export function buildGitHubIssueUrl(params: {
   labels?: string[];
   template?: string;
 }): string {
-  const safeBody =
+  const buildUrl = (bodyText: string): string => {
+    const search = new URLSearchParams();
+    if (params.template) search.set('template', params.template);
+    search.set('title', params.title);
+    if (params.labels?.length) search.set('labels', params.labels.join(','));
+    search.set('body', bodyText);
+    return `${GITHUB_REPO_URL}/issues/new?${search.toString()}`;
+  };
+
+  let safeBody =
     params.body.length > MAX_ISSUE_BODY_CHARS
       ? `${params.body.slice(0, MAX_ISSUE_BODY_CHARS)}\n\n<!-- Truncated to fit URL length; full snippet copied to clipboard. -->`
       : params.body;
-  const search = new URLSearchParams();
-  if (params.template) search.set('template', params.template);
-  search.set('title', params.title);
-  if (params.labels?.length) search.set('labels', params.labels.join(','));
-  search.set('body', safeBody);
-  return `${GITHUB_REPO_URL}/issues/new?${search.toString()}`;
+  let url = buildUrl(safeBody);
+
+  if (url.length > MAX_ISSUE_URL_CHARS) {
+    const fallbackNote =
+      '<!-- Snippet omitted to stay within GitHub URL limits; paste the full content from your clipboard. -->';
+    let limit = Math.min(safeBody.length, 2500);
+    while (url.length > MAX_ISSUE_URL_CHARS && limit > 200) {
+      limit = Math.floor(limit * 0.6);
+      safeBody = `${params.body.slice(0, limit)}\n\n${fallbackNote}`;
+      url = buildUrl(safeBody);
+    }
+    if (url.length > MAX_ISSUE_URL_CHARS) {
+      url = buildUrl(fallbackNote);
+    }
+  }
+
+  return url;
 }
 
 export function buildBlueprintIssueUrl(
@@ -57,7 +84,9 @@ export function buildBlueprintIssueUrl(
   source: string,
   format: 'yaml' | 'json',
 ): string {
-  const fence = format === 'yaml' ? 'yaml' : 'json';
+  const lang = format === 'yaml' ? 'yaml' : 'json';
+  const trimmedSource = source.trim();
+  const fence = makeSafeFence(trimmedSource);
   const displayName =
     typeof spec.name === 'string' ? spec.name : spec.name.en || spec.name.zh;
   const title = `[Registry Blueprint] ${displayName} (${spec.id})`;
@@ -70,9 +99,9 @@ export function buildBlueprintIssueUrl(
     `- **Target path**: \`registry/blueprints/${spec.id}.yaml\``,
     '',
     '### Blueprint Source',
-    `\`\`\`${fence}`,
-    source.trim(),
-    '```',
+    `${fence}${lang}`,
+    trimmedSource,
+    fence,
     '',
     '### Checklist',
     '- [ ] No hardcoded secrets, tracking, or unsafe URLs',

@@ -191,6 +191,7 @@ export function buildPlaygroundSrcDoc(
 <html lang="en" data-paradigm="${paradigm}" data-mode="${mode}">
 <head>
 <meta charset="utf-8" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none';" />
 <style>
   html, body, #app { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; }
   body {
@@ -275,7 +276,10 @@ ${safeUserCode}
 } catch (err) {
   const el = document.getElementById('app');
   if (el) {
-    el.innerHTML = '<pre style="margin:0;padding:12px;font-size:11px;color:#ef4444;white-space:pre-wrap;font-family:monospace;">' + String(err && err.message || err) + '</pre>';
+    const pre = document.createElement('pre');
+    pre.style.cssText = 'margin:0;padding:12px;font-size:11px;color:#ef4444;white-space:pre-wrap;font-family:monospace;';
+    pre.textContent = String((err && err.message) || err);
+    el.replaceChildren(pre);
   }
 }
 </script>

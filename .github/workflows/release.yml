@@ -48,7 +48,7 @@ jobs:
           pnpm check
           pnpm typecheck
           pnpm audit:hygiene
-          pnpm audit:i18n
+          pnpm audit:i18n --strict-todo
           pnpm audit:wiki
           pnpm validate:registry
           pnpm test:run

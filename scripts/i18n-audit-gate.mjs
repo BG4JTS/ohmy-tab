@@ -28,6 +28,7 @@ const MAX_CORE_KEYS = 80;
 const MAX_CORE_RAW_BYTES = 4.5 * 1024;
 const LAZY_NAMESPACES = EXPECTED_NAMESPACES.filter((ns) => ns !== 'core');
 const FIX_MODE = process.argv.includes('--fix');
+const STRICT_TODO = process.argv.includes('--strict-todo');
 
 function formatSingleQuotedTs(value) {
   return `'${String(value)
@@ -191,6 +192,7 @@ function collectDynamicPatterns(files) {
 
 function runI18nAuditGate() {
   const diagnostics = [];
+  const todoWarnings = [];
   const fixedCounts = new Map();
 
   if (!existsSync(LOCALES_DIR)) {
@@ -271,6 +273,19 @@ function runI18nAuditGate() {
               fix: 'pnpm audit:i18n',
             }),
           );
+        } else if (v.trimStart().startsWith('TODO:')) {
+          const diag = createDiagnostic({
+            rule: 'no-todo-placeholder',
+            file: relFile,
+            why: `Translation value for "${k}" still contains an untranslated "TODO:" placeholder.`,
+            how: `Replace the "TODO:" placeholder for "${k}" with a real ${locale} translation before release.`,
+            fix: 'pnpm audit:i18n --strict-todo',
+          });
+          if (STRICT_TODO) {
+            diagnostics.push(diag);
+          } else {
+            todoWarnings.push(diag);
+          }
         }
         const prevNs = seenAcrossNs.get(k);
         if (prevNs) {
@@ -509,6 +524,12 @@ function runI18nAuditGate() {
     }
     console.log(
       '  Note: Run `pnpm exec biome check --write src/i18n/locales` if formatting differs.',
+    );
+  }
+
+  if (todoWarnings.length > 0) {
+    console.warn(
+      `\n[WARN] Found ${todoWarnings.length} untranslated "TODO:" placeholder(s) (blocked in release builds via \`pnpm audit:i18n --strict-todo\`).`,
     );
   }
 

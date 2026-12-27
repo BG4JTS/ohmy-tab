@@ -18,20 +18,20 @@ Controlled source files: **272**
 | `public/pack-sandbox.html` | 119 | [05-wallpaper-engine.md](../topics/05-wallpaper-engine.md) |
 | `public/widget-sandbox.html` | 130 | [06-widgets-and-sandbox.md](../topics/06-widgets-and-sandbox.md) |
 
-## `scripts` (14 files, 5036 lines)
+## `scripts` (14 files, 5059 lines)
 
 | File | Lines | Topic |
 | :--- | ---: | :--- |
 | `scripts/assemble-pages.mjs` | 93 | [08-build-testing-and-gates.md](../topics/08-build-testing-and-gates.md) |
 | `scripts/design-hygiene-gate.mjs` | 349 | [08-build-testing-and-gates.md](../topics/08-build-testing-and-gates.md) |
 | `scripts/generate-icons.mjs` | 210 | [08-build-testing-and-gates.md](../topics/08-build-testing-and-gates.md) |
-| `scripts/i18n-audit-gate.mjs` | 529 | [08-build-testing-and-gates.md](../topics/08-build-testing-and-gates.md) |
+| `scripts/i18n-audit-gate.mjs` | 550 | [08-build-testing-and-gates.md](../topics/08-build-testing-and-gates.md) |
 | `scripts/lib/gate-reporter.mjs` | 116 | [08-build-testing-and-gates.md](../topics/08-build-testing-and-gates.md) |
 | `scripts/new-blueprint.mjs` | 289 | [08-build-testing-and-gates.md](../topics/08-build-testing-and-gates.md) |
 | `scripts/new-locale.mjs` | 112 | [08-build-testing-and-gates.md](../topics/08-build-testing-and-gates.md) |
 | `scripts/new-widget.mjs` | 354 | [08-build-testing-and-gates.md](../topics/08-build-testing-and-gates.md) |
 | `scripts/quality-gate.mjs` | 540 | [08-build-testing-and-gates.md](../topics/08-build-testing-and-gates.md) |
-| `scripts/smart-gate.mjs` | 677 | [08-build-testing-and-gates.md](../topics/08-build-testing-and-gates.md) |
+| `scripts/smart-gate.mjs` | 679 | [08-build-testing-and-gates.md](../topics/08-build-testing-and-gates.md) |
 | `scripts/validate-commit-msg.mjs` | 95 | [08-build-testing-and-gates.md](../topics/08-build-testing-and-gates.md) |
 | `scripts/validate-registry.mjs` | 677 | [08-build-testing-and-gates.md](../topics/08-build-testing-and-gates.md) |
 | `scripts/wiki-audit-gate.mjs` | 405 | [08-build-testing-and-gates.md](../topics/08-build-testing-and-gates.md) |
@@ -232,7 +232,7 @@ Controlled source files: **272**
 | `src/i18n/types.ts` | 102 | [01-runtime-and-boot.md](../topics/01-runtime-and-boot.md) |
 | `src/i18n/use-i18n.ts` | 111 | [01-runtime-and-boot.md](../topics/01-runtime-and-boot.md) |
 
-## `src/marketplace` (7 files, 1914 lines)
+## `src/marketplace` (7 files, 1943 lines)
 
 | File | Lines | Topic |
 | :--- | ---: | :--- |
@@ -241,7 +241,7 @@ Controlled source files: **272**
 | `src/marketplace/ota-schema.ts` | 168 | [07-marketplace-and-registry.md](../topics/07-marketplace-and-registry.md) |
 | `src/marketplace/registry-client.ts` | 270 | [07-marketplace-and-registry.md](../topics/07-marketplace-and-registry.md) |
 | `src/marketplace/registry-schema.ts` | 274 | [07-marketplace-and-registry.md](../topics/07-marketplace-and-registry.md) |
-| `src/marketplace/registry-share.ts` | 115 | [07-marketplace-and-registry.md](../topics/07-marketplace-and-registry.md) |
+| `src/marketplace/registry-share.ts` | 144 | [07-marketplace-and-registry.md](../topics/07-marketplace-and-registry.md) |
 | `src/marketplace/update-checker.ts` | 293 | [07-marketplace-and-registry.md](../topics/07-marketplace-and-registry.md) |
 
 ## `src/schemas` (5 files, 1734 lines)

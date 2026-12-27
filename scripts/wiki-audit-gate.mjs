@@ -60,7 +60,7 @@ function suggestCoverGlob(relPath) {
 const FORBIDDEN_PATTERNS = [
   {
     name: 'internal-doc-reference',
-    re: /\bdocs\/(?:PLAN-[^\s)`'"]+|PRD\.md|ARCHITECTURE\.md|WIDGET-SDK\.md)\b/g,
+    re: /\bdocs\/(?:PLAN-[^\s)`'"]+|PRD\.md|ARCHITECTURE\.md)\b/g,
     detail:
       'Do not reference untracked internal planning/PRD docs from public docs/wiki.',
   },

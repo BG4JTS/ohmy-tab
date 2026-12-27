@@ -28,6 +28,8 @@ const T0_PREFIXES = [
   '.devcontainer/',
   'prompts/',
   'docs/wiki/',
+  'docs/WIDGET-SDK.md',
+  'docs/good-first-issues.md',
   '.github/',
 ];
 

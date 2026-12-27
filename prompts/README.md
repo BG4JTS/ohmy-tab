@@ -9,7 +9,7 @@
 | 路径                                                                             | Prompt ID                           | 类别       | 版本     | 用途说明                                                                                                                   |
 | :------------------------------------------------------------------------------- | :---------------------------------- | :--------- | :------- | :------------------------------------------------------------------------------------------------------------------------- |
 | [`../AGENTS.md`](../AGENTS.md)                                                   | —                                   | 全局宪章   | `v1.1`   | IDE / CLI Coding Agent 自动加载的顶层工程、UI 一体性与审美红线                                                             |
-| [`../docs/PLAN-v0.2.3.md`](../docs/PLAN-v0.2.3.md)                               | —                                   | 阶段规划   | `v0.2.3` | v0.2.3 视觉统一、零重叠布局、动效升级与 9 层门禁总规划                                                                     |
+| `docs/archive/PLAN-v0.2.3.md`（本地归档）                                        | —                                   | 阶段规划   | `v0.2.3` | v0.2.3 视觉统一、零重叠布局、动效升级与 9 层门禁总规划（已完成）                                                           |
 | [`system/architecture-guardrails.md`](./system/architecture-guardrails.md)       | `system.architecture-guardrails`    | 架构红线   | `1.0.0`  | 三级存储防闪白、React + Zustand 性能调优、MV3 最小权限与防 XSS 规范                                                        |
 | [`design/theme-m3-specification.md`](./design/theme-m3-specification.md)         | `design.theme-m3-specification`     | 主题规范   | `1.1.0`  | 多范式主题契约、M3 主视觉（HCT 色调阶梯与壁纸融合）、语义错误色与 36 组对比度要求                                          |
 | [`design/ui-primitives-and-motion.md`](./design/ui-primitives-and-motion.md)     | `design.ui-primitives-and-motion`   | UI 与动效  | `1.0.0`  | `src/ui/` 原语复用、Portal 浮层与全局 Z-Index 阶梯、范式几何统一与 `@starting-style` 动效规范                              |
@@ -23,7 +23,7 @@
 
 ## 2. v0.2.3 阶段里程碑与提示词绑定矩阵
 
-执行 [`docs/PLAN-v0.2.3.md`](../docs/PLAN-v0.2.3.md) 任意阶段任务前，必须先加载对应的 Prompt 契约文件，完成后以对应门禁指令验收：
+执行 `v0.2.3`（历史规划已归档于本地 `docs/archive/PLAN-v0.2.3.md`）任意阶段任务时，先加载对应的 Prompt 契约文件，完成后以对应门禁指令验收：
 
 | v0.2.3 阶段                        | 任务范围                                                                                         | 必读提示词 ID                                                           | 验收门禁                        |
 | :--------------------------------- | :----------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------- | :------------------------------ |
@@ -37,7 +37,7 @@
 ## 3. 提示词维护与演进原则 (Prompt Versioning Rules)
 
 1. **契约先行 (Contract-First)**：
-   - 架构重构或新门禁编码前，必须先在 `prompts/` 与 `docs/PLAN-*.md` 明确契约并锁定评审结论，再按契约写代码。
+   - 架构重构或新门禁编码前，必须先在 `prompts/`（及本地规划文档）明确契约并锁定评审结论，再按契约写代码。
 2. **单一事实来源 (Single Source of Truth)**：
    - 当修改主题 CSS 变量命名、Z-Index 阶梯、存储键名（如 `omt:l1:theme-snapshot`）或包体积预算阈值时，**必须在同一提交中同步更新对应的 `prompts/` 文档与门禁脚本（`scripts/quality-gate.mjs` / `scripts/design-hygiene-gate.mjs`）**。
 3. **结构化元数据头 (Frontmatter)**：

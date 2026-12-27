@@ -60,7 +60,7 @@ jobs:
           elif [[ "$EVENT_NAME" == "pull_request" ]]; then
             node scripts/smart-gate.mjs --base "$PR_BASE_SHA"
           elif [[ "$EVENT_NAME" == "push" ]]; then
-            node scripts/smart-gate.mjs --base "$PUSH_BEFORE_SHA"
+            node scripts/smart-gate.mjs --full
           else
             node scripts/smart-gate.mjs --full
           fi
