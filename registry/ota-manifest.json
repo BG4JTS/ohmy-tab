@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "revision": 2,
-  "updatedAt": "2026-12-20T00:00:00.000Z",
+  "revision": 3,
+  "updatedAt": "2026-12-27T00:00:00.000Z",
   "minAppVersion": "1.0.0",
   "resources": {
     "catalog": {
@@ -24,8 +24,8 @@
     },
     "version": {
       "path": "version.json",
-      "revision": 2,
-      "updatedAt": "2026-12-20T00:00:00.000Z",
+      "revision": 3,
+      "updatedAt": "2026-12-27T00:00:00.000Z",
       "minAppVersion": "1.0.0"
     }
   }

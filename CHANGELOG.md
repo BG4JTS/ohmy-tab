@@ -3,6 +3,30 @@
 All notable changes to OhMyTab are documented in this file.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning follows [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] - 2026-12-27
+
+### Added
+
+- **Store-Safe Declarative OTA Engine:** Added `ota-manager.ts`, `ota-schema.ts`, `registry/ota-manifest.json`, `presets.json`, and `runtime-config.json` with ETag 304 caching and channel-aware (`chrome` / `edge` / `github`) update checks.
+- **Declarative Engine Expansion & 14 Registry Widgets:** Added `system-sources.ts`, new blueprints (`daily-fortune`, `daily-fun-fact`, `holiday-countdown`, `meal-decider`), and expanded `registry/catalog.json`.
+- **Official Homepage & Chrome Web Store Listing:** Launched the `site/` homepage assembled via GitHub Pages with kinetic keyword sweeps and spotlight scan hierarchy, and published the Chrome Web Store Full listing.
+- **AI Diagnostics Feedback & Contributor Onboarding:** Added bilingual AI feedback interview prompt generator, structured `omt-feedback` diagnostics card, quick feedback links, `CONTRIBUTING.md`, `docs/WIDGET-SDK.md`, `docs/good-first-issues.md`, starter examples, `.devcontainer`, and `new:blueprint` / `new:widget` / `new:locale` scaffolders.
+- **Audit & Smart Gate Tooling:** Added risk-tiered `smart-gate.mjs`, `knip`, `stryker`, `anti-slop-audit`, `e2e/perf-budget.spec.ts`, and `i18n --strict-todo` enforcement.
+
+### Changed
+
+- **Cold-Start & Bundle Optimization ("Swift & Still"):** Trimmed cold-start `modulepreload` leaks (`core-blueprints`, `registry-schema`, `wallpaper-db`, `opfs-idb-helpers`), deduplicated L1 theme writes, lazy-split config/drawer/modal tabs, and consolidated 42 Phosphor icon chunks into `icons-core` and `icons-secondary`.
+- **Runtime Performance:** Eliminated per-frame `getComputedStyle` in `LiveCanvasBackdrop`, batched particle draw calls, memoized `DesktopGridTile`, cached FLIP `DOMRect`s, paused hidden clock timers, and added bounded LRU + in-flight dedup + KV caching in `data-pipeline`.
+- **Release & CI Workflows:** Adopted `smart-gate` in CI, dropped store-lite CI builds in favor of Full packages across GitHub/Chrome/Edge, and added Dependabot and optional Edge Add-ons Publish API upload.
+- **Codebase Cleanup & Test Coverage:** Deduplicated storage/pack helpers, pruned dead exports and type escapes, fixed doc drift, and closed sandbox/core coverage gaps (`host-bridge.ts`, `protocol.ts`, `lz4-decompress`, `tex-decoder`, `yaml-codec`, `contrast-advisor`, `pack-importer`).
+
+### Fixed
+
+- **Security Hardening:** Added iframe `sandbox`, CSP meta, `ev.source` checks, and cleanup in `pack-sandbox.html` and `widget-sandbox.html` / `js-widget-parser.ts`; switched `css-sanitizer.ts` `url()` / `image-set()` to an allowlist with backslash-escape decoding; routed registry and OTA fetches through `safeFetch` with timeout and size caps; hardened pack path traversal checks with OPFS rollback.
+- **Resource Leaks & Sandbox Races:** Resolved resource leaks, sandbox race conditions, and silent failure paths identified in the self-audit.
+- **Showcase Quick-Look:** Kept Showcase quick-look active on `Space` key repeat (#2).
+- **Accessibility & E2E Visual Gate:** Added missing `aria-label`s to `CountdownViewBlock` inputs, optimized `LiveClockBlock` visibility/formatters, hardened issue URLs and playground CSP, and restored Playwright visual gate passing 37/37.
+
 ## [1.0.0] - 2026-12-19
 
 ### Added

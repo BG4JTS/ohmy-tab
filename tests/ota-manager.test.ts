@@ -42,11 +42,12 @@ describe('OTA Manager & Channel-Aware Update Checker', () => {
   });
 
   it('syncs OTA resources, supports ETag 304, and preserves previous valid cache on bad payload', async () => {
-    const manifest = loadRegistryJson('ota-manifest.json');
+    const manifest = loadRegistryJson('ota-manifest.json') as { revision: number };
     const catalog = loadRegistryJson('catalog.json');
     const presets = loadRegistryJson('presets.json');
     const runtimeConfig = loadRegistryJson('runtime-config.json');
 
+    const expectedEtag = `"rev-${manifest.revision}"`;
     const jsonResponse = (data: unknown, headers: Record<string, string> = {}) =>
       new Response(JSON.stringify(data), {
         status: 200,
@@ -56,10 +57,10 @@ describe('OTA Manager & Channel-Aware Update Checker', () => {
     const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
       const headers = new Headers(init?.headers);
       if (url.endsWith('/ota-manifest.json')) {
-        if (headers.get('if-none-match') === '"rev-2"') {
+        if (headers.get('if-none-match') === expectedEtag) {
           return new Response(null, { status: 304 });
         }
-        return jsonResponse(manifest, { etag: '"rev-2"' });
+        return jsonResponse(manifest, { etag: expectedEtag });
       }
       if (url.endsWith('/catalog.json')) {
         return jsonResponse(catalog);
@@ -78,7 +79,7 @@ describe('OTA Manager & Channel-Aware Update Checker', () => {
     expect(first.status).toBe('updated');
     expect(first.presetsUpdated).toBe(true);
     expect(first.runtimeConfigUpdated).toBe(true);
-    expect(readCachedOtaState()?.revision).toBe(2);
+    expect(readCachedOtaState()?.revision).toBe(manifest.revision);
     expect(readCachedOtaPresets()?.themeSeeds.length).toBeGreaterThanOrEqual(1);
     expect(readCachedOtaRuntimeConfig()?.mirrors.rsshub.length).toBeGreaterThanOrEqual(
       1,
@@ -101,7 +102,7 @@ describe('OTA Manager & Channel-Aware Update Checker', () => {
     );
     const bad = await syncOtaContent({ forceRefresh: true });
     expect(bad.status).toBe('error');
-    expect(readCachedOtaState()?.revision).toBe(2);
+    expect(readCachedOtaState()?.revision).toBe(manifest.revision);
     expect(localStorage.getItem(OTA_STATE_CACHE_KEY)).not.toBeNull();
   });
 

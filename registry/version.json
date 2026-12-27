@@ -1,22 +1,22 @@
 {
   "schemaVersion": 2,
-  "version": "1.0.0",
-  "releasedAt": "2026-12-19T00:00:00.000Z",
+  "version": "1.1.0",
+  "releasedAt": "2026-12-27T00:00:00.000Z",
   "releaseUrl": "https://github.com/BG4JTS/ohmy-tab/releases",
   "minRegistrySchemaVersion": 3,
   "channels": {
     "edge": {
-      "version": "1.0.0",
+      "version": "1.1.0",
       "status": "live",
       "storeUrl": "https://microsoftedge.microsoft.com/addons/detail/ohmytab/loificcpdpeijdiobkndeajbemeegkka"
     },
     "chrome": {
-      "version": "1.0.0",
+      "version": "1.1.0",
       "status": "live",
       "storeUrl": "https://chromewebstore.google.com/detail/ohmytab/miikiiikflnppfcmegijpijmkefaogfe"
     },
     "github": {
-      "version": "1.0.0",
+      "version": "1.1.0",
       "status": "live",
       "releaseUrl": "https://github.com/BG4JTS/ohmy-tab/releases"
     }
@@ -30,7 +30,7 @@
     }
   },
   "changelog": {
-    "en": "OhMyTab v1.0.0 GA: Multi-paradigm themes (Zen Bento, Material Design 3, Terminal Mono), 3-layer CSS studio, Wallpaper Engine 3.0 with native .pkg WebGL2, declarative widgets, onboarding & help center, and Store-Safe MV3 compliance.",
-    "zh": "OhMyTab v1.0.0 正式版：Zen Bento / Material Design 3 / Terminal Mono 多范式主题、三层样式工作室、原生 .pkg WebGL2 壁纸引擎 3.0、声明式小组件、入门引导与帮助中心，以及商店安全双轨 MV3 合规构建。"
+    "en": "OhMyTab v1.1.0: Swift & Still performance overhaul, sandbox/CSS/fetch security hardening, store-safe OTA engine, 14 new registry widgets, official homepage, Chrome Web Store listing, AI feedback prompt, and contributor onboarding.",
+    "zh": "OhMyTab v1.1.0：轻羽静流性能重构、沙箱/CSS/请求安全加固、商店安全 OTA 热更新、14 个新市场小组件、官方主页上线、Chrome 商店上架、AI 诊断反馈及贡献者入门体系。"
   }
 }
