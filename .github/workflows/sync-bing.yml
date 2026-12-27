@@ -55,11 +55,25 @@ jobs:
       - name: Validate Registry
         run: node scripts/validate-registry.mjs
 
-      - name: Commit updated bing-daily.json
+      - name: Publish updated bing-daily.json to unprotected bing-daily branch
         run: |
+          cp registry/bing-daily.json /tmp/bing-daily.json
+          git checkout -- registry/bing-daily.json
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git diff --quiet registry/bing-daily.json && exit 0
+          if git ls-remote --exit-code --heads origin bing-daily >/dev/null 2>&1; then
+            git fetch origin bing-daily:bing-daily
+            git checkout bing-daily
+          else
+            git checkout --orphan bing-daily
+            git rm -rf . >/dev/null 2>&1 || true
+          fi
+          mkdir -p registry
+          cp /tmp/bing-daily.json registry/bing-daily.json
+          if git ls-files --error-unmatch registry/bing-daily.json >/dev/null 2>&1 && git diff --quiet registry/bing-daily.json; then
+            echo "bing-daily.json unchanged; skipping push."
+            exit 0
+          fi
           git add registry/bing-daily.json
           git commit -m "chore(registry): sync 8-day bing daily wallpapers"
-          git push
+          git push origin bing-daily

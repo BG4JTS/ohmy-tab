@@ -50,6 +50,15 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile --config.strict-dep-builds=false
 
+      - name: Overlay latest Bing daily archive from bing-daily branch
+        run: |
+          if git fetch --depth=1 origin bing-daily >/dev/null 2>&1 && git show FETCH_HEAD:registry/bing-daily.json > /tmp/bing-daily.json 2>/dev/null; then
+            cp /tmp/bing-daily.json registry/bing-daily.json
+            echo "Loaded latest registry/bing-daily.json from bing-daily branch."
+          else
+            echo "No bing-daily branch yet; using committed registry/bing-daily.json."
+          fi
+
       - name: Validate Registry Schemas & Security
         run: node scripts/validate-registry.mjs
 
