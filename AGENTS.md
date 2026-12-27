@@ -88,7 +88,7 @@ Use **`pnpm gate:smart`** (`scripts/smart-gate.mjs`) by default at the end of ev
 | **T0** | Docs, `.agents/`, `prompts/`, `docs/wiki/`, `.gitignore`, `biome.json`, dev-only tooling configs & `devDependencies`                                                               | `pnpm check` (+ `pnpm audit:wiki` if wiki or `package.json` scripts changed)                               |
 | **T1** | `scripts/`, `registry/`, `site/`, `examples/`, `promo/`                                                                                                                            | `pnpm check` + targeted gate (`audit:wiki`, `validate:registry`, `site:build`, script syntax check)        |
 | **T2** | Scoped `src/`, `tests/`, `packages/widget-sdk/`, `public/_locales/`                                                                                                                | `check` + `typecheck` + `audit:wiki` + conditional `audit:hygiene` / `audit:i18n` + `vitest related --run` |
-| **T3** | `wxt.config.ts`, `tsconfig.json`, `vitest.config.ts`, `public/boot.js`, `public/*-sandbox.html`, `src/{entrypoints,stores,themes}/`, runtime `dependencies`, or unclassified paths | Full **`pnpm gate`** (+ `pnpm build:store && pnpm audit:budget:store` when sandbox/CSP changes)            |
+| **T3** | `wxt.config.ts`, `tsconfig.json`, `vitest.config.ts`, `public/boot.js`, `public/*-sandbox.html`, `src/{entrypoints,stores,themes}/`, runtime `dependencies`, or unclassified paths | Full **`pnpm gate`**                                                                                       |
 
 For **PR merges, releases, or explicit full verification** (or `--full`), run the full **`pnpm gate`** with zero errors:
 

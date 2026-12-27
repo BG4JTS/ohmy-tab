@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       full:
-        description: "Force full 10-layer gate + store compliance audit"
+        description: "Force full 10-layer gate"
         required: false
         default: true
         type: boolean
@@ -56,7 +56,6 @@ jobs:
         run: |
           if [[ "$EVENT_NAME" == "workflow_dispatch" && "$FORCE_FULL" == "true" ]]; then
             node scripts/smart-gate.mjs --full
-            pnpm build:store && pnpm audit:budget:store
           elif [[ "$EVENT_NAME" == "pull_request" ]]; then
             node scripts/smart-gate.mjs --base "$PR_BASE_SHA"
           elif [[ "$EVENT_NAME" == "push" ]]; then

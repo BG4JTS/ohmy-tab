@@ -35,7 +35,7 @@ All settings, notes, todos, and imported media are stored locally in your browse
 ### 6. Custom CSS, Declarative Blueprints & Sandbox Disclaimer
 
 - Custom CSS, imported style packs, and declarative widget blueprints are applied at your own discretion. If custom styling breaks the layout, press `Alt+Shift+0` (Safe Style Mode) to recover.
-- In Store builds (Chrome Web Store & Microsoft Edge Add-ons), third-party remote JS sandbox execution and `'unsafe-eval'` are disabled for MV3 compliance. If you choose to use the full GitHub sideload build and unlock Developer Options, you assume full responsibility for any third-party code you load.
+- In full builds (Chrome Web Store, Microsoft Edge Add-ons, and GitHub Releases), unlocking Developer Options lets you load third-party sandboxed code; you assume full responsibility for any third-party code you load. If a Store-safe build profile is used, third-party remote JS sandbox execution and `'unsafe-eval'` are disabled.
 
 ### 7. No Warranty ("AS IS")
 
@@ -81,7 +81,7 @@ OhMyTab 是一款基于 **GNU General Public License v3.0 或更高版本（`GPL
 ### 6. 自定义样式与沙箱免责声明
 
 - 自定义 CSS、风格包及声明式小组件蓝图均由用户自行决定使用。如因自定义样式导致界面异常，可按 `Alt+Shift+0` 启用安全样式模式一键恢复。
-- 商店版（Chrome Web Store / Microsoft Edge Add-ons）已为合规移除远程 JS 沙箱执行与 `'unsafe-eval'`；如你自行使用 GitHub 完整侧载版并解锁开发者选项，需自行承担所加载第三方代码的全部风险。
+- 完整版（Chrome Web Store、Microsoft Edge Add-ons 及 GitHub Releases）解锁开发者选项后可加载第三方沙箱代码，如你自行使用并加载第三方代码，需自行承担全部风险；如使用 Store-safe 构建配置，则会移除远程 JS 沙箱执行与 `'unsafe-eval'`。
 
 ### 7. 无担保声明（按“现状”提供）
 

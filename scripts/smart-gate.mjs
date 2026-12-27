@@ -45,15 +45,6 @@ const T3_EXACT_FILES = new Set([
 
 const T3_PREFIXES = ['src/entrypoints/', 'src/stores/', 'src/themes/', 'public/icon/'];
 
-const SANDBOX_STORE_PREFIXES = [
-  'src/widgets/sandbox/',
-  'src/wallpapers/pack-sandbox-runtime.ts',
-  'public/pack-sandbox.html',
-  'public/widget-sandbox.html',
-  'wxt.config.ts',
-  'scripts/quality-gate.mjs',
-];
-
 const HYGIENE_PREFIXES = [
   'src/components/',
   'src/widgets/',
@@ -334,7 +325,6 @@ function buildPlan(files, opts) {
   let needsSiteBuild = false;
   let needsFullTests = false;
   let needsFullGate = false;
-  let needsStoreAudit = false;
   let visualRecommended = false;
 
   const relatedTestTargets = [];
@@ -344,9 +334,6 @@ function buildPlan(files, opts) {
   for (const file of files) {
     if (matchesPrefix(file, VISUAL_ADVISORY_PREFIXES)) {
       visualRecommended = true;
-    }
-    if (matchesPrefix(file, SANDBOX_STORE_PREFIXES)) {
-      needsStoreAudit = true;
     }
 
     if (file === 'package.json') {
@@ -473,12 +460,6 @@ function buildPlan(files, opts) {
     if (needsSiteBuild) {
       plan.steps.push({ label: 'Site build', cmd: 'pnpm site:build' });
     }
-    if (needsStoreAudit) {
-      plan.steps.push({
-        label: 'Store-safe MV3 build & CSP audit',
-        cmd: 'pnpm build:store && pnpm audit:budget:store',
-      });
-    }
   } else {
     if (needsCheck) {
       plan.steps.push({ label: 'Gate 1: Biome check', cmd: 'pnpm check' });
@@ -528,12 +509,6 @@ function buildPlan(files, opts) {
           cmd: `pnpm exec vitest related --run --passWithNoTests ${quoted}`,
         });
       }
-    }
-    if (needsStoreAudit) {
-      plan.steps.push({
-        label: 'Store-safe MV3 build & CSP audit',
-        cmd: 'pnpm build:store && pnpm audit:budget:store',
-      });
     }
   }
 

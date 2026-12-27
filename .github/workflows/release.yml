@@ -53,7 +53,7 @@ jobs:
           pnpm validate:registry
           pnpm test:run
 
-      - name: Package & Audit Full + Chrome Store-Safe MV3 Zips
+      - name: Package & Audit Full Chrome & Edge MV3 Zips
         shell: bash
         env:
           EVENT_NAME: ${{ github.event_name }}
@@ -72,10 +72,6 @@ jobs:
           cp .output/*-chrome.zip "release-assets/ohmytab-${VERSION}-chrome-full.zip"
           pnpm zip:edge
           cp .output/*-edge.zip "release-assets/ohmytab-${VERSION}-edge-full.zip"
-          rm -f .output/*.zip
-          pnpm zip:store
-          pnpm audit:budget:store
-          cp .output/*-chrome.zip "release-assets/ohmytab-${VERSION}-chrome-store.zip"
           (cd release-assets && sha256sum *.zip > SHA256SUMS.txt)
           ls -lh release-assets/
 

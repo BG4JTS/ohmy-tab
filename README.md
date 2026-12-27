@@ -19,7 +19,8 @@ Open-source, privacy-first New Tab for Chrome & Edge — ultra-lightweight, endl
 
 <p>
   <a href="./package.json"><img src="https://img.shields.io/badge/v1.0.0-111113?style=for-the-badge" alt="Version 1.0.0" /></a>
-  <a href="https://microsoftedge.microsoft.com/addons/detail/ohmytab/loificcpdpeijdiobkndeajbemeegkka"><img src="https://img.shields.io/badge/Edge_Add--ons-Install-0078D7?style=for-the-badge&logo=microsoftedge&logoColor=white" alt="Install on Microsoft Edge Add-ons" /></a>
+  <a href="https://chromewebstore.google.com/detail/ohmytab/miikiiikflnppfcmegijpijmkefaogfe"><img src="https://img.shields.io/badge/Chrome_Web_Store-Install-4285F4?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Install on Chrome Web Store" /></a>
+  <a href="https://microsoftedge.microsoft.com/addons/detail/ohmytab/loificcpdpeijdiobkndeajbemeegkka"><img src="https://img.shields.io/badge/Edge_Add--ons-Install-0078D7?style=for-the-badge&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTEzLjgxNyAyMS44MzVxLS4xNi4wMDUtLjMxNy4wMDVjLTEuMDczIDAtMi4zNzQtLjYyLTMuNDItMS43NThBNi43NSA2Ljc1IDAgMCAxIDguMyAxNS41YzAtMS40MTguNTE4LTIuNTY1IDEuMjAxLTMuNDA2QzkuNTU4IDE0LjU4IDExLjg2IDE3LjcgMTYuNSAxNy43YzEuNjc4IDAgMi43MTctLjQ1MiAzLjI4LS42OTdjLjIwOC0uMDkuMzUtLjE1My40MzYtLjE1M2MuMTg0IDAgLjI4NC4xLjI4NC4zYzAgLjE4Ny0uMTAxLjMyMS0uNDI2Ljc1MmwtLjA3My4wOThhMTAgMTAgMCAwIDEtNi4xODQgMy44MzVtLTMuMTE1LjA4MUM1Ljc5MiAyMS4yOCAyIDE3LjA4NCAyIDEyYzAtMS4yOC43NC0yLjMyOSAxLjg5Ny0zLjA4QzUuMDU4IDguMTY0IDYuNTg3IDcuNzUgOCA3Ljc1YzIuMjc2IDAgMy42MzUuNzY1IDQuNDI4IDEuNjQ3cS4wNzUuMDg0LjE0NC4xNjlBMi41IDIuNSAwIDAgMCAxMiA5LjVoLS4wMDRhMi41IDIuNSAwIDAgMC0xLjIuMzA5YTUgNSAwIDAgMC0uMjM2LjExN2E2IDYgMCAwIDAtMS41MSAxLjE2OEE2LjM1IDYuMzUgMCAwIDAgNy4zIDE1LjVjMCAyLjEzNy44NTUgMy45NjUgMi4wNDQgNS4yNThjLjQxNC40NS44NzQuODQxIDEuMzU4IDEuMTU5bTMuMTUtOC4zMmMuMjY2LS4yOC42NDgtLjY4NC42NDgtMS41OTZjMC0uODYtLjMzOC0yLjE3MS0xLjMyOC0zLjI3MkMxMi4xNjUgNy42MSAxMC41MjQgNi43NSA4IDYuNzVjLTEuNTg3IDAtMy4zMDguNDYtNC42NDcgMS4zM3EtLjQyMi4yNzQtLjc5LjYwNUExMCAxMCAwIDAgMSAxMiAyYzUuNTIzIDAgMTAgNCAxMCA4LjVjMCAyLjgtMi4yIDQuODUtNSA0Ljg1Yy0yIDAtMy40LS42NS0zLjQtMS4zNWMwLS4xNC4xMS0uMjU0LjI1Mi0uNDA0Ii8%2BPC9zdmc%2B" alt="Install on Microsoft Edge Add-ons" /></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/GPL--3.0-111113?style=for-the-badge" alt="License GPL-3.0" /></a>
   <img src="https://img.shields.io/badge/Chrome_%26_Edge-MV3-111113?style=for-the-badge" alt="Chrome and Edge MV3" />
   <img src="https://img.shields.io/badge/Cold_Start-%3C16ms_Zero--FOUC-2563eb?style=for-the-badge" alt="Cold Start under 16ms" />
@@ -185,7 +186,14 @@ xychart-beta
 
 ## Quick Start
 
-> Requires **Node.js `>= 20.0.0`** and **`pnpm`**.
+### Install from Official Stores
+
+| Browser    | Edition | Extension ID                       | Store Link                                                                                                           |
+| :--------- | :------ | :--------------------------------- | :------------------------------------------------------------------------------------------------------------------- |
+| **Chrome** | Full    | `miikiiikflnppfcmegijpijmkefaogfe` | [Chrome Web Store](https://chromewebstore.google.com/detail/ohmytab/miikiiikflnppfcmegijpijmkefaogfe)                |
+| **Edge**   | Full    | `loificcpdpeijdiobkndeajbemeegkka` | [Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/ohmytab/loificcpdpeijdiobkndeajbemeegkka) |
+
+> Requires **Node.js `>= 20.0.0`** and **`pnpm`** for local development.
 
 ```bash
 # 1. Install dependencies

@@ -3,8 +3,11 @@ export const SITE_CONFIG = {
   canonicalOrigin: 'https://bg4jts.github.io/ohmy-tab/',
   edgeStoreUrl:
     'https://microsoftedge.microsoft.com/addons/detail/ohmytab/loificcpdpeijdiobkndeajbemeegkka',
-  /** Fill with Chrome Web Store URL once developer review completes. */
-  chromeStoreUrl: null as string | null,
+  /** Published Chrome Web Store listing (Full edition). */
+  chromeStoreUrl:
+    'https://chromewebstore.google.com/detail/ohmytab/miikiiikflnppfcmegijpijmkefaogfe' as
+      | string
+      | null,
   githubRepoUrl: 'https://github.com/BG4JTS/ohmy-tab',
   githubReleasesUrl: 'https://github.com/BG4JTS/ohmy-tab/releases',
   githubIssuesUrl:

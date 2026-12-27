@@ -12,8 +12,8 @@
     },
     "chrome": {
       "version": "1.0.0",
-      "status": "pending_developer",
-      "storeUrl": null
+      "status": "live",
+      "storeUrl": "https://chromewebstore.google.com/detail/ohmytab/miikiiikflnppfcmegijpijmkefaogfe"
     },
     "github": {
       "version": "1.0.0",

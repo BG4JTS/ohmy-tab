@@ -14,7 +14,8 @@ covers:
 ## 1. Build System (`wxt.config.ts`)
 
 - Targets Chromium MV3 for both Chrome (`pnpm build` -> `.output/chrome-mv3`) and MS Edge (`pnpm build:edge` -> `.output/edge-mv3`).
-- Supports dual-profile builds via `OMT_BUILD_PROFILE=store | full` (`__OMT_STORE_BUILD__`). `store` builds (`pnpm build:store` / `pnpm build:edge:store`) remove `'unsafe-eval'` from `content_security_policy.sandbox`, exclude `widget-sandbox.html`, and gate JS sandbox execution paths for store compliance.
+- Published official store listings (Full edition): Chrome Web Store (`miikiiikflnppfcmegijpijmkefaogfe`: `https://chromewebstore.google.com/detail/ohmytab/miikiiikflnppfcmegijpijmkefaogfe`) and Microsoft Edge Add-ons (`loificcpdpeijdiobkndeajbemeegkka`: `https://microsoftedge.microsoft.com/addons/detail/ohmytab/loificcpdpeijdiobkndeajbemeegkka`).
+- CI/CD builds, audits, and packages **full** Chrome & Edge builds only (store-profile builds are no longer run in CI/CD). Local builds still support `OMT_BUILD_PROFILE=store | full` (`__OMT_STORE_BUILD__`) via `pnpm build:store` / `pnpm build:edge:store`.
 - Declares `manifest.permissions: ['storage', 'unlimitedStorage']`, `optional_permissions: ['bookmarks', 'topSites', 'favicon']`, `default_locale: 'en'` (`public/_locales/{en,zh_CN}/messages.json`), and `sandbox.pages: ['pack-sandbox.html', 'widget-sandbox.html']` (full profile) with strict null-origin CSP.
 - **Custom Vite Plugin (`scanUsedPhosphorWeights` + `prunePhosphorDefModule`) & Icon Chunking**: Statically scans `src/` for `@phosphor-icons/react` imports (resolving literal ternaries, stripping comments/strings/JSX text before non-JSX reference checks, and honoring `PHOSPHOR_DYNAMIC_FILE_WEIGHTS` overrides) to strip unused SVG weights at build time. `scanColdStartPhosphorIcons` traces static imports from `src/entrypoints/newtab/main.tsx` (excluding dynamic `import()` edges) so `manualChunks` splits cold-start icons and `@phosphor-icons/react/dist/lib/` into `icons-core` while consolidating secondary icons into `icons-secondary` (excluded from `newtab.html` `modulepreload`). Tailwind v4 is scoped via `@import "tailwindcss" source("../");` in `src/styles/globals.css`.
 
@@ -41,8 +42,8 @@ See `docs/wiki/_generated/gates-and-scripts.md` for exact current thresholds and
   - `pre-commit`: `pnpm exec biome check --staged` (fast staged-only lint & format)
   - `commit-msg`: `node scripts/validate-commit-msg.mjs` (Conventional Commits)
   - `pre-push`: `pnpm gate:smart` (diff-aware routing across T0–T3)
-- **`.github/workflows/ci.yml`**: Runs `node scripts/smart-gate.mjs` (T0–T3 diff-aware routing against PR base / push `before`, fail-closed to T3 when git base is unavailable or `.github/workflows/ci.yml` changes) with concurrency cancellation, optional manual `full` dispatch (`--full` + store-safe audit), and a friendly `if: failure()` Job Summary detecting stale `docs/wiki/_generated/`.
-- **`.github/workflows/release.yml`**: Runs static/unit gates (1, 2, 3, 6, 7, 10, i18n, registry), packages Chrome full / Edge full / Chrome store-safe zips once each (auditing the exact `.output/` artifacts via `audit:budget` and `audit:budget:store`), and publishes the GitHub Release.
+- **`.github/workflows/ci.yml`**: Runs `node scripts/smart-gate.mjs` (T0–T3 diff-aware routing against PR base / push `before`, fail-closed to T3 when git base is unavailable or `.github/workflows/ci.yml` changes) with concurrency cancellation, optional manual `full` dispatch (`--full`), and a friendly `if: failure()` Job Summary detecting stale `docs/wiki/_generated/`.
+- **`.github/workflows/release.yml`**: Runs static/unit gates (1, 2, 3, 6, 7, 10, i18n, registry), packages Chrome full / Edge full zips once each (auditing the Chrome full `.output/` artifact via `audit:budget`), and publishes the GitHub Release.
 - **`.github/workflows/deploy-pages.yml`**: Validates the registry, builds `site/`, assembles `_site`, and deploys to GitHub Pages (skipping failed `Sync Bing` `workflow_run` completions).
 
 ## 4. Utility Scripts (`scripts/`)
