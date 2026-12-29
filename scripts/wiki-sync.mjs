@@ -390,19 +390,19 @@ function extractSandboxProtocolTypes() {
   return Array.from(types).sort(asciiSort);
 }
 
-function extractWidgetRegistryIds() {
-  const relPath = 'src/widgets/registry.ts';
+function extractCoreBlueprintIds() {
+  const relPath = 'src/widgets/declarative/core-blueprints.ts';
   const fullPath = join(ROOT, relPath);
   if (!existsSync(fullPath)) return [];
   const code = stripComments(readFileSync(fullPath, 'utf8'));
-  const startMatch = /WIDGET_REGISTRY[^{]*\{/.exec(code);
+  const startMatch = /export const CORE_BLUEPRINTS[\s\S]*?=\s*\[/.exec(code);
   if (!startMatch) return [];
   const tail = code.slice(startMatch.index + startMatch[0].length);
+  const endIdx = tail.indexOf('\n];');
+  const section = endIdx >= 0 ? tail.slice(0, endIdx) : tail;
   const ids = [];
-  for (const m of tail.matchAll(
-    /^ {2}(?:'([^']+)'|"([^"]+)"|([a-zA-Z0-9_-]+))\s*:\s*\{/gm,
-  )) {
-    ids.push(m[1] ?? m[2] ?? m[3]);
+  for (const m of section.matchAll(/^ {4}id:\s*['"]([^'"]+)['"]\s*,/gm)) {
+    ids.push(m[1]);
   }
   return ids;
 }
@@ -421,7 +421,7 @@ function buildRuntimeContractsMd(sourceFiles) {
     'src/stores/use-wallpaper-preview-store.ts',
     'WallpaperPreviewStoreState',
   );
-  const widgetIds = extractWidgetRegistryIds();
+  const widgetIds = extractCoreBlueprintIds();
   const protocolTypes = extractSandboxProtocolTypes();
 
   const out = [
@@ -442,7 +442,11 @@ function buildRuntimeContractsMd(sourceFiles) {
     out.push(`| \`${key}\` | ${refs} |`);
   }
 
-  out.push('', '## Built-in Widget Registry (`src/widgets/registry.ts`)', '');
+  out.push(
+    '',
+    '## Built-in Core Blueprints (`src/widgets/declarative/core-blueprints.ts`)',
+    '',
+  );
   out.push(widgetIds.map((id) => `- \`${id}\``).join('\n'));
 
   out.push(

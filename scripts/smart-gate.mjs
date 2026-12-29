@@ -28,6 +28,12 @@ const T0_PREFIXES = [
   '.devcontainer/',
   'prompts/',
   'docs/wiki/',
+  'docs/README.md',
+  'docs/docs-meta.json',
+  'docs/user/',
+  'docs/contributors/',
+  'docs/zh/',
+  'docs/assets/',
   'docs/WIDGET-SDK.md',
   'docs/good-first-issues.md',
   '.github/',
@@ -365,7 +371,7 @@ function buildPlan(files, opts) {
     }
 
     if (T0_EXACT_FILES.has(file) || matchesPrefix(file, T0_PREFIXES)) {
-      if (file.startsWith('docs/wiki/')) {
+      if (file.startsWith('docs/')) {
         needsWiki = true;
       }
       continue;

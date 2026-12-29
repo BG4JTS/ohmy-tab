@@ -18,7 +18,7 @@ Controlled source files: **272**
 | `public/pack-sandbox.html` | 119 | [05-wallpaper-engine.md](../topics/05-wallpaper-engine.md) |
 | `public/widget-sandbox.html` | 130 | [06-widgets-and-sandbox.md](../topics/06-widgets-and-sandbox.md) |
 
-## `scripts` (14 files, 5034 lines)
+## `scripts` (14 files, 5230 lines)
 
 | File | Lines | Topic |
 | :--- | ---: | :--- |
@@ -31,11 +31,11 @@ Controlled source files: **272**
 | `scripts/new-locale.mjs` | 112 | [08-build-testing-and-gates.md](../topics/08-build-testing-and-gates.md) |
 | `scripts/new-widget.mjs` | 354 | [08-build-testing-and-gates.md](../topics/08-build-testing-and-gates.md) |
 | `scripts/quality-gate.mjs` | 540 | [08-build-testing-and-gates.md](../topics/08-build-testing-and-gates.md) |
-| `scripts/smart-gate.mjs` | 654 | [08-build-testing-and-gates.md](../topics/08-build-testing-and-gates.md) |
+| `scripts/smart-gate.mjs` | 660 | [08-build-testing-and-gates.md](../topics/08-build-testing-and-gates.md) |
 | `scripts/validate-commit-msg.mjs` | 95 | [08-build-testing-and-gates.md](../topics/08-build-testing-and-gates.md) |
 | `scripts/validate-registry.mjs` | 677 | [08-build-testing-and-gates.md](../topics/08-build-testing-and-gates.md) |
-| `scripts/wiki-audit-gate.mjs` | 405 | [08-build-testing-and-gates.md](../topics/08-build-testing-and-gates.md) |
-| `scripts/wiki-sync.mjs` | 590 | [08-build-testing-and-gates.md](../topics/08-build-testing-and-gates.md) |
+| `scripts/wiki-audit-gate.mjs` | 591 | [08-build-testing-and-gates.md](../topics/08-build-testing-and-gates.md) |
+| `scripts/wiki-sync.mjs` | 594 | [08-build-testing-and-gates.md](../topics/08-build-testing-and-gates.md) |
 
 ## `src` (1 files, 2 lines)
 
@@ -90,7 +90,7 @@ Controlled source files: **272**
 | :--- | ---: | :--- |
 | `src/components/developer/DeveloperSandboxDrawer.tsx` | 188 | [06-widgets-and-sandbox.md](../topics/06-widgets-and-sandbox.md) |
 
-## `src/components/help` (7 files, 1458 lines)
+## `src/components/help` (7 files, 1486 lines)
 
 | File | Lines | Topic |
 | :--- | ---: | :--- |
@@ -98,7 +98,7 @@ Controlled source files: **272**
 | `src/components/help/FaqPrivacyTab.tsx` | 218 | [04-desktop-grid-and-shell.md](../topics/04-desktop-grid-and-shell.md) |
 | `src/components/help/FeedbackAboutTab.tsx` | 322 | [04-desktop-grid-and-shell.md](../topics/04-desktop-grid-and-shell.md) |
 | `src/components/help/GitHubFeedbackCard.tsx` | 122 | [04-desktop-grid-and-shell.md](../topics/04-desktop-grid-and-shell.md) |
-| `src/components/help/HelpCenterModal.tsx` | 182 | [04-desktop-grid-and-shell.md](../topics/04-desktop-grid-and-shell.md) |
+| `src/components/help/HelpCenterModal.tsx` | 210 | [04-desktop-grid-and-shell.md](../topics/04-desktop-grid-and-shell.md) |
 | `src/components/help/QuickStartTab.tsx` | 206 | [04-desktop-grid-and-shell.md](../topics/04-desktop-grid-and-shell.md) |
 | `src/components/help/ShortcutsTab.tsx` | 282 | [04-desktop-grid-and-shell.md](../topics/04-desktop-grid-and-shell.md) |
 
@@ -203,7 +203,7 @@ Controlled source files: **272**
 | `src/hooks/use-newtab-shortcuts.ts` | 296 | [01-runtime-and-boot.md](../topics/01-runtime-and-boot.md) |
 | `src/hooks/use-showcase-mode.ts` | 336 | [05-wallpaper-engine.md](../topics/05-wallpaper-engine.md) |
 
-## `src/i18n` (24 files, 2321 lines)
+## `src/i18n` (24 files, 2325 lines)
 
 | File | Lines | Topic |
 | :--- | ---: | :--- |
@@ -211,7 +211,7 @@ Controlled source files: **272**
 | `src/i18n/locales/en-US/core.ts` | 71 | [01-runtime-and-boot.md](../topics/01-runtime-and-boot.md) |
 | `src/i18n/locales/en-US/debug.ts` | 84 | [01-runtime-and-boot.md](../topics/01-runtime-and-boot.md) |
 | `src/i18n/locales/en-US/desktop.ts` | 69 | [01-runtime-and-boot.md](../topics/01-runtime-and-boot.md) |
-| `src/i18n/locales/en-US/help.ts` | 192 | [01-runtime-and-boot.md](../topics/01-runtime-and-boot.md) |
+| `src/i18n/locales/en-US/help.ts` | 194 | [01-runtime-and-boot.md](../topics/01-runtime-and-boot.md) |
 | `src/i18n/locales/en-US/store.ts` | 7 | [01-runtime-and-boot.md](../topics/01-runtime-and-boot.md) |
 | `src/i18n/locales/en-US/studio.ts` | 127 | [01-runtime-and-boot.md](../topics/01-runtime-and-boot.md) |
 | `src/i18n/locales/en-US/style-editor.ts` | 146 | [01-runtime-and-boot.md](../topics/01-runtime-and-boot.md) |
@@ -220,7 +220,7 @@ Controlled source files: **272**
 | `src/i18n/locales/zh-CN/core.ts` | 70 | [01-runtime-and-boot.md](../topics/01-runtime-and-boot.md) |
 | `src/i18n/locales/zh-CN/debug.ts` | 87 | [01-runtime-and-boot.md](../topics/01-runtime-and-boot.md) |
 | `src/i18n/locales/zh-CN/desktop.ts` | 71 | [01-runtime-and-boot.md](../topics/01-runtime-and-boot.md) |
-| `src/i18n/locales/zh-CN/help.ts` | 180 | [01-runtime-and-boot.md](../topics/01-runtime-and-boot.md) |
+| `src/i18n/locales/zh-CN/help.ts` | 182 | [01-runtime-and-boot.md](../topics/01-runtime-and-boot.md) |
 | `src/i18n/locales/zh-CN/store.ts` | 10 | [01-runtime-and-boot.md](../topics/01-runtime-and-boot.md) |
 | `src/i18n/locales/zh-CN/studio.ts` | 128 | [01-runtime-and-boot.md](../topics/01-runtime-and-boot.md) |
 | `src/i18n/locales/zh-CN/style-editor.ts` | 142 | [01-runtime-and-boot.md](../topics/01-runtime-and-boot.md) |

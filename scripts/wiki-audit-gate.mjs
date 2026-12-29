@@ -12,6 +12,11 @@ import {
 } from './wiki-sync.mjs';
 
 const FIX_MODE = process.argv.includes('--fix');
+const ALLOW_PENDING_DOCS = process.argv.includes('--allow-pending-docs');
+const DOCS_DIR = join(ROOT, 'docs');
+const DOCS_META_PATH = join(DOCS_DIR, 'docs-meta.json');
+const PENDING_DOC_RE = /^docs\/(?:zh\/)?(?:user|contributors)\/[^/]+\.md$/;
+const SKIP_PHANTOM_PATH_FILES = new Set(['docs/good-first-issues.md']);
 
 const TOPIC_PREFIX_HINTS = [
   ['src/themes/', 'docs/wiki/topics/03-theme-and-ui.md'],
@@ -102,7 +107,168 @@ function stripFencedCodeBlocks(markdown) {
   return markdown.replace(/^```[\s\S]*?^```/gm, (block) => block.replace(/[^\n]/g, ''));
 }
 
-function checkLinksAndPaths(violations, wikiFiles) {
+function isPendingDocTarget(absPath) {
+  if (!ALLOW_PENDING_DOCS) return false;
+  const rel = toPosix(absPath);
+  return PENDING_DOC_RE.test(rel);
+}
+
+function collectPublicHumanDocFiles() {
+  const candidates = [
+    join(DOCS_DIR, 'README.md'),
+    join(DOCS_DIR, 'WIDGET-SDK.md'),
+    join(DOCS_DIR, 'good-first-issues.md'),
+  ];
+  const files = candidates.filter((p) => existsSync(p));
+  for (const sub of ['user', 'contributors', 'zh']) {
+    files.push(...collectMarkdownFiles(join(DOCS_DIR, sub)));
+  }
+  return Array.from(new Set(files)).sort();
+}
+
+function resolveDocsMetaLink(link, slug) {
+  const zhPrefix = `/zh/${slug}/`;
+  const enPrefix = `/${slug}/`;
+  let rel = null;
+  let baseDir = DOCS_DIR;
+  if (link === `/zh/${slug}` || link === zhPrefix) {
+    return join(DOCS_DIR, 'zh', 'README.md');
+  }
+  if (link === `/${slug}` || link === enPrefix) {
+    return join(DOCS_DIR, 'README.md');
+  }
+  if (link.startsWith(zhPrefix)) {
+    rel = link.slice(zhPrefix.length).replace(/\/$/, '');
+    baseDir = join(DOCS_DIR, 'zh');
+  } else if (link.startsWith(enPrefix)) {
+    rel = link.slice(enPrefix.length).replace(/\/$/, '');
+    baseDir = DOCS_DIR;
+  } else {
+    return null;
+  }
+  const cleanRel = rel.endsWith('.md') ? rel : `${rel}.md`;
+  const direct = join(baseDir, cleanRel);
+  if (existsSync(direct)) return direct;
+  const indexAlt = join(baseDir, rel, 'README.md');
+  if (existsSync(indexAlt)) return indexAlt;
+  return direct;
+}
+
+function checkDocsMeta(diagnostics, pendingTargets) {
+  if (!existsSync(DOCS_META_PATH)) return;
+  const relMeta = 'docs/docs-meta.json';
+  let meta;
+  try {
+    meta = JSON.parse(readFileSync(DOCS_META_PATH, 'utf8'));
+  } catch (err) {
+    diagnostics.push(
+      createDiagnostic({
+        rule: 'invalid-docs-meta',
+        file: relMeta,
+        line: 1,
+        why: `Failed to parse docs/docs-meta.json: ${err instanceof Error ? err.message : String(err)}`,
+        how: 'Fix JSON syntax errors in docs/docs-meta.json.',
+        fix: 'pnpm audit:wiki',
+      }),
+    );
+    return;
+  }
+
+  const requiredFields = [
+    'schemaVersion',
+    'slug',
+    'title',
+    'repo',
+    'defaultBranch',
+    'docsRoot',
+    'include',
+    'nav',
+    'sidebar',
+  ];
+  for (const field of requiredFields) {
+    if (meta[field] === undefined || meta[field] === null) {
+      diagnostics.push(
+        createDiagnostic({
+          rule: 'invalid-docs-meta',
+          file: relMeta,
+          line: 1,
+          why: `Missing required field "${field}" in docs/docs-meta.json.`,
+          how: 'Restore the field according to the docs-meta.json v1 contract.',
+          fix: 'pnpm audit:wiki',
+        }),
+      );
+    }
+  }
+  if (meta.schemaVersion !== 1 || typeof meta.slug !== 'string' || !meta.slug) {
+    diagnostics.push(
+      createDiagnostic({
+        rule: 'invalid-docs-meta',
+        file: relMeta,
+        line: 1,
+        why: 'docs/docs-meta.json must have schemaVersion: 1 and a non-empty string slug.',
+        how: 'Set "schemaVersion": 1 and a valid "slug" (e.g. "ohmytab").',
+        fix: 'pnpm audit:wiki',
+      }),
+    );
+    return;
+  }
+
+  for (const lang of ['en', 'zh']) {
+    const groups = meta.sidebar?.[lang];
+    if (!Array.isArray(groups)) {
+      diagnostics.push(
+        createDiagnostic({
+          rule: 'invalid-docs-meta',
+          file: relMeta,
+          line: 1,
+          why: `docs/docs-meta.json sidebar.${lang} must be an array.`,
+          how: `Define "sidebar.${lang}" as an array of { text, items } groups.`,
+          fix: 'pnpm audit:wiki',
+        }),
+      );
+      continue;
+    }
+    for (const group of groups) {
+      for (const item of group?.items ?? []) {
+        const link = item?.link;
+        if (typeof link !== 'string' || !link) continue;
+        if (/^https?:\/\//.test(link)) continue;
+        const resolved = resolveDocsMetaLink(link, meta.slug);
+        if (!resolved) {
+          diagnostics.push(
+            createDiagnostic({
+              rule: 'dead-docs-meta-link',
+              file: relMeta,
+              line: 1,
+              why: `sidebar.${lang} link "${link}" does not start with /${meta.slug}/ or /zh/${meta.slug}/.`,
+              how: `Update the link prefix to /${meta.slug}/ or /zh/${meta.slug}/.`,
+              fix: 'pnpm audit:wiki',
+            }),
+          );
+          continue;
+        }
+        if (!existsSync(resolved)) {
+          if (isPendingDocTarget(resolved)) {
+            pendingTargets.add(toPosix(resolved));
+          } else {
+            diagnostics.push(
+              createDiagnostic({
+                rule: 'dead-docs-meta-link',
+                file: relMeta,
+                line: 1,
+                why: `sidebar.${lang} link "${link}" resolves to missing file "${toPosix(resolved)}".`,
+                how: 'Create the target markdown file or fix the link in docs/docs-meta.json.',
+                fix: 'pnpm audit:wiki',
+              }),
+            );
+          }
+        }
+      }
+    }
+  }
+}
+
+function checkLinksAndPaths(violations, wikiFiles, pendingTargets) {
   const mdLinkRe = /\[[^\]]*\]\(([^)]+)\)/g;
   const inlineCodeRe = /`([^`\n]+)`/g;
 
@@ -154,19 +320,24 @@ function checkLinksAndPaths(violations, wikiFiles) {
         if (pathOnly) {
           const resolved = resolve(dirname(fullPath), pathOnly);
           if (!existsSync(resolved)) {
-            violations.push({
-              rule: 'dead-wiki-link',
-              file: relFile,
-              line: i + 1,
-              detail: `Broken link target "${target}" (does not exist).`,
-            });
+            if (isPendingDocTarget(resolved)) {
+              pendingTargets?.add(toPosix(resolved));
+            } else {
+              violations.push({
+                rule: 'dead-wiki-link',
+                file: relFile,
+                line: i + 1,
+                detail: `Broken link target "${target}" (does not exist).`,
+              });
+            }
           }
         }
         linkMatch = mdLinkRe.exec(line);
       }
 
       // Inline backtick repo paths (skip generated files to avoid matching glob headers)
-      if (relFile.includes('/_generated/')) continue;
+      if (relFile.includes('/_generated/') || SKIP_PHANTOM_PATH_FILES.has(relFile))
+        continue;
       inlineCodeRe.lastIndex = 0;
       let codeMatch = inlineCodeRe.exec(line);
       while (codeMatch !== null) {
@@ -358,8 +529,15 @@ function runWikiAuditGate() {
 
   // Dead links, phantom paths, internal plan/privacy leak checks
   const rawLinkViolations = [];
+  const pendingTargets = new Set();
   const allWikiFiles = collectMarkdownFiles(WIKI_DIR);
-  checkLinksAndPaths(rawLinkViolations, allWikiFiles);
+  const publicHumanDocs = collectPublicHumanDocFiles();
+  checkLinksAndPaths(
+    rawLinkViolations,
+    [...allWikiFiles, ...publicHumanDocs],
+    pendingTargets,
+  );
+  checkDocsMeta(diagnostics, pendingTargets);
   for (const v of rawLinkViolations) {
     const howMap = {
       'dead-wiki-link':
@@ -396,8 +574,16 @@ function runWikiAuditGate() {
   }
 
   console.log(
-    `[PASS] ${sourceFiles.length} source files covered across ${topics.length} wiki topics, 0 dead links, 0 stale generated indexes.`,
+    `[PASS] ${sourceFiles.length} source files covered across ${topics.length} wiki topics, ${publicHumanDocs.length} public doc(s) checked, 0 dead links, 0 stale generated indexes.`,
   );
+  if (pendingTargets.size > 0) {
+    console.log(
+      `[PENDING] ${pendingTargets.size} target(s) deferred by --allow-pending-docs:`,
+    );
+    for (const rel of Array.from(pendingTargets).sort()) {
+      console.log(`  • ${rel}`);
+    }
+  }
   emitSemanticDriftAdvisory(topics);
   console.log('');
 }

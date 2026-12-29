@@ -22,9 +22,17 @@
 | `omt:l2:decl-kv:` | `src/components/debug/DebugSandboxTab.tsx`, `src/widgets/declarative/data-pipeline.ts` |
 | `omt:l2:settings` | `src/stores/use-settings-store.ts`, `src/utils/onboarding-storage.ts` |
 
-## Built-in Widget Registry (`src/widgets/registry.ts`)
+## Built-in Core Blueprints (`src/widgets/declarative/core-blueprints.ts`)
 
-
+- `core-clock`
+- `core-quick-links`
+- `core-todo`
+- `core-scratchpad`
+- `core-pomodoro`
+- `core-countdown`
+- `core-year-progress`
+- `core-habit-heatmap`
+- `core-bookmarks`
 
 ## Sandbox Protocol Frame Types (`src/widgets/sandbox/protocol.ts`)
 
