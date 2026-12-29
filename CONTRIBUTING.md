@@ -1,6 +1,6 @@
 # Contributing to OhMyTab / 参与贡献
 
-[English](#english) · [简体中文](#简体中文)
+[English](#english) · [简体中文](#简体中文) · [Documentation Hub](./docs/README.md) · [中文文档中心](./docs/zh/README.md)
 
 ---
 
@@ -21,6 +21,7 @@ Welcome! OhMyTab is designed so you **don't need to understand the whole codebas
 
 Click **Edit** directly on GitHub for any of these files and open a PR:
 
+- **Docs Hub**: **[`docs/README.md`](./docs/README.md)** (user guides, declarative widgets, architecture tour & registry guide)
 - **Theme seeds & workspace presets**: `registry/presets.json`
 - **Curated wallpapers**: `registry/wallpapers-curated.json`
 - **Translations & copy**: `public/_locales/en/messages.json`, `public/_locales/zh_CN/messages.json`, or `src/i18n/`
@@ -95,6 +96,7 @@ For changes touching cold start (`public/boot.js`), `src/entrypoints/`, `src/sto
 
 直接在 GitHub 网页上点击 **Edit** 编辑以下文件并提交 PR：
 
+- **中文文档中心**：**[`docs/zh/README.md`](./docs/zh/README.md)**（用户指南、声明式小组件、架构导览与投稿手册）
 - **配色种子 / 工作区预设**：`registry/presets.json`
 - **精选壁纸**：`registry/wallpapers-curated.json`
 - **文案与翻译**：`public/_locales/en/messages.json`、`public/_locales/zh_CN/messages.json` 或 `src/i18n/`

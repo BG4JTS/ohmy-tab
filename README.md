@@ -222,6 +222,7 @@ pnpm gate
 
 **Stack**: [WXT](https://wxt.dev/) (MV3) · React 19 · TypeScript (Strict) · Zustand · Tailwind CSS v4 · `@material/material-color-utilities` · Valibot · `@phosphor-icons/react` · Biome · Vitest · Playwright
 
+- **[Documentation Hub](./docs/README.md)** — User guides, wallpaper & CSS handbooks, declarative widget docs ([简体中文](./docs/zh/README.md))
 - **[Contributing Guide](./CONTRIBUTING.md)** — Pick your tier (`L0` web edits → `L1` widgets → `L2` UI/fixes → `L3` core)
 - **[LLM Repo Wiki](./docs/wiki/INDEX.md)** — Subsystem architecture, runtime contracts, and auto-generated code maps
 - **[Widget SDK Guide](./docs/WIDGET-SDK.md)** — Build and package sandboxed widgets

@@ -222,6 +222,7 @@ pnpm gate
 
 **技术栈**：[WXT](https://wxt.dev/) (MV3) · React 19 · TypeScript (Strict) · Zustand · Tailwind CSS v4 · `@material/material-color-utilities` · Valibot · `@phosphor-icons/react` · Biome · Vitest · Playwright
 
+- **[文档中心（简体中文）](./docs/zh/README.md)** —— 用户指南、壁纸与样式手册、声明式小组件文档（[English](./docs/README.md)）
 - **[贡献指南（CONTRIBUTING）](./CONTRIBUTING.md)** —— 按门槛分级参与（`L0` 网页直提 → `L1` 小组件 → `L2` UI/修复 → `L3` 核心引擎）
 - **[LLM Repo Wiki](./docs/wiki/INDEX.md)** —— 子系统架构、运行时契约与自动生成的代码索引
 - **[Widget SDK 开发指南](./docs/WIDGET-SDK.md)** —— 开发与打包沙箱小组件
