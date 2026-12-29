@@ -70,6 +70,8 @@ export const EN_HELP = {
   'help.tab.shortcuts': 'Shortcuts',
   'help.tab.faq': 'FAQ & Privacy',
   'help.tab.feedback': 'Feedback & About',
+  'help.footer.docsHint': 'Looking for full guides & recipes?',
+  'help.footer.docsLink': 'Online Docs',
 
   // Quick Start Tab
   'help.quick.omnibarTitle': 'OmniBar Tricks',

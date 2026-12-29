@@ -62,6 +62,8 @@ export const ZH_HELP = {
   'help.tab.shortcuts': '快捷键',
   'help.tab.faq': '排查与隐私',
   'help.tab.feedback': '反馈与关于',
+  'help.footer.docsHint': '想看完整使用手册与自定义配方？',
+  'help.footer.docsLink': '在线文档',
 
   // Quick Start Tab
   'help.quick.omnibarTitle': 'OmniBar 技巧',

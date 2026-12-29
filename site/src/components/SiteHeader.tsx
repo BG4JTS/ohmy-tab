@@ -109,6 +109,15 @@ export function SiteHeader({
           >
             {t.privacy}
           </a>
+          <a
+            href={locale === 'zh' ? SITE_CONFIG.docsUrlZh : SITE_CONFIG.docsUrlEn}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hidden items-center gap-0.5 whitespace-nowrap transition-colors hover:text-[#f3f3ef] sm:inline-flex"
+          >
+            <span>{locale === 'zh' ? '文档' : 'Docs'}</span>
+            <ArrowUpRight size={12} weight="bold" />
+          </a>
 
           <button
             type="button"

@@ -1,4 +1,6 @@
 import {
+  ArrowSquareOut,
+  BookOpen,
   ChatCircleText,
   Compass,
   Keyboard,
@@ -54,10 +56,13 @@ export default function HelpCenterModal({
   onStartOnboarding,
   onStartTour,
 }: HelpCenterModalProps) {
-  const { t } = useI18n(['help', 'desktop']);
+  const { t, resolvedLocale } = useI18n(['help', 'desktop']);
   const titleId = useId();
   const [activeTab, setActiveTab] = useState<HelpTabId>(initialTab);
   const version = getExtensionVersion();
+  const docsUrl = resolvedLocale.startsWith('zh')
+    ? 'https://docs.bg4jts.cn/zh/ohmytab/'
+    : 'https://docs.bg4jts.cn/ohmytab/';
 
   useEffect(() => {
     setActiveTab(initialTab);
@@ -176,6 +181,29 @@ export default function HelpCenterModal({
             <LazyFeedbackAboutTab />
           </Suspense>
         ) : null}
+      </div>
+
+      <div
+        className="flex flex-wrap items-center justify-between gap-2 border-t pt-3"
+        style={{ borderColor: 'var(--omt-outline-variant)' }}
+      >
+        <span className="text-xs" style={{ color: 'var(--omt-on-surface-variant)' }}>
+          {t('help.footer.docsHint')}
+        </span>
+        <a
+          href={docsUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="omt-focus-ring inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium no-underline transition-colors"
+          style={{
+            backgroundColor: 'var(--omt-surface-high)',
+            color: 'var(--omt-on-surface)',
+          }}
+        >
+          <BookOpen size={14} aria-hidden="true" />
+          <span>{t('help.footer.docsLink')}</span>
+          <ArrowSquareOut size={12} aria-hidden="true" />
+        </a>
       </div>
     </Dialog>
   );
