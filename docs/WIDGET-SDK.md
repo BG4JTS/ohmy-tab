@@ -370,10 +370,11 @@ Open **Widget Gallery -> Online Market -> + Local Pack -> Import `.js` / `.zip`*
 
 ## 9. Official Reference Widgets
 
-Inspect the 5 official dual-style demo widgets in `registry/widgets/`:
+Inspect the official reference examples in `examples/developer-sandbox/` and starter directories:
 
-1. `registry/widgets/year-progress/` (`adaptive`, `card`, offline)
-2. `registry/widgets/github-repo-pulse/` (`adaptive`, `card`, `configSchema` + `omt.fetch` + `omt.storage`)
-3. `registry/widgets/rss-reader/` (`adaptive`, `card`, `omt.fetch` + `omt.storage` read/starred persistence)
-4. `registry/widgets/pixel-pomodoro/` (`custom`, `frameless`, retro CRT pixel aesthetic + `omt.storage`)
-5. `registry/widgets/particle-clock/` (`custom`, `frameless`, interactive Canvas + `omt:lifecycle` pause)
+1. `examples/developer-sandbox/pixel-pomodoro/` (`custom`, `frameless`, retro CRT pixel aesthetic + `omt.storage`)
+2. `examples/developer-sandbox/particle-clock/` (`custom`, `frameless`, interactive Canvas + `omt:lifecycle` pause)
+3. `examples/single-file-widget/` (single-file `.js` sandbox example `quick-focus.js`)
+4. `examples/blueprint-starter/` (minimal declarative YAML blueprint example `hello-quote.yaml`)
+
+For full declarative blueprints, browse `registry/blueprints/`.

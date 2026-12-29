@@ -25,6 +25,12 @@ docs/*
 !docs/wiki/
 !docs/WIDGET-SDK.md
 !docs/good-first-issues.md
+!docs/README.md
+!docs/docs-meta.json
+!docs/user/
+!docs/contributors/
+!docs/zh/
+!docs/assets/
 
 # Logs & OS files
 *.log

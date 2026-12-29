@@ -1,0 +1,105 @@
+{
+  "schemaVersion": 1,
+  "slug": "ohmytab",
+  "title": "OhMyTab",
+  "tagline": {
+    "en": "Privacy-first, ultra-lightweight Chromium MV3 New Tab with Multi-Paradigm Themes & Declarative Widgets.",
+    "zh": "开源、零追踪、极致轻量的 Chrome & Edge 新标签页：多范式主题、壁纸引擎 3.0 与声明式小组件。"
+  },
+  "repo": "BG4JTS/ohmy-tab",
+  "defaultBranch": "main",
+  "docsRoot": "docs",
+  "editBase": "https://github.com/BG4JTS/ohmy-tab/edit/main/docs/",
+  "include": [
+    "README.md",
+    "WIDGET-SDK.md",
+    "good-first-issues.md",
+    "user/**/*.md",
+    "contributors/**/*.md",
+    "zh/**/*.md",
+    "assets/**"
+  ],
+  "nav": {
+    "en": { "text": "OhMyTab", "link": "/ohmytab/" },
+    "zh": { "text": "OhMyTab", "link": "/zh/ohmytab/" }
+  },
+  "sidebar": {
+    "en": [
+      {
+        "text": "Overview",
+        "items": [{ "text": "Docs Home", "link": "/ohmytab/" }]
+      },
+      {
+        "text": "User Guides",
+        "items": [
+          { "text": "Getting Started", "link": "/ohmytab/user/getting-started" },
+          { "text": "Wallpaper Engine 3.0", "link": "/ohmytab/user/wallpapers" },
+          { "text": "Styling & Custom CSS", "link": "/ohmytab/user/styling-and-css" },
+          {
+            "text": "Dotfiles & Privacy FAQ",
+            "link": "/ohmytab/user/dotfiles-and-privacy"
+          }
+        ]
+      },
+      {
+        "text": "Contributors & Developers",
+        "items": [
+          {
+            "text": "Declarative YAML Widgets",
+            "link": "/ohmytab/contributors/declarative-widgets"
+          },
+          { "text": "Sandboxed Widget SDK", "link": "/ohmytab/WIDGET-SDK" },
+          {
+            "text": "Architecture Tour & First PR",
+            "link": "/ohmytab/contributors/architecture-tour"
+          },
+          {
+            "text": "Registry & i18n Guide",
+            "link": "/ohmytab/contributors/registry-and-i18n"
+          },
+          { "text": "Good First Issues", "link": "/ohmytab/good-first-issues" }
+        ]
+      }
+    ],
+    "zh": [
+      {
+        "text": "总览",
+        "items": [{ "text": "文档首页", "link": "/zh/ohmytab/" }]
+      },
+      {
+        "text": "用户指南",
+        "items": [
+          { "text": "5 分钟快速上手", "link": "/zh/ohmytab/user/getting-started" },
+          { "text": "壁纸引擎 3.0 与排障", "link": "/zh/ohmytab/user/wallpapers" },
+          {
+            "text": "主题与自定义 CSS 手册",
+            "link": "/zh/ohmytab/user/styling-and-css"
+          },
+          {
+            "text": "Dotfiles 备份与隐私 FAQ",
+            "link": "/zh/ohmytab/user/dotfiles-and-privacy"
+          }
+        ]
+      },
+      {
+        "text": "贡献者与开发者",
+        "items": [
+          {
+            "text": "声明式 YAML 小组件指南",
+            "link": "/zh/ohmytab/contributors/declarative-widgets"
+          },
+          { "text": "沙箱小组件 SDK（英文）", "link": "/ohmytab/WIDGET-SDK" },
+          {
+            "text": "架构导览与首个 PR 实战",
+            "link": "/zh/ohmytab/contributors/architecture-tour"
+          },
+          {
+            "text": "市场投稿与多语言指南",
+            "link": "/zh/ohmytab/contributors/registry-and-i18n"
+          },
+          { "text": "新手任务池（英文）", "link": "/ohmytab/good-first-issues" }
+        ]
+      }
+    ]
+  }
+}
