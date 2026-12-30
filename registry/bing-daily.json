@@ -1,10 +1,19 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-29T09:38:57.938Z",
+  "updatedAt": "2026-12-30T09:22:20.380Z",
   "market": "zh-CN",
   "items": [
     {
       "index": 0,
+      "title": "云端堡垒",
+      "copyright": "卡拉肖堡，阿布鲁佐大区，意大利 (© Robert Harding/Adobe Stock)",
+      "url1920": "https://www.bing.com/th?id=OHR.CastleCalascio_ZH-CN6979266451_1920x1080.jpg",
+      "urlUhd": "https://www.bing.com/th?id=OHR.CastleCalascio_ZH-CN6979266451_UHD.jpg",
+      "thumbUrl": "https://www.bing.com/th?id=OHR.CastleCalascio_ZH-CN6979266451_640x360.jpg",
+      "dominantColor": "#35607a"
+    },
+    {
+      "index": 1,
       "title": "初尝巧克力山",
       "copyright": "巧克力山，薄荷岛，菲律宾 (© Maciej Rutkowski/Getty Images)",
       "url1920": "https://www.bing.com/th?id=OHR.BoholHills_ZH-CN4967737103_1920x1080.jpg",
@@ -13,7 +22,7 @@
       "dominantColor": "#35607a"
     },
     {
-      "index": 1,
+      "index": 2,
       "title": "砂岩上的雕刻",
       "copyright": "萨斯巴胡神庙，瓜廖尔堡，中央邦，印度 (© ImagesofIndia/Shutterstock)",
       "url1920": "https://www.bing.com/th?id=OHR.GwaliorTemple_ZH-CN4486212672_1920x1080.jpg",
@@ -22,7 +31,7 @@
       "dominantColor": "#35607a"
     },
     {
-      "index": 2,
+      "index": 3,
       "title": "冰山诞生的地方",
       "copyright": "北极光，伊卢利萨特上空，格陵兰岛 (© nevereverro/Getty Images)",
       "url1920": "https://www.bing.com/th?id=OHR.GreenlandAurora_ZH-CN4310467098_1920x1080.jpg",
@@ -31,7 +40,7 @@
       "dominantColor": "#35607a"
     },
     {
-      "index": 3,
+      "index": 4,
       "title": "去户外透透气",
       "copyright": "峰区国家公园，德比郡，英格兰 (© Pete Rowbottom/Getty Images)",
       "url1920": "https://www.bing.com/th?id=OHR.DerbyshireSnow_ZH-CN5725497492_1920x1080.jpg",
@@ -40,7 +49,7 @@
       "dominantColor": "#35607a"
     },
     {
-      "index": 4,
+      "index": 5,
       "title": "节日快乐！",
       "copyright": "冬日里的驯鹿，拉普兰大区，芬兰 (© Oliver Borchert/Shutterstock)",
       "url1920": "https://www.bing.com/th?id=OHR.LittleReindeer_ZH-CN2132257653_1920x1080.jpg",
@@ -49,7 +58,7 @@
       "dominantColor": "#35607a"
     },
     {
-      "index": 5,
+      "index": 6,
       "title": "圣诞节前夜",
       "copyright": "圣诞集市上的雪花球，萨尔茨堡，奥地利 (© George Pachantouris/Getty Images)",
       "url1920": "https://www.bing.com/th?id=OHR.SantaStockings_ZH-CN9883648008_1920x1080.jpg",
@@ -58,21 +67,12 @@
       "dominantColor": "#35607a"
     },
     {
-      "index": 6,
+      "index": 7,
       "title": "披上璀璨灯饰",
       "copyright": "穹顶餐厅，爱丁堡，苏格兰 (© Chris Mitchell Photography/Getty Images)",
       "url1920": "https://www.bing.com/th?id=OHR.EdinburghHoliday_ZH-CN6209444620_1920x1080.jpg",
       "urlUhd": "https://www.bing.com/th?id=OHR.EdinburghHoliday_ZH-CN6209444620_UHD.jpg",
       "thumbUrl": "https://www.bing.com/th?id=OHR.EdinburghHoliday_ZH-CN6209444620_640x360.jpg",
-      "dominantColor": "#35607a"
-    },
-    {
-      "index": 7,
-      "title": "最长之夜的金色光芒",
-      "copyright": "七孔桥，昆明湖，颐和园，北京，中国 (© bingdian/Getty Images)",
-      "url1920": "https://www.bing.com/th?id=OHR.KunmingSolstice_ZH-CN2654615633_1920x1080.jpg",
-      "urlUhd": "https://www.bing.com/th?id=OHR.KunmingSolstice_ZH-CN2654615633_UHD.jpg",
-      "thumbUrl": "https://www.bing.com/th?id=OHR.KunmingSolstice_ZH-CN2654615633_640x360.jpg",
       "dominantColor": "#35607a"
     }
   ]
