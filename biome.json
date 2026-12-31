@@ -12,7 +12,10 @@
       "!playwright-report",
       "!test-results",
       "!docs/wiki/_generated",
-      "!promo/archive"
+      "!promo/archive",
+      "!promo/src/cursor",
+      "!promo/src/generated",
+      "!promo/src/live/omt-globals.css"
     ]
   },
   "formatter": {

@@ -19,6 +19,7 @@ playwright-report/
 # Promo video capture cache, local reference media & rendered outputs
 promo/.cache/
 promo/assets/
+promo/out/
 
 # Internal planning & PRD docs (only public docs are tracked)
 docs/*
@@ -28,6 +29,7 @@ docs/*
 !docs/README.md
 !docs/docs-meta.json
 !docs/user/
+!docs/creators/
 !docs/contributors/
 !docs/zh/
 !docs/assets/

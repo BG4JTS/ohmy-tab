@@ -9,6 +9,7 @@ on:
       - "docs/WIDGET-SDK.md"
       - "docs/good-first-issues.md"
       - "docs/user/**"
+      - "docs/creators/**"
       - "docs/contributors/**"
       - "docs/zh/**"
       - "docs/assets/**"
