@@ -4,7 +4,7 @@
   "title": "OhMyTab",
   "tagline": {
     "en": "Privacy-first, ultra-lightweight Chromium MV3 New Tab with Multi-Paradigm Themes & Declarative Widgets.",
-    "zh": "开源、零追踪、极致轻量的 Chrome & Edge 新标签页：多范式主题、壁纸引擎 3.0 与声明式小组件。"
+    "zh": "开源、零追踪、极致轻量的 Chrome & Edge 新标签页：多范式主题、动态壁纸与声明式小组件。"
   },
   "repo": "BG4JTS/ohmy-tab",
   "defaultBranch": "main",
@@ -15,6 +15,7 @@
     "WIDGET-SDK.md",
     "good-first-issues.md",
     "user/**/*.md",
+    "creators/**/*.md",
     "contributors/**/*.md",
     "zh/**/*.md",
     "assets/**"
@@ -63,41 +64,82 @@
     ],
     "zh": [
       {
-        "text": "总览",
-        "items": [{ "text": "文档首页", "link": "/zh/ohmytab/" }]
-      },
-      {
-        "text": "用户指南",
+        "text": "开始使用与日常桌面",
         "items": [
+          { "text": "文档首页", "link": "/zh/ohmytab/" },
           { "text": "5 分钟快速上手", "link": "/zh/ohmytab/user/getting-started" },
-          { "text": "壁纸引擎 3.0 与排障", "link": "/zh/ohmytab/user/wallpapers" },
+          { "text": "OmniBar 搜索与命令面板", "link": "/zh/ohmytab/user/omnibar" },
           {
-            "text": "主题与自定义 CSS 手册",
-            "link": "/zh/ohmytab/user/styling-and-css"
-          },
-          {
-            "text": "Dotfiles 备份与隐私 FAQ",
-            "link": "/zh/ohmytab/user/dotfiles-and-privacy"
+            "text": "桌面网格、图标与底部栏",
+            "link": "/zh/ohmytab/user/workspace-and-dock"
           }
         ]
       },
       {
-        "text": "贡献者与开发者",
+        "text": "深度定制、组件与排障",
+        "items": [
+          { "text": "壁纸中心与亮暗联动", "link": "/zh/ohmytab/user/wallpapers" },
+          {
+            "text": "Steam WE 壁纸导入实战",
+            "link": "/zh/ohmytab/user/wallpaper-engine-guide"
+          },
+          { "text": "三大范式与样式工坊", "link": "/zh/ohmytab/user/styling-and-css" },
+          { "text": "30 款小组件图鉴", "link": "/zh/ohmytab/user/widgets-catalog" },
+          {
+            "text": "生态迁移与自托管联动",
+            "link": "/zh/ohmytab/user/ecosystem-and-homelab"
+          },
+          {
+            "text": "备份迁移、版本与隐私",
+            "link": "/zh/ohmytab/user/dotfiles-and-privacy"
+          },
+          {
+            "text": "排障手册与反馈指南",
+            "link": "/zh/ohmytab/user/troubleshooting-and-faq"
+          }
+        ]
+      },
+      {
+        "text": "创作者与扩展开发",
         "items": [
           {
-            "text": "声明式 YAML 小组件指南",
-            "link": "/zh/ohmytab/contributors/declarative-widgets"
-          },
-          { "text": "沙箱小组件 SDK（英文）", "link": "/ohmytab/WIDGET-SDK" },
-          {
-            "text": "架构导览与首个 PR 实战",
-            "link": "/zh/ohmytab/contributors/architecture-tour"
+            "text": "CSS 令牌与部件选择器字典",
+            "link": "/zh/ohmytab/creators/css-tokens-and-parts"
           },
           {
-            "text": "市场投稿与多语言指南",
-            "link": "/zh/ohmytab/contributors/registry-and-i18n"
+            "text": "声明式 YAML 小组件实战入门",
+            "link": "/zh/ohmytab/creators/declarative-quickstart"
           },
-          { "text": "新手任务池（英文）", "link": "/ohmytab/good-first-issues" }
+          {
+            "text": "声明式蓝图与表达式参考",
+            "link": "/zh/ohmytab/creators/declarative-reference"
+          },
+          {
+            "text": "JS 沙箱小组件与 Widget SDK",
+            "link": "/zh/ohmytab/creators/widget-sdk"
+          },
+          {
+            "text": "社区市场投稿指南",
+            "link": "/zh/ohmytab/creators/publishing-to-registry"
+          }
+        ]
+      },
+      {
+        "text": "核心贡献与工程原理",
+        "items": [
+          {
+            "text": "架构与零信任安全设计原理",
+            "link": "/zh/ohmytab/contributors/architecture-and-security"
+          },
+          {
+            "text": "本地开发、UI 规范与首个 PR",
+            "link": "/zh/ohmytab/contributors/development-and-pr"
+          },
+          {
+            "text": "国际化（i18n）与新增语种",
+            "link": "/zh/ohmytab/contributors/i18n-guide"
+          },
+          { "text": "分级新手任务池", "link": "/zh/ohmytab/good-first-issues" }
         ]
       }
     ]
