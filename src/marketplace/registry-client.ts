@@ -18,8 +18,8 @@ import {
 } from './registry-schema';
 
 export const DEFAULT_REGISTRY_CDNS = [
-  'https://cdn.jsdelivr.net/gh/BG4JTS/ohmy-tab@main/registry',
   'https://bg4jts.github.io/ohmy-tab/registry',
+  'https://cdn.jsdelivr.net/gh/BG4JTS/ohmy-tab@main/registry',
 ] as const;
 
 const REGISTRY_CACHE_KEY = 'omt:cache:registry-catalog:v3';
@@ -167,7 +167,12 @@ export async function fetchRegistryCatalog(
         headers['If-None-Match'] = cached.etag;
       }
       const res = await safeFetch(
-        { url, headers, timeoutMs: SAFE_FETCH_DEFAULT_TIMEOUT_MS },
+        {
+          url,
+          headers,
+          timeoutMs: SAFE_FETCH_DEFAULT_TIMEOUT_MS,
+          cache: 'no-cache',
+        },
         { maxResponseBytes: SAFE_FETCH_MAX_RESPONSE_BYTES },
       );
       if (res.status === 304 && cached) {

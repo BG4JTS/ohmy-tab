@@ -14,6 +14,7 @@ import {
   parseOtaPresetsBundle,
   parseOtaRuntimeConfig,
 } from '@/marketplace/ota-schema';
+import { DEFAULT_REGISTRY_CDNS } from '@/marketplace/registry-client';
 import { checkForExtensionUpdate } from '@/marketplace/update-checker';
 import { resolveDeclarativeSpecById } from '@/widgets/declarative/core-blueprints';
 import {
@@ -177,6 +178,70 @@ describe('OTA Manager & Channel-Aware Update Checker', () => {
     expect(readDeclarativeKv(instanceId).lot).toBe('用户自抽上上签');
   });
 
+  it('prefers GitHub Pages mirror and uses cache: no-cache when probing OTA', async () => {
+    expect(DEFAULT_REGISTRY_CDNS[0]).toContain('github.io');
+
+    const observed: Array<{ url: string; cache?: RequestCache }> = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        observed.push({ url, cache: init?.cache });
+        return new Response(null, { status: 404 });
+      }),
+    );
+
+    const res = await syncOtaContent({ forceRefresh: true });
+    expect(res.status).toBe('error');
+    expect(observed[0]?.url).toContain('bg4jts.github.io/ohmy-tab/registry');
+    expect(observed[0]?.cache).toBe('no-cache');
+  });
+
+  it('retries failed OTA resources instead of locking in a 304 manifest revision', async () => {
+    const manifest = {
+      schemaVersion: 1,
+      revision: 5,
+      updatedAt: '2026-12-30T00:00:00.000Z',
+      resources: {
+        catalog: {
+          path: 'catalog.json',
+          revision: 5,
+          updatedAt: '2026-12-30T00:00:00.000Z',
+        },
+      },
+    };
+    let catalogAvailable = false;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.endsWith('/ota-manifest.json')) {
+          return new Response(JSON.stringify(manifest), {
+            status: 200,
+            headers: { 'content-type': 'application/json', etag: '"rev-5"' },
+          });
+        }
+        if (url.endsWith('/catalog.json') && catalogAvailable) {
+          return new Response(JSON.stringify(loadRegistryJson('catalog.json')), {
+            status: 200,
+            headers: { 'content-type': 'application/json', etag: '"cat-5"' },
+          });
+        }
+        return new Response(null, { status: 500 });
+      }),
+    );
+
+    const first = await syncOtaContent({ forceRefresh: true });
+    expect(first.status).toBe('up-to-date');
+    expect(readCachedOtaState()?.catalogRevision).toBe(0);
+    expect(readCachedOtaState()?.etag).toBeUndefined();
+
+    // Even without forceRefresh, pending resources bypass the 5h TTL and retry
+    catalogAvailable = true;
+    const second = await syncOtaContent();
+    expect(second.status).toBe('updated');
+    expect(readCachedOtaState()?.catalogRevision).toBe(5);
+    expect(readCachedOtaState()?.etag).toBe('"rev-5"');
+  });
+
   it('returns channel-aware advice when Edge is reviewing or Chrome Store is live', async () => {
     const manifestReviewing = {
       schemaVersion: 2,
@@ -190,12 +255,13 @@ describe('OTA Manager & Channel-Aware Update Checker', () => {
     };
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => ({
-        ok: true,
-        status: 200,
-        headers: new Headers(),
-        json: async () => manifestReviewing,
-      })),
+      vi.fn(
+        async () =>
+          new Response(JSON.stringify(manifestReviewing), {
+            status: 200,
+            headers: { 'content-type': 'application/json' },
+          }),
+      ),
     );
 
     const edgeRes = await checkForExtensionUpdate('1.0.0', {
@@ -219,12 +285,13 @@ describe('OTA Manager & Channel-Aware Update Checker', () => {
     };
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => ({
-        ok: true,
-        status: 200,
-        headers: new Headers(),
-        json: async () => manifestChromeLive,
-      })),
+      vi.fn(
+        async () =>
+          new Response(JSON.stringify(manifestChromeLive), {
+            status: 200,
+            headers: { 'content-type': 'application/json' },
+          }),
+      ),
     );
     const chromeOptionRes = await checkForExtensionUpdate('1.0.0', {
       forceRefresh: true,

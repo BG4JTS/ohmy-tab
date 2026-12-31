@@ -4,6 +4,7 @@ import {
   resolveShortcutBinding,
 } from '@/commands/shortcut-matcher';
 import type { HelpTabId } from '@/components/help/HelpCenterModal';
+import type { UpdateCheckResult } from '@/marketplace/update-checker';
 import { useDebugStore } from '@/stores/use-debug-store';
 import { useSettingsStore } from '@/stores/use-settings-store';
 import { useStyleEditorStore } from '@/stores/use-style-editor-store';
@@ -37,6 +38,7 @@ export function useNewTabShell() {
   const widgetBoundsDebug = useSettingsStore(
     (s) => s.developer.enabled && s.developer.showWidgetBoundsDebug,
   );
+  const registryBaseUrl = useSettingsStore((s) => s.registryBaseUrl);
   const toggleDebugMode = useDebugStore((s) => s.toggleEnabled);
   const pickerActive = useStyleEditorStore((s) => s.pickerActive);
   const inspectorOpen = useStyleEditorStore((s) => s.inspectorOpen);
@@ -47,6 +49,9 @@ export function useNewTabShell() {
   const [onboardingOpen, setOnboardingOpen] = useState(false);
   const [tourActive, setTourActive] = useState(false);
   const [hasWhatsNew, setHasWhatsNew] = useState(false);
+  const [availableUpdate, setAvailableUpdate] = useState<UpdateCheckResult | null>(
+    null,
+  );
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [wallpaperOpen, setWallpaperOpen] = useState(false);
   const [editDesktop, setEditDesktop] = useState(false);
@@ -73,6 +78,34 @@ export function useNewTabShell() {
     }
     setHasWhatsNew(hasWhatsNewVersion(version));
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    const timer = window.setTimeout(() => {
+      void Promise.all([
+        import('@/marketplace/update-checker'),
+        import('@/marketplace/ota-manager'),
+      ]).then(async ([updateMod, otaMod]) => {
+        if (!active) return;
+        const [updateRes] = await Promise.all([
+          updateMod.checkForExtensionUpdate(getExtensionVersion(), {
+            registryBaseUrl,
+          }),
+          otaMod.syncOtaContent({ registryBaseUrl }),
+        ]);
+        if (!active || !updateRes.hasUpdate) return;
+        const dismissed =
+          typeof localStorage !== 'undefined' &&
+          localStorage.getItem('omt:dismissed-update-version') ===
+            updateRes.latestVersion;
+        if (!dismissed) setAvailableUpdate(updateRes);
+      });
+    }, 2500);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [registryBaseUrl]);
 
   const toggleEditDesktop = useCallback(() => setEditDesktop((prev) => !prev), []);
   const toggleStylePicker = useCallback(() => {
@@ -272,6 +305,8 @@ export function useNewTabShell() {
     tourActive,
     setTourActive,
     hasWhatsNew,
+    availableUpdate,
+    dismissAvailableUpdate: () => setAvailableUpdate(null),
     shortcutsOpen,
     setShortcutsOpen,
     galleryOpen,

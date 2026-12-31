@@ -37,12 +37,12 @@ describe('Extension Update Checker & registry/version.json', () => {
       releaseUrl: 'https://github.com/BG4JTS/ohmy-tab/releases/tag/v0.4.0',
     };
 
-    const fetchMock = vi.fn().mockResolvedValue({
-      ok: true,
-      status: 200,
-      headers: new Headers({ etag: '"v0.4.0"' }),
-      json: async () => mockManifest,
-    });
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify(mockManifest), {
+        status: 200,
+        headers: { 'content-type': 'application/json', etag: '"v0.4.0"' },
+      }),
+    );
     vi.stubGlobal('fetch', fetchMock);
 
     const res = await checkForExtensionUpdate('0.3.0', { forceRefresh: true });

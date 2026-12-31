@@ -191,4 +191,5 @@ export const EN_HELP = {
   'help.about.edgeReviewing':
     'Edge Add-ons review is in progress. Widgets and presets already sync via OTA; or install early from GitHub Releases (export/import Dotfiles to preserve data).',
   'help.about.chromeStoreOption': 'Or install from Chrome Web Store',
+  'help.about.dismissUpdate': 'Dismiss update notice',
 } as const;

@@ -179,4 +179,5 @@ export const ZH_HELP = {
   'help.about.edgeReviewing':
     'Edge 商店版本审核中：声明式小组件与预设已通过 OTA 抢先同步；如需核心新功能可前往 GitHub Releases 下载并配合 Dotfiles 无损升级。',
   'help.about.chromeStoreOption': '或从 Chrome 商店安装',
+  'help.about.dismissUpdate': '忽略此版本提醒',
 } as const satisfies ExactNamespaceDict<typeof EN_HELP>;

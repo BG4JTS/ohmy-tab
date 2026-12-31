@@ -1,4 +1,9 @@
 import * as v from 'valibot';
+import {
+  SAFE_FETCH_DEFAULT_TIMEOUT_MS,
+  SAFE_FETCH_MAX_RESPONSE_BYTES,
+  safeFetch,
+} from '@/utils/safe-fetch';
 import { DEFAULT_REGISTRY_CDNS } from './registry-client';
 import {
   hasPrototypePollutionKey,
@@ -233,7 +238,15 @@ export async function checkForExtensionUpdate(
       if (cached?.etag && cached.sourceUrl === url) {
         headers['If-None-Match'] = cached.etag;
       }
-      const res = await fetch(url, { headers });
+      const res = await safeFetch(
+        {
+          url,
+          headers,
+          timeoutMs: SAFE_FETCH_DEFAULT_TIMEOUT_MS,
+          cache: 'no-cache',
+        },
+        { maxResponseBytes: SAFE_FETCH_MAX_RESPONSE_BYTES },
+      );
       if (res.status === 304 && cached) {
         writeCachedVersion({ ...cached, fetchedAt: Date.now() });
         return buildUpdateResult(
@@ -244,14 +257,14 @@ export async function checkForExtensionUpdate(
           channel,
         );
       }
-      if (!res.ok) continue;
+      if (res.status < 200 || res.status >= 300) continue;
 
-      const json: unknown = await res.json();
+      const json: unknown = JSON.parse(res.body);
       if (hasPrototypePollutionKey(json)) continue;
       const validated = v.safeParse(RemoteVersionManifestSchema, json);
       if (!validated.success) continue;
 
-      const etag = res.headers.get('etag') ?? undefined;
+      const etag = res.headers.etag ?? undefined;
       writeCachedVersion({
         fetchedAt: Date.now(),
         etag,

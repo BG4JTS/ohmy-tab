@@ -36,6 +36,7 @@ export interface SafeFetchRequest {
   method?: string;
   headers?: Record<string, string>;
   timeoutMs?: number;
+  cache?: RequestCache;
 }
 
 export interface SafeFetchResponse {
@@ -457,6 +458,7 @@ export async function safeFetch(
       headers: sanitizeHeaders(request.headers, options.extraAllowedHeaders),
       credentials: 'omit',
       referrerPolicy: 'no-referrer',
+      ...(request.cache ? { cache: request.cache } : {}),
       signal: controller.signal,
     });
 

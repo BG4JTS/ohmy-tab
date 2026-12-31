@@ -62,8 +62,7 @@ function readJsonFromStorage<T>(key: string): T | null {
   if (typeof localStorage === 'undefined') return null;
   try {
     const raw = localStorage.getItem(key);
-    if (!raw) return null;
-    return JSON.parse(raw) as T;
+    return raw ? (JSON.parse(raw) as T) : null;
   } catch {
     return null;
   }
@@ -76,6 +75,23 @@ function writeJsonToStorage(key: string, value: unknown): void {
   } catch {
     // Ignore storage quota errors
   }
+}
+
+function emptyOtaSummary(
+  status: OtaSyncSummary['status'],
+  cached: CachedOtaState | null,
+  extra?: Partial<OtaSyncSummary>,
+): OtaSyncSummary {
+  return {
+    status,
+    revision: cached?.revision ?? 0,
+    lastSyncedAt: cached?.syncedAt ?? null,
+    addedWidgetIds: [],
+    updatedWidgetIds: [],
+    presetsUpdated: false,
+    runtimeConfigUpdated: false,
+    ...extra,
+  };
 }
 
 export function readCachedOtaState(): CachedOtaState | null {
@@ -150,16 +166,20 @@ async function fetchValidatedResource<T>(
   base: string,
   path: string,
   validator: (input: unknown) => { ok: true; data: T } | { ok: false; error: string },
-): Promise<T | null> {
+): Promise<{ data: T; etag?: string } | null> {
   try {
     const res = await safeFetch(
-      { url: `${base}/${path}`, timeoutMs: SAFE_FETCH_DEFAULT_TIMEOUT_MS },
+      {
+        url: `${base}/${path}`,
+        timeoutMs: SAFE_FETCH_DEFAULT_TIMEOUT_MS,
+        cache: 'no-cache',
+      },
       { maxResponseBytes: SAFE_FETCH_MAX_RESPONSE_BYTES },
     );
     if (res.status < 200 || res.status >= 300) return null;
     const json: unknown = JSON.parse(res.body);
     const parsed = validator(json);
-    return parsed.ok ? parsed.data : null;
+    return parsed.ok ? { data: parsed.data, etag: res.headers.etag } : null;
   } catch {
     return null;
   }
@@ -168,14 +188,22 @@ async function fetchValidatedResource<T>(
 function validateCatalogPayload(
   input: unknown,
 ): { ok: true; data: OnlineRegistryCatalog } | { ok: false; error: string } {
-  if (hasPrototypePollutionKey(input)) {
-    return { ok: false, error: 'Forbidden prototype key detected.' };
-  }
+  if (hasPrototypePollutionKey(input)) return { ok: false, error: 'Forbidden key.' };
   const parsed = v.safeParse(OnlineRegistryCatalogSchema, input);
-  if (!parsed.success) {
-    return { ok: false, error: parsed.issues[0]?.message ?? 'Invalid catalog.' };
-  }
-  return { ok: true, data: parsed.output };
+  return parsed.success
+    ? { ok: true, data: parsed.output }
+    : { ok: false, error: parsed.issues[0]?.message ?? 'Invalid catalog.' };
+}
+
+function hasPendingOtaResources(cached: CachedOtaState): boolean {
+  const { resources } = cached.manifest;
+  return (
+    resources.catalog.revision > cached.catalogRevision ||
+    (resources.presets ? resources.presets.revision > cached.presetsRevision : false) ||
+    (resources.runtimeConfig
+      ? resources.runtimeConfig.revision > cached.runtimeConfigRevision
+      : false)
+  );
 }
 
 /**
@@ -187,19 +215,15 @@ export async function syncOtaContent(
 ): Promise<OtaSyncSummary> {
   const cached = readCachedOtaState();
   const now = Date.now();
+  const cachedPending = cached ? hasPendingOtaResources(cached) : false;
 
-  if (cached && !options.forceRefresh && now - cached.checkedAt < OTA_TTL_MS) {
-    return {
-      status: 'cached',
-      revision: cached.revision,
-      lastSyncedAt: cached.syncedAt,
-      addedWidgetIds: [],
-      updatedWidgetIds: [],
-      presetsUpdated: false,
-      runtimeConfigUpdated: false,
-      sourceUrl: cached.sourceUrl,
-    };
-  }
+  if (
+    cached &&
+    !cachedPending &&
+    !options.forceRefresh &&
+    now - cached.checkedAt < OTA_TTL_MS
+  )
+    return emptyOtaSummary('cached', cached, { sourceUrl: cached.sourceUrl });
 
   const bases = buildCandidateBases(options.registryBaseUrl);
   let activeBase: string | null = null;
@@ -214,21 +238,23 @@ export async function syncOtaContent(
         headers['If-None-Match'] = cached.etag;
       }
       const res = await safeFetch(
-        { url: manifestUrl, headers, timeoutMs: SAFE_FETCH_DEFAULT_TIMEOUT_MS },
+        {
+          url: manifestUrl,
+          headers,
+          timeoutMs: SAFE_FETCH_DEFAULT_TIMEOUT_MS,
+          cache: 'no-cache',
+        },
         { maxResponseBytes: SAFE_FETCH_MAX_RESPONSE_BYTES },
       );
       if (res.status === 304 && cached) {
-        writeJsonToStorage(OTA_STATE_CACHE_KEY, { ...cached, checkedAt: now });
-        return {
-          status: 'up-to-date',
-          revision: cached.revision,
-          lastSyncedAt: cached.syncedAt,
-          addedWidgetIds: [],
-          updatedWidgetIds: [],
-          presetsUpdated: false,
-          runtimeConfigUpdated: false,
-          sourceUrl: manifestUrl,
-        };
+        if (!hasPendingOtaResources(cached)) {
+          writeJsonToStorage(OTA_STATE_CACHE_KEY, { ...cached, checkedAt: now });
+          return emptyOtaSummary('up-to-date', cached, { sourceUrl: manifestUrl });
+        }
+        activeBase = base;
+        remoteManifest = cached.manifest;
+        nextEtag = cached.etag;
+        break;
       }
       if (res.status < 200 || res.status >= 300) continue;
 
@@ -246,16 +272,9 @@ export async function syncOtaContent(
   }
 
   if (!remoteManifest || !activeBase) {
-    return {
-      status: 'error',
-      revision: cached?.revision ?? 0,
-      lastSyncedAt: cached?.syncedAt ?? null,
-      addedWidgetIds: [],
-      updatedWidgetIds: [],
-      presetsUpdated: false,
-      runtimeConfigUpdated: false,
+    return emptyOtaSummary('error', cached, {
       error: 'Unable to reach OTA registry mirrors.',
-    };
+    });
   }
 
   const prevCatRev = cached?.catalogRevision ?? 0;
@@ -274,21 +293,22 @@ export async function syncOtaContent(
     options.forceRefresh || remoteManifest.resources.catalog.revision > prevCatRev;
   if (needCatalog) {
     const previousSpecs = readCachedCatalogSpecs();
-    const catalog = await fetchValidatedResource(
+    const catalogRes = await fetchValidatedResource(
       activeBase,
       remoteManifest.resources.catalog.path,
       validateCatalogPayload,
     );
-    if (catalog) {
-      const nextSpecs = extractDeclarativeSpecsFromCatalog(catalog);
+    if (catalogRes) {
+      const nextSpecs = extractDeclarativeSpecsFromCatalog(catalogRes.data);
       const diff = diffDeclarativeCatalogUpdates(previousSpecs, nextSpecs);
       addedWidgetIds = diff.addedWidgetIds;
       updatedWidgetIds = diff.updatedWidgetIds;
       registerRegistryDeclarativeSpecs(nextSpecs);
       writeJsonToStorage(REGISTRY_CATALOG_CACHE_KEY, {
         fetchedAt: now,
+        ...(catalogRes.etag ? { etag: catalogRes.etag } : {}),
         sourceUrl: `${activeBase}/${remoteManifest.resources.catalog.path}`,
-        catalog,
+        catalog: catalogRes.data,
       });
       nextCatRev = remoteManifest.resources.catalog.revision;
     }
@@ -299,13 +319,13 @@ export async function syncOtaContent(
     presetsEntry &&
     (options.forceRefresh || presetsEntry.revision > prevPresetsRev)
   ) {
-    const presets = await fetchValidatedResource(
+    const presetsRes = await fetchValidatedResource(
       activeBase,
       presetsEntry.path,
       parseOtaPresetsBundle,
     );
-    if (presets) {
-      writeJsonToStorage(OTA_PRESETS_CACHE_KEY, presets);
+    if (presetsRes) {
+      writeJsonToStorage(OTA_PRESETS_CACHE_KEY, presetsRes.data);
       nextPresetsRev = presetsEntry.revision;
       presetsUpdated = true;
     }
@@ -316,30 +336,35 @@ export async function syncOtaContent(
     runtimeEntry &&
     (options.forceRefresh || runtimeEntry.revision > prevRuntimeRev)
   ) {
-    const runtimeCfg = await fetchValidatedResource(
+    const runtimeCfgRes = await fetchValidatedResource(
       activeBase,
       runtimeEntry.path,
       parseOtaRuntimeConfig,
     );
-    if (runtimeCfg) {
-      writeJsonToStorage(OTA_RUNTIME_CONFIG_CACHE_KEY, runtimeCfg);
+    if (runtimeCfgRes) {
+      writeJsonToStorage(OTA_RUNTIME_CONFIG_CACHE_KEY, runtimeCfgRes.data);
       nextRuntimeRev = runtimeEntry.revision;
       runtimeConfigUpdated = true;
     }
   }
+
+  const stillPending =
+    remoteManifest.resources.catalog.revision > nextCatRev ||
+    (presetsEntry ? presetsEntry.revision > nextPresetsRev : false) ||
+    (runtimeEntry ? runtimeEntry.revision > nextRuntimeRev : false);
 
   const didChange =
     addedWidgetIds.length > 0 ||
     updatedWidgetIds.length > 0 ||
     presetsUpdated ||
     runtimeConfigUpdated ||
-    (cached ? remoteManifest.revision > cached.revision : true);
+    (!stillPending && (cached ? remoteManifest.revision > cached.revision : true));
 
   const nextState: CachedOtaState = {
     checkedAt: now,
     syncedAt: didChange ? now : (cached?.syncedAt ?? now),
     revision: remoteManifest.revision,
-    etag: nextEtag,
+    etag: stillPending ? undefined : nextEtag,
     sourceUrl: `${activeBase}/ota-manifest.json`,
     manifest: remoteManifest,
     catalogRevision: nextCatRev,
@@ -349,17 +374,14 @@ export async function syncOtaContent(
   writeJsonToStorage(OTA_STATE_CACHE_KEY, nextState);
 
   if (didChange && typeof window !== 'undefined') {
-    window.dispatchEvent(
-      new CustomEvent(OTA_UPDATED_EVENT, {
-        detail: {
-          revision: remoteManifest.revision,
-          addedWidgetIds,
-          updatedWidgetIds,
-          presetsUpdated,
-          runtimeConfigUpdated,
-        },
-      }),
-    );
+    const detail = {
+      revision: remoteManifest.revision,
+      addedWidgetIds,
+      updatedWidgetIds,
+      presetsUpdated,
+      runtimeConfigUpdated,
+    };
+    window.dispatchEvent(new CustomEvent(OTA_UPDATED_EVENT, { detail }));
   }
 
   return {

@@ -107,12 +107,14 @@ export function OnlineMarketTab({
     async (force = false) => {
       setLoading(true);
       try {
-        const ota = force
-          ? await syncOtaContent({ registryBaseUrl, forceRefresh: true })
-          : null;
-        if (ota) setOtaSummary(ota);
+        const ota = await syncOtaContent({ registryBaseUrl, forceRefresh: force });
+        setOtaSummary(ota);
+        const shouldForceCatalog = force && ota.status === 'error';
         const [res, fed] = await Promise.all([
-          fetchRegistryCatalog({ registryBaseUrl, forceRefresh: force }),
+          fetchRegistryCatalog({
+            registryBaseUrl,
+            forceRefresh: shouldForceCatalog,
+          }),
           federatedUrls.length > 0
             ? fetchFederatedCatalogs(federatedUrls)
             : Promise.resolve([]),
@@ -261,19 +263,30 @@ export function OnlineMarketTab({
       </div>
 
       {otaSummary &&
-      (otaSummary.status === 'updated' || otaSummary.status === 'up-to-date') ? (
+      (otaSummary.status === 'updated' ||
+        otaSummary.status === 'up-to-date' ||
+        otaSummary.status === 'error') ? (
         <p
           role="status"
           className="text-[11px]"
-          style={{ color: 'var(--omt-on-surface-variant)' }}
+          style={{
+            color:
+              otaSummary.status === 'error'
+                ? 'var(--omt-danger)'
+                : 'var(--omt-on-surface-variant)',
+          }}
         >
           {otaSummary.status === 'updated'
             ? isZh
               ? `OTA 已同步至 r${otaSummary.revision}（新增 ${otaSummary.addedWidgetIds.length} · 更新 ${otaSummary.updatedWidgetIds.length}）`
               : `OTA synced r${otaSummary.revision} (+${otaSummary.addedWidgetIds.length} added · ${otaSummary.updatedWidgetIds.length} updated)`
-            : isZh
-              ? `内容包已是最新（r${otaSummary.revision}）`
-              : `Content pack is up to date (r${otaSummary.revision})`}
+            : otaSummary.status === 'error'
+              ? isZh
+                ? 'OTA 探测失败，请检查网络或自定义镜像地址后重试。'
+                : 'OTA check failed. Check your network or custom registry URL.'
+              : isZh
+                ? `内容包已是最新（r${otaSummary.revision}）`
+                : `Content pack is up to date (r${otaSummary.revision})`}
         </p>
       ) : null}
 

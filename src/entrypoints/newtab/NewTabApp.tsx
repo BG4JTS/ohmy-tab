@@ -57,6 +57,11 @@ const LazySafeStyleBanner = lazy(() =>
   })),
 );
 const LazyCanvasContextMenu = lazy(() => import('@/components/CanvasContextMenu'));
+const LazyUpdateNoticeBanner = lazy(() =>
+  import('@/components/UpdateNoticeBanner').then((m) => ({
+    default: m.UpdateNoticeBanner,
+  })),
+);
 
 function LazySlot({
   children,
@@ -336,6 +341,14 @@ export function NewTabApp() {
       {safeModeActive ? (
         <LazySlot>
           <LazySafeStyleBanner />
+        </LazySlot>
+      ) : null}
+      {shell.availableUpdate && !safeModeActive ? (
+        <LazySlot onError={shell.dismissAvailableUpdate}>
+          <LazyUpdateNoticeBanner
+            update={shell.availableUpdate}
+            onDismiss={shell.dismissAvailableUpdate}
+          />
         </LazySlot>
       ) : null}
       {canvasMenu ? (

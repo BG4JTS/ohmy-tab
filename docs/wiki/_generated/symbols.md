@@ -26,6 +26,7 @@ Compact AST-extracted export index for `src/` and `packages/widget-sdk/src/`.
 - `src/components/ShowcaseOverlay.tsx`: `fn:ShowcaseOverlay`
 - `src/components/ThemeStudioDrawer.tsx`: `default fn:ThemeStudioDrawer`
 - `src/components/TileContextMenu.tsx`: `interface:TileContextMenuProps`, `fn:TileContextMenu`
+- `src/components/UpdateNoticeBanner.tsx`: `const:DISMISSED_UPDATE_VERSION_KEY`, `fn:isUpdateVersionDismissed`, `fn:dismissUpdateVersion`, `fn:UpdateNoticeBanner`
 - `src/components/WallpaperBackdrop.tsx`: `fn:WallpaperBackdrop`
 - `src/components/WidgetGalleryModal.tsx`: `default fn:WidgetGalleryModal`
 - `src/components/WidgetShell.tsx`: `interface:WidgetShellProps`, `fn:WidgetShell`
