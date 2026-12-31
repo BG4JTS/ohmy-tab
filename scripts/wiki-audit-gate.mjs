@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
+import { extractKnownOmtTokens, syncDocs } from './docs-sync.mjs';
 import { createDiagnostic, printDiagnostics } from './lib/gate-reporter.mjs';
 import {
   collectControlledSourceFiles,
@@ -15,8 +16,26 @@ const FIX_MODE = process.argv.includes('--fix');
 const ALLOW_PENDING_DOCS = process.argv.includes('--allow-pending-docs');
 const DOCS_DIR = join(ROOT, 'docs');
 const DOCS_META_PATH = join(DOCS_DIR, 'docs-meta.json');
-const PENDING_DOC_RE = /^docs\/(?:zh\/)?(?:user|contributors)\/[^/]+\.md$/;
-const SKIP_PHANTOM_PATH_FILES = new Set(['docs/good-first-issues.md']);
+const PENDING_DOC_RE = /^docs\/(?:zh\/)?(?:user|creators|contributors)\/[^/]+\.md$/;
+// Enforced on zh user manuals first; expand to docs/user/ in Phase 5 (en parity).
+const USER_TRACK_RE = /^docs\/zh\/user\/.+\.md$/;
+const USER_TRACK_FORBIDDEN_FIELDS = [
+  'desktopItems',
+  'quickLinks',
+  'modeLink',
+  'syncAdjustments',
+  'autoExtractM3OnSwitch',
+  'wePauseOnHidden',
+  'wePauseOnModal',
+  'weFpsLimit',
+  'imageProxyBaseUrl',
+  'QuantizerCelebi',
+  'TEXS0001',
+];
+const SKIP_PHANTOM_PATH_FILES = new Set([
+  'docs/good-first-issues.md',
+  'docs/zh/good-first-issues.md',
+]);
 
 const TOPIC_PREFIX_HINTS = [
   ['src/themes/', 'docs/wiki/topics/03-theme-and-ui.md'],
@@ -120,7 +139,7 @@ function collectPublicHumanDocFiles() {
     join(DOCS_DIR, 'good-first-issues.md'),
   ];
   const files = candidates.filter((p) => existsSync(p));
-  for (const sub of ['user', 'contributors', 'zh']) {
+  for (const sub of ['user', 'creators', 'contributors', 'zh']) {
     files.push(...collectMarkdownFiles(join(DOCS_DIR, sub)));
   }
   return Array.from(new Set(files)).sort();
@@ -366,6 +385,113 @@ function checkLinksAndPaths(violations, wikiFiles, pendingTargets) {
   }
 }
 
+function checkHumanDocQuality(violations, publicHumanDocs) {
+  const knownTokens = extractKnownOmtTokens();
+  const cssBlockRe = /```css[^\n]*\r?\n([\s\S]*?)```/g;
+  const yamlBlockRe = /```ya?ml[^\n]*\r?\n([\s\S]*?)```/g;
+  const omtVarRe = /(--omt-[a-z0-9-]+)/g;
+  const dangerousCssRe =
+    /@import\b|@charset\b|<\/style>|expression\s*\(|behavior\s*:|-moz-binding\s*:|url\s*\(\s*['"]?https?:/i;
+
+  for (const fullPath of publicHumanDocs) {
+    const relFile = toPosix(fullPath);
+    const raw = readFileSync(fullPath, 'utf8');
+
+    // 1. CSS recipe validation (skip if block is preceded by <!-- docs-lint-ignore -->)
+    cssBlockRe.lastIndex = 0;
+    let cssMatch = cssBlockRe.exec(raw);
+    while (cssMatch !== null) {
+      const before = raw.slice(Math.max(0, cssMatch.index - 64), cssMatch.index);
+      if (!before.includes('docs-lint-ignore')) {
+        const snippet = cssMatch[1];
+        const startLine = raw.slice(0, cssMatch.index).split(/\r?\n/).length;
+        if (dangerousCssRe.test(snippet)) {
+          violations.push({
+            rule: 'unsafe-doc-css',
+            file: relFile,
+            line: startLine,
+            detail:
+              'CSS snippet contains blocked rule (@import, expression(), external url(), etc.).',
+          });
+        }
+        omtVarRe.lastIndex = 0;
+        let varMatch = omtVarRe.exec(snippet);
+        while (varMatch !== null) {
+          const token = varMatch[1];
+          if (!knownTokens.has(token) && !token.endsWith('-')) {
+            violations.push({
+              rule: 'unknown-doc-css-token',
+              file: relFile,
+              line: startLine,
+              detail: `CSS snippet references unknown token "${token}" (not in src/themes/types.ts).`,
+            });
+          }
+          varMatch = omtVarRe.exec(snippet);
+        }
+      }
+      cssMatch = cssBlockRe.exec(raw);
+    }
+
+    // 2. Full YAML declarative blueprint sanity validation
+    yamlBlockRe.lastIndex = 0;
+    let yamlMatch = yamlBlockRe.exec(raw);
+    while (yamlMatch !== null) {
+      const snippet = yamlMatch[1];
+      if (/^\s*schemaVersion\s*:\s*1\b/m.test(snippet)) {
+        const startLine = raw.slice(0, yamlMatch.index).split(/\r?\n/).length;
+        for (const requiredKey of ['id', 'version', 'name', 'layout']) {
+          if (!new RegExp(`^\\s*${requiredKey}\\s*:`, 'm').test(snippet)) {
+            violations.push({
+              rule: 'invalid-doc-yaml',
+              file: relFile,
+              line: startLine,
+              detail: `Declarative YAML example is missing required top-level key "${requiredKey}".`,
+            });
+          }
+        }
+      }
+      yamlMatch = yamlBlockRe.exec(raw);
+    }
+
+    // 3. User-track terminology firewall
+    if (USER_TRACK_RE.test(relFile)) {
+      const body = stripFencedCodeBlocks(raw);
+      const bodyLines = body.split(/\r?\n/);
+      for (let i = 0; i < bodyLines.length; i += 1) {
+        const line = bodyLines[i];
+        if (line.includes('docs/wiki/_generated/')) {
+          violations.push({
+            rule: 'user-track-wiki-link',
+            file: relFile,
+            line: i + 1,
+            detail:
+              'User manual must not link to internal AI index docs/wiki/_generated/.',
+          });
+        }
+        if (/\bsrc\/[a-zA-Z0-9_/-]+/.test(line)) {
+          violations.push({
+            rule: 'user-track-src-path',
+            file: relFile,
+            line: i + 1,
+            detail:
+              'User manual must not expose raw src/ source paths. Move technical refs to creators/ or contributors/.',
+          });
+        }
+        for (const field of USER_TRACK_FORBIDDEN_FIELDS) {
+          if (new RegExp(`\\b${field}\\b`).test(line)) {
+            violations.push({
+              rule: 'user-track-internal-term',
+              file: relFile,
+              line: i + 1,
+              detail: `User manual exposes internal field "${field}". Use the real UI label instead.`,
+            });
+          }
+        }
+      }
+    }
+  }
+}
+
 function emitSemanticDriftAdvisory(topics) {
   const diffBaseIdx = process.argv.indexOf('--diff-base');
   const staged = process.argv.includes('--staged');
@@ -527,6 +653,30 @@ function runWikiAuditGate() {
     }
   }
 
+  // Generated human docs (AUTO-DOCS) freshness check
+  const { drifted: docsDrifted } = syncDocs({ checkOnly: !FIX_MODE });
+  if (FIX_MODE && docsDrifted.length > 0) {
+    console.log(
+      `\n[AUTO-FIX] Regenerated ${docsDrifted.length} stale AUTO-DOCS file(s):`,
+    );
+    for (const relPath of docsDrifted) {
+      console.log(`  • ${relPath}`);
+    }
+  } else {
+    for (const relPath of docsDrifted) {
+      diagnostics.push(
+        createDiagnostic({
+          rule: 'stale-auto-docs',
+          file: relPath,
+          line: 1,
+          why: 'AUTO-DOCS generated table is out of date with current source files.',
+          how: 'Do NOT hand-edit inside <!-- AUTO-DOCS:START:... --> blocks.',
+          fix: 'pnpm docs:sync',
+        }),
+      );
+    }
+  }
+
   // Dead links, phantom paths, internal plan/privacy leak checks
   const rawLinkViolations = [];
   const pendingTargets = new Set();
@@ -537,6 +687,7 @@ function runWikiAuditGate() {
     [...allWikiFiles, ...publicHumanDocs],
     pendingTargets,
   );
+  checkHumanDocQuality(rawLinkViolations, publicHumanDocs);
   checkDocsMeta(diagnostics, pendingTargets);
   for (const v of rawLinkViolations) {
     const howMap = {
@@ -548,6 +699,18 @@ function runWikiAuditGate() {
         'Remove references to internal planning/PRD docs so docs/wiki/ stays public-safe.',
       'absolute-local-path':
         'Replace local absolute filesystem paths with repo-relative paths.',
+      'unsafe-doc-css':
+        'Remove blocked CSS rules (@import, external url(), expression(), etc.) from the recipe.',
+      'unknown-doc-css-token':
+        'Fix the typo or verify the token exists in src/themes/types.ts.',
+      'invalid-doc-yaml':
+        'Add missing required declarative widget keys (id, version, name, layout).',
+      'user-track-wiki-link':
+        'Remove docs/wiki/_generated/ links from user manuals; describe the feature in plain UI terms.',
+      'user-track-src-path':
+        'Remove raw src/ paths from user manuals; use literal UI menu paths instead.',
+      'user-track-internal-term':
+        'Replace internal camelCase field names with real localized UI labels.',
     };
     diagnostics.push(
       createDiagnostic({

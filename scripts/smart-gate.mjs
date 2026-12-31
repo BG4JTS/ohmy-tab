@@ -31,6 +31,7 @@ const T0_PREFIXES = [
   'docs/README.md',
   'docs/docs-meta.json',
   'docs/user/',
+  'docs/creators/',
   'docs/contributors/',
   'docs/zh/',
   'docs/assets/',
@@ -66,6 +67,25 @@ const VISUAL_ADVISORY_PREFIXES = [
   'src/styles/',
   'src/themes/',
   'e2e/',
+];
+
+const DOCS_OWNERSHIP_MAP = [
+  {
+    prefixes: ['src/wallpapers/'],
+    docs: 'docs/zh/user/wallpapers.md, docs/zh/user/wallpaper-engine-guide.md',
+  },
+  {
+    prefixes: ['registry/blueprints/', 'registry/catalog.json'],
+    docs: 'Run `pnpm docs:sync` to refresh docs/zh/user/widgets-catalog.md',
+  },
+  {
+    prefixes: ['src/widgets/omnibar/'],
+    docs: 'docs/zh/user/omnibar.md (run `pnpm docs:sync` if commands changed)',
+  },
+  {
+    prefixes: ['src/themes/style-controls-catalog.ts', 'src/themes/omt-parts.ts'],
+    docs: 'Run `pnpm docs:sync` to refresh CSS tokens/parts docs',
+  },
 ];
 
 const BUILD_CRITICAL_DEV_DEPS = [
@@ -340,6 +360,15 @@ function buildPlan(files, opts) {
   for (const file of files) {
     if (matchesPrefix(file, VISUAL_ADVISORY_PREFIXES)) {
       visualRecommended = true;
+    }
+
+    for (const rule of DOCS_OWNERSHIP_MAP) {
+      if (matchesPrefix(file, rule.prefixes)) {
+        const msg = `Docs reminder: "${file}" changed — check ${rule.docs}`;
+        if (!plan.advisories.includes(msg)) {
+          plan.advisories.push(msg);
+        }
+      }
     }
 
     if (file === 'package.json') {

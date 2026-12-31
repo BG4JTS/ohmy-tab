@@ -18,6 +18,7 @@
 | [`workflows/create-theme.md`](./workflows/create-theme.md)                       | `workflows.create-theme`            | 研发模板   | `1.0.0`  | 新增完整主题范式或官方预设时的标准提示词模板（含对比度审计要求）                                                           |
 | [`workflows/pr-quality-gate.md`](./workflows/pr-quality-gate.md)                 | `workflows.pr-quality-gate`         | 门禁审查   | `1.1.0`  | 合并前性能、M3 主视觉、浮层 Portal、零重叠与 MV3 安全自检清单                                                              |
 | [`workflows/ui-visual-quality-gate.md`](./workflows/ui-visual-quality-gate.md)   | `workflows.ui-visual-quality-gate`  | 视觉门禁   | `1.0.0`  | Gate 6（Design Hygiene 静态审计）、Gate 7（WCAG 对比度）、Gate 8（Playwright 重叠/穿透）、Gate 9（截图回归与 Axe）实施规范 |
+| [`workflows/write-docs.md`](./workflows/write-docs.md)                           | `workflows.write-docs`              | 文档规范   | `1.0.0`  | 人类文档三轨分流、Diátaxis 体裁、UI 词汇逐字对齐与 `AUTO-DOCS` 自动同步宪章                                                |
 
 ---
 
