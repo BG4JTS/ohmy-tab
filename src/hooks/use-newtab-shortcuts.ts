@@ -4,7 +4,10 @@ import {
   resolveShortcutBinding,
 } from '@/commands/shortcut-matcher';
 import type { HelpTabId } from '@/components/help/HelpCenterModal';
-import type { UpdateCheckResult } from '@/marketplace/update-checker';
+import type {
+  RemoteAnnouncement,
+  UpdateCheckResult,
+} from '@/marketplace/update-checker';
 import { useDebugStore } from '@/stores/use-debug-store';
 import { useSettingsStore } from '@/stores/use-settings-store';
 import { useStyleEditorStore } from '@/stores/use-style-editor-store';
@@ -16,6 +19,8 @@ import {
 } from '@/themes/apply-theme';
 import {
   hasWhatsNewVersion,
+  shouldAutoCheckUpdates,
+  shouldAutoShowWhatsNew,
   shouldShowOnboardingOnBoot,
 } from '@/utils/onboarding-storage';
 import { getExtensionVersion } from '@/utils/runtime-globals';
@@ -52,6 +57,9 @@ export function useNewTabShell() {
   const [availableUpdate, setAvailableUpdate] = useState<UpdateCheckResult | null>(
     null,
   );
+  const [emergencyNotice, setEmergencyNotice] = useState<RemoteAnnouncement | null>(
+    null,
+  );
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [wallpaperOpen, setWallpaperOpen] = useState(false);
   const [editDesktop, setEditDesktop] = useState(false);
@@ -76,24 +84,44 @@ export function useNewTabShell() {
       const timer = window.setTimeout(() => setOnboardingOpen(true), 120);
       return () => window.clearTimeout(timer);
     }
-    setHasWhatsNew(hasWhatsNewVersion(version));
+    const updated = hasWhatsNewVersion(version);
+    setHasWhatsNew(updated);
+    if (updated && shouldAutoShowWhatsNew()) {
+      const timer = window.setTimeout(() => setHelpTab('feedback'), 240);
+      return () => window.clearTimeout(timer);
+    }
   }, []);
 
   useEffect(() => {
+    if (!shouldAutoCheckUpdates()) return;
     let active = true;
     const timer = window.setTimeout(() => {
       void Promise.all([
         import('@/marketplace/update-checker'),
         import('@/marketplace/ota-manager'),
-      ]).then(async ([updateMod, otaMod]) => {
+        import('@/components/UpdateNoticeBanner'),
+      ]).then(async ([updateMod, otaMod, bannerMod]) => {
         if (!active) return;
+        const currentVersion = getExtensionVersion();
         const [updateRes] = await Promise.all([
-          updateMod.checkForExtensionUpdate(getExtensionVersion(), {
+          updateMod.checkForExtensionUpdate(currentVersion, {
             registryBaseUrl,
           }),
           otaMod.syncOtaContent({ registryBaseUrl }),
         ]);
-        if (!active || !updateRes.hasUpdate) return;
+        if (!active) return;
+        const activeAnn = updateMod.getActiveAnnouncement(
+          updateRes.manifest,
+          currentVersion,
+        );
+        if (
+          activeAnn &&
+          (activeAnn.severity === 'critical' || activeAnn.severity === 'warning') &&
+          !bannerMod.isAnnouncementDismissed(activeAnn.id)
+        ) {
+          setEmergencyNotice(activeAnn);
+        }
+        if (!updateRes.hasUpdate) return;
         const dismissed =
           typeof localStorage !== 'undefined' &&
           localStorage.getItem('omt:dismissed-update-version') ===
@@ -311,6 +339,8 @@ export function useNewTabShell() {
     hasWhatsNew,
     availableUpdate,
     dismissAvailableUpdate: () => setAvailableUpdate(null),
+    emergencyNotice,
+    dismissEmergencyNotice: () => setEmergencyNotice(null),
     shortcutsOpen,
     setShortcutsOpen,
     galleryOpen,

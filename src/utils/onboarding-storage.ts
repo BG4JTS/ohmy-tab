@@ -12,6 +12,8 @@ export interface OnboardingState {
   completedAt?: number;
   tourCompleted?: boolean;
   lastSeenVersion?: string;
+  autoShowWhatsNew?: boolean;
+  autoCheckUpdates?: boolean;
 }
 
 function readRawOnboarding(): OnboardingState | null {
@@ -39,6 +41,14 @@ function readRawOnboarding(): OnboardingState | null {
         typeof parsed.tourCompleted === 'boolean' ? parsed.tourCompleted : undefined,
       lastSeenVersion:
         typeof parsed.lastSeenVersion === 'string' ? parsed.lastSeenVersion : undefined,
+      autoShowWhatsNew:
+        typeof parsed.autoShowWhatsNew === 'boolean'
+          ? parsed.autoShowWhatsNew
+          : undefined,
+      autoCheckUpdates:
+        typeof parsed.autoCheckUpdates === 'boolean'
+          ? parsed.autoCheckUpdates
+          : undefined,
     };
   } catch {
     return null;
@@ -110,6 +120,31 @@ export function hasWhatsNewVersion(currentVersion: string): boolean {
   return state.lastSeenVersion !== currentVersion;
 }
 
+export function shouldAutoShowWhatsNew(): boolean {
+  return readRawOnboarding()?.autoShowWhatsNew ?? true;
+}
+
+export function shouldAutoCheckUpdates(): boolean {
+  return readRawOnboarding()?.autoCheckUpdates ?? true;
+}
+
+export function setUpdatePreferences(
+  prefs: Partial<Pick<OnboardingState, 'autoShowWhatsNew' | 'autoCheckUpdates'>>,
+): OnboardingState {
+  const prev = readRawOnboarding();
+  const next: OnboardingState = {
+    schemaVersion: CURRENT_ONBOARDING_VERSION,
+    status: prev?.status ?? 'completed',
+    completedAt: prev?.completedAt,
+    tourCompleted: prev?.tourCompleted,
+    lastSeenVersion: prev?.lastSeenVersion,
+    autoShowWhatsNew: prefs.autoShowWhatsNew ?? prev?.autoShowWhatsNew ?? true,
+    autoCheckUpdates: prefs.autoCheckUpdates ?? prev?.autoCheckUpdates ?? true,
+  };
+  saveOnboardingState(next);
+  return next;
+}
+
 export function markOnboardingStatus(
   status: OnboardingStatus,
   currentVersion: string,
@@ -122,6 +157,8 @@ export function markOnboardingStatus(
     completedAt: status === 'completed' ? Date.now() : prev?.completedAt,
     tourCompleted: extra?.tourCompleted ?? prev?.tourCompleted,
     lastSeenVersion: prev?.lastSeenVersion ?? currentVersion,
+    autoShowWhatsNew: prev?.autoShowWhatsNew,
+    autoCheckUpdates: prev?.autoCheckUpdates,
   };
   saveOnboardingState(next);
   return next;
@@ -135,6 +172,8 @@ export function markTourCompleted(currentVersion: string): OnboardingState {
     completedAt: prev?.completedAt ?? Date.now(),
     tourCompleted: true,
     lastSeenVersion: prev?.lastSeenVersion ?? currentVersion,
+    autoShowWhatsNew: prev?.autoShowWhatsNew,
+    autoCheckUpdates: prev?.autoCheckUpdates,
   };
   saveOnboardingState(next);
   return next;
@@ -148,6 +187,8 @@ export function markWhatsNewSeen(currentVersion: string): OnboardingState {
     completedAt: prev?.completedAt,
     tourCompleted: prev?.tourCompleted,
     lastSeenVersion: currentVersion,
+    autoShowWhatsNew: prev?.autoShowWhatsNew,
+    autoCheckUpdates: prev?.autoCheckUpdates,
   };
   saveOnboardingState(next);
   return next;

@@ -9,6 +9,9 @@ import {
   hasWhatsNewVersion,
   ONBOARDING_STORAGE_KEY,
   resolveInitialOnboardingState,
+  setUpdatePreferences,
+  shouldAutoCheckUpdates,
+  shouldAutoShowWhatsNew,
   shouldShowOnboardingOnBoot,
 } from '@/utils/onboarding-storage';
 
@@ -45,6 +48,17 @@ describe('onboarding storage & lifecycle', () => {
     const state = resolveInitialOnboardingState('0.7.0');
     expect(state.status).toBe('dismissed');
     expect(shouldShowOnboardingOnBoot('0.7.0')).toBe(false);
+  });
+
+  it('defaults update preferences to enabled and persists user opt-out', () => {
+    expect(shouldAutoShowWhatsNew()).toBe(true);
+    expect(shouldAutoCheckUpdates()).toBe(true);
+    setUpdatePreferences({ autoShowWhatsNew: false, autoCheckUpdates: false });
+    expect(shouldAutoShowWhatsNew()).toBe(false);
+    expect(shouldAutoCheckUpdates()).toBe(false);
+    setUpdatePreferences({ autoShowWhatsNew: true });
+    expect(shouldAutoShowWhatsNew()).toBe(true);
+    expect(shouldAutoCheckUpdates()).toBe(false);
   });
 
   it('skips missing tour anchors and always retains finish step', () => {

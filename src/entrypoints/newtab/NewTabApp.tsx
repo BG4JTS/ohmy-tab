@@ -62,6 +62,11 @@ const LazyUpdateNoticeBanner = lazy(() =>
     default: m.UpdateNoticeBanner,
   })),
 );
+const LazyEmergencyNoticeBanner = lazy(() =>
+  import('@/components/UpdateNoticeBanner').then((m) => ({
+    default: m.EmergencyNoticeBanner,
+  })),
+);
 
 function LazySlot({
   children,
@@ -348,6 +353,14 @@ export function NewTabApp() {
           <LazyUpdateNoticeBanner
             update={shell.availableUpdate}
             onDismiss={shell.dismissAvailableUpdate}
+          />
+        </LazySlot>
+      ) : null}
+      {shell.emergencyNotice ? (
+        <LazySlot onError={shell.dismissEmergencyNotice}>
+          <LazyEmergencyNoticeBanner
+            announcement={shell.emergencyNotice}
+            onDismiss={shell.dismissEmergencyNotice}
           />
         </LazySlot>
       ) : null}

@@ -178,7 +178,7 @@ export default function HelpCenterModal({
         ) : null}
         {activeTab === 'feedback' ? (
           <Suspense fallback={null}>
-            <LazyFeedbackAboutTab />
+            <LazyFeedbackAboutTab hasWhatsNew={hasWhatsNew} />
           </Suspense>
         ) : null}
       </div>

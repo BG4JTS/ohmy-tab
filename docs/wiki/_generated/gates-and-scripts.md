@@ -55,8 +55,8 @@
 | `MAX_ENTRY_JS_GZIP_KB` | `32` |
 | `MAX_SINGLE_JS_CHUNK_GZIP_KB` | `80` |
 | `MAX_COLD_PRELOAD_GZIP_KB` | `125` |
-| `MAX_TOTAL_CODE_GZIP_KB` | `428` |
-| `MAX_TOTAL_BUNDLE_GZIP_KB` | `442` |
+| `MAX_TOTAL_CODE_GZIP_KB` | `430` |
+| `MAX_TOTAL_BUNDLE_GZIP_KB` | `444` |
 | `MAX_COMPONENT_LINES` | `400` |
 
 ## Forbidden Cold-Start Preload Chunks

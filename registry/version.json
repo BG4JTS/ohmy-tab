@@ -1,22 +1,22 @@
 {
   "schemaVersion": 2,
-  "version": "1.1.1",
+  "version": "1.1.2",
   "releasedAt": "2027-01-01T00:00:00.000Z",
   "releaseUrl": "https://github.com/BG4JTS/ohmy-tab/releases",
   "minRegistrySchemaVersion": 3,
   "channels": {
     "edge": {
-      "version": "1.1.1",
+      "version": "1.1.2",
       "status": "live",
       "storeUrl": "https://microsoftedge.microsoft.com/addons/detail/ohmytab/loificcpdpeijdiobkndeajbemeegkka"
     },
     "chrome": {
-      "version": "1.1.1",
+      "version": "1.1.2",
       "status": "live",
       "storeUrl": "https://chromewebstore.google.com/detail/ohmytab/miikiiikflnppfcmegijpijmkefaogfe"
     },
     "github": {
-      "version": "1.1.1",
+      "version": "1.1.2",
       "status": "live",
       "releaseUrl": "https://github.com/BG4JTS/ohmy-tab/releases"
     }
@@ -30,7 +30,7 @@
     }
   },
   "changelog": {
-    "en": "OhMyTab v1.1.1: Security hardening (LZ4/TEX bounds, Zip Slip, per-hop redirect validation, sandbox CSP), UI/storage/theme stability fixes, OTA 304 cache fix & update banner, CI fixes, and bilingual docs portal.",
-    "zh": "OhMyTab v1.1.1：安全加固（LZ4/TEX 边界检查、Zip Slip、逐跳重定向校验、沙箱 CSP）、UI/存储/主题稳定性修复、OTA 304 缓存修复与更新提示横幅、CI 修复及中英文文档门户。"
+    "en": "OhMyTab v1.1.2: Store auto-update support with user-controlled update preferences, automatic What's New dialog after update, and OTA emergency security alert banner.",
+    "zh": "OhMyTab v1.1.2：支持商店官方自动更新与用户自主更新偏好开关、更新后自动弹出更新说明（What's New），以及基于 OTA 的紧急安全通知横幅。"
   }
 }

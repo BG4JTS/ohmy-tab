@@ -24,6 +24,11 @@ import {
   RELEASES_URL,
   REPO_URL,
 } from '@/utils/feedback-builder';
+import {
+  setUpdatePreferences,
+  shouldAutoCheckUpdates,
+  shouldAutoShowWhatsNew,
+} from '@/utils/onboarding-storage';
 import { AiFeedbackCard } from './AiFeedbackCard';
 import { GitHubFeedbackCard } from './GitHubFeedbackCard';
 
@@ -40,7 +45,11 @@ type UpdateState =
     }
   | { status: 'error' };
 
-export function FeedbackAboutTab() {
+export function FeedbackAboutTab({
+  hasWhatsNew = false,
+}: {
+  hasWhatsNew?: boolean;
+} = {}) {
   const { t } = useI18n('help');
   const logs = useDebugStore((s) => s.logs);
   const version = getExtensionVersion();
@@ -52,6 +61,12 @@ export function FeedbackAboutTab() {
     useState<StorageAndPermissionsReport | null>(null);
   const [feedbackNotice, setFeedbackNotice] = useState<string | null>(null);
   const [updateState, setUpdateState] = useState<UpdateState>({ status: 'idle' });
+  const [autoShowWhatsNew, setAutoShowWhatsNew] = useState(() =>
+    shouldAutoShowWhatsNew(),
+  );
+  const [autoCheckUpdates, setAutoCheckUpdates] = useState(() =>
+    shouldAutoCheckUpdates(),
+  );
 
   useEffect(() => {
     let active = true;
@@ -204,6 +219,27 @@ export function FeedbackAboutTab() {
         rounded="control"
         className="flex flex-col gap-3 p-3.5"
       >
+        {hasWhatsNew ? (
+          <div
+            className="flex flex-wrap items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs"
+            style={{
+              backgroundColor: 'var(--omt-primary-container)',
+              color: 'var(--omt-on-primary-container)',
+            }}
+          >
+            <span>{t('help.about.whatsNewNotice', { version })}</span>
+            <a
+              href={RELEASES_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 font-medium underline"
+            >
+              {t('help.about.viewRelease')}
+              <ArrowSquareOut size={11} aria-hidden="true" />
+            </a>
+          </div>
+        ) : null}
+
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-col gap-0.5">
             <div className="flex items-center gap-2">
@@ -233,7 +269,38 @@ export function FeedbackAboutTab() {
                 ? t('help.about.checking')
                 : t('help.about.checkUpdate')}
             </Button>
-          ) : null}
+          ) : (
+            <Badge tone="secondary" size="sm">
+              {t('help.about.storeAutoUpdate')}
+            </Badge>
+          )}
+        </div>
+
+        <div className="flex flex-col gap-1.5 text-[11px]">
+          <label className="inline-flex cursor-pointer items-center gap-2">
+            <input
+              type="checkbox"
+              checked={autoShowWhatsNew}
+              onChange={(e) => {
+                const next = e.target.checked;
+                setAutoShowWhatsNew(next);
+                setUpdatePreferences({ autoShowWhatsNew: next });
+              }}
+            />
+            <span>{t('help.about.autoShowWhatsNew')}</span>
+          </label>
+          <label className="inline-flex cursor-pointer items-center gap-2">
+            <input
+              type="checkbox"
+              checked={autoCheckUpdates}
+              onChange={(e) => {
+                const next = e.target.checked;
+                setAutoCheckUpdates(next);
+                setUpdatePreferences({ autoCheckUpdates: next });
+              }}
+            />
+            <span>{t('help.about.autoCheckUpdates')}</span>
+          </label>
         </div>
 
         {updateState.status === 'up-to-date' ? (

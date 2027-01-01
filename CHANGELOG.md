@@ -3,6 +3,14 @@
 All notable changes to OhMyTab are documented in this file.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning follows [Semantic Versioning](https://semver.org/).
 
+## [1.1.2] - 2027-01-01
+
+### Added
+
+- **Store Auto-Update & User Controls:** Added Chrome Web Store / Edge Add-ons auto-update badge and local user-controlled preference toggles (`autoShowWhatsNew` and `autoCheckUpdates`) in **Help Center → Feedback & About**.
+- **Automatic What's New After Update:** Automatically opens **Help Center → Feedback & About** with a What's New banner and release notes link when a newer extension version is detected on boot (respecting the user's `autoShowWhatsNew` toggle).
+- **OTA Emergency Security Notice Banner:** Extended `version.json` `announcement` schema with optional `severity` (`info` | `warning` | `critical`), `maxAffectedVersion`, `actionUrl`, and `actionLabel` fields, plus `EmergencyNoticeBanner` for timely security advisories via the existing Store-Safe OTA channel.
+
 ## [1.1.1] - 2027-01-01
 
 ### Added

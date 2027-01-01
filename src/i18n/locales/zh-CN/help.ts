@@ -180,4 +180,13 @@ export const ZH_HELP = {
     'Edge 商店版本审核中：声明式小组件与预设已通过 OTA 抢先同步；如需核心新功能可前往 GitHub Releases 下载并配合 Dotfiles 无损升级。',
   'help.about.chromeStoreOption': '或从 Chrome 商店安装',
   'help.about.dismissUpdate': '忽略此版本提醒',
+  'help.about.storeAutoUpdate': '商店官方自动更新',
+  'help.about.whatsNewNotice': '已自动更新至 v{version}，可点击查看本次更新说明。',
+  'help.about.autoShowWhatsNew': '自动更新后打开新标签页时显示更新说明',
+  'help.about.autoCheckUpdates': '后台自动检查新版本与 OTA 内容更新',
+  'help.about.emergencyTitle': '紧急安全通知',
+  'help.about.warningTitle': '重要提示',
+  'help.about.noticeTitle': '公告',
+  'help.about.viewDetails': '查看详情',
+  'help.about.dismissNotice': '关闭通知',
 } as const satisfies ExactNamespaceDict<typeof EN_HELP>;

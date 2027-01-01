@@ -192,4 +192,14 @@ export const EN_HELP = {
     'Edge Add-ons review is in progress. Widgets and presets already sync via OTA; or install early from GitHub Releases (export/import Dotfiles to preserve data).',
   'help.about.chromeStoreOption': 'Or install from Chrome Web Store',
   'help.about.dismissUpdate': 'Dismiss update notice',
+  'help.about.storeAutoUpdate': 'Managed by Store Auto-Update',
+  'help.about.whatsNewNotice':
+    'Updated to v{version} automatically. Check the release notes to see what changed.',
+  'help.about.autoShowWhatsNew': "Automatically show What's New after an update",
+  'help.about.autoCheckUpdates': 'Automatically check for updates & OTA content',
+  'help.about.emergencyTitle': 'Critical Security Alert',
+  'help.about.warningTitle': 'Important Notice',
+  'help.about.noticeTitle': 'Announcement',
+  'help.about.viewDetails': 'View Details',
+  'help.about.dismissNotice': 'Dismiss notice',
 } as const;

@@ -33,11 +33,24 @@ const ChannelReleaseInfoSchema = v.object({
   releaseUrl: v.optional(v.nullable(SafeHttpsUrlSchema)),
 });
 
+const SemverSchema = v.pipe(
+  v.string(),
+  v.trim(),
+  v.regex(/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/, 'Expected semver version'),
+);
+
 const RemoteAnnouncementSchema = v.object({
   id: v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(80)),
   expiresAt: v.optional(v.string()),
+  severity: v.optional(v.picklist(['info', 'warning', 'critical']), 'info'),
+  maxAffectedVersion: v.optional(SemverSchema),
+  actionUrl: v.optional(SafeHttpsUrlSchema),
+  actionLabel: v.optional(LocaleTextSchema),
   text: LocaleTextSchema,
 });
+
+export type RemoteAnnouncement = v.InferOutput<typeof RemoteAnnouncementSchema>;
+export type AnnouncementSeverity = 'info' | 'warning' | 'critical';
 
 export const RemoteVersionManifestSchema = v.object({
   schemaVersion: v.union([v.literal(1), v.literal(2)]),
@@ -138,6 +151,30 @@ function buildUpdateResult(
     source,
     sourceUrl,
   };
+}
+
+/**
+ * Returns the active announcement from a remote version manifest if it has not
+ * expired and applies to `currentVersion`.
+ */
+export function getActiveAnnouncement(
+  manifest: RemoteVersionManifest | undefined,
+  currentVersion: string,
+  now = Date.now(),
+): RemoteAnnouncement | null {
+  const ann = manifest?.announcement;
+  if (!ann) return null;
+  if (ann.expiresAt) {
+    const expiresMs = Date.parse(ann.expiresAt);
+    if (Number.isFinite(expiresMs) && expiresMs <= now) return null;
+  }
+  if (
+    ann.maxAffectedVersion &&
+    compareSemver(currentVersion, ann.maxAffectedVersion) > 0
+  ) {
+    return null;
+  }
+  return ann;
 }
 
 /**

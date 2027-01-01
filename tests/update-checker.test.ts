@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   checkForExtensionUpdate,
   compareSemver,
+  getActiveAnnouncement,
   RemoteVersionManifestSchema,
 } from '@/marketplace/update-checker';
 
@@ -62,5 +63,27 @@ describe('Extension Update Checker & registry/version.json', () => {
     expect(offline.source).toBe('error');
     expect(offline.hasUpdate).toBe(false);
     expect(offline.latestVersion).toBe('0.3.0');
+  });
+
+  it('filters active emergency announcements by expiry and maxAffectedVersion', () => {
+    const now = Date.parse('2027-01-01T12:00:00.000Z');
+    const parsed = v.parse(RemoteVersionManifestSchema, {
+      schemaVersion: 2,
+      version: '1.1.2',
+      releasedAt: '2027-01-01T00:00:00.000Z',
+      releaseUrl: 'https://github.com/BG4JTS/ohmy-tab/releases',
+      announcement: {
+        id: 'sec-2027-01',
+        severity: 'critical',
+        maxAffectedVersion: '1.1.1',
+        expiresAt: '2027-01-10T00:00:00.000Z',
+        text: { en: 'Security patch', zh: '安全补丁' },
+      },
+    });
+    expect(getActiveAnnouncement(parsed, '1.1.1', now)?.severity).toBe('critical');
+    expect(getActiveAnnouncement(parsed, '1.1.2', now)).toBeNull();
+    expect(
+      getActiveAnnouncement(parsed, '1.1.0', Date.parse('2027-01-15T00:00:00.000Z')),
+    ).toBeNull();
   });
 });

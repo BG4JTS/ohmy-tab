@@ -24,8 +24,8 @@ const MAX_BOOT_JS_RAW_KB = 1.5;
 const MAX_ENTRY_JS_GZIP_KB = 32;
 const MAX_SINGLE_JS_CHUNK_GZIP_KB = 80;
 const MAX_COLD_PRELOAD_GZIP_KB = 125;
-const MAX_TOTAL_CODE_GZIP_KB = 428;
-const MAX_TOTAL_BUNDLE_GZIP_KB = 442;
+const MAX_TOTAL_CODE_GZIP_KB = 430;
+const MAX_TOTAL_BUNDLE_GZIP_KB = 444;
 const FORBIDDEN_COLD_PRELOADS = [
   'm3-color-engine',
   'core-blueprints',

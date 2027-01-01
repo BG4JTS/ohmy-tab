@@ -51,7 +51,7 @@ Controlled source files: **275**
 | `src/commands/command-catalog.ts` | 149 | [01-runtime-and-boot.md](../topics/01-runtime-and-boot.md) |
 | `src/commands/shortcut-matcher.ts` | 50 | [01-runtime-and-boot.md](../topics/01-runtime-and-boot.md) |
 
-## `src/components` (19 files, 3709 lines)
+## `src/components` (19 files, 3836 lines)
 
 | File | Lines | Topic |
 | :--- | ---: | :--- |
@@ -68,7 +68,7 @@ Controlled source files: **275**
 | `src/components/ThemeStudioDrawer.tsx` | 178 | [04-desktop-grid-and-shell.md](../topics/04-desktop-grid-and-shell.md) |
 | `src/components/TileContextMenu.tsx` | 185 | [04-desktop-grid-and-shell.md](../topics/04-desktop-grid-and-shell.md) |
 | `src/components/TileErrorBoundary.tsx` | 83 | [04-desktop-grid-and-shell.md](../topics/04-desktop-grid-and-shell.md) |
-| `src/components/UpdateNoticeBanner.tsx` | 115 | [04-desktop-grid-and-shell.md](../topics/04-desktop-grid-and-shell.md) |
+| `src/components/UpdateNoticeBanner.tsx` | 242 | [04-desktop-grid-and-shell.md](../topics/04-desktop-grid-and-shell.md) |
 | `src/components/WallpaperBackdrop.tsx` | 350 | [04-desktop-grid-and-shell.md](../topics/04-desktop-grid-and-shell.md) |
 | `src/components/WidgetGalleryModal.tsx` | 366 | [04-desktop-grid-and-shell.md](../topics/04-desktop-grid-and-shell.md) |
 | `src/components/WidgetShell.tsx` | 67 | [04-desktop-grid-and-shell.md](../topics/04-desktop-grid-and-shell.md) |
@@ -93,13 +93,13 @@ Controlled source files: **275**
 | :--- | ---: | :--- |
 | `src/components/developer/DeveloperSandboxDrawer.tsx` | 188 | [06-widgets-and-sandbox.md](../topics/06-widgets-and-sandbox.md) |
 
-## `src/components/help` (7 files, 1486 lines)
+## `src/components/help` (7 files, 1553 lines)
 
 | File | Lines | Topic |
 | :--- | ---: | :--- |
 | `src/components/help/AiFeedbackCard.tsx` | 126 | [04-desktop-grid-and-shell.md](../topics/04-desktop-grid-and-shell.md) |
 | `src/components/help/FaqPrivacyTab.tsx` | 218 | [04-desktop-grid-and-shell.md](../topics/04-desktop-grid-and-shell.md) |
-| `src/components/help/FeedbackAboutTab.tsx` | 322 | [04-desktop-grid-and-shell.md](../topics/04-desktop-grid-and-shell.md) |
+| `src/components/help/FeedbackAboutTab.tsx` | 389 | [04-desktop-grid-and-shell.md](../topics/04-desktop-grid-and-shell.md) |
 | `src/components/help/GitHubFeedbackCard.tsx` | 122 | [04-desktop-grid-and-shell.md](../topics/04-desktop-grid-and-shell.md) |
 | `src/components/help/HelpCenterModal.tsx` | 210 | [04-desktop-grid-and-shell.md](../topics/04-desktop-grid-and-shell.md) |
 | `src/components/help/QuickStartTab.tsx` | 206 | [04-desktop-grid-and-shell.md](../topics/04-desktop-grid-and-shell.md) |
@@ -191,22 +191,22 @@ Controlled source files: **275**
 | :--- | ---: | :--- |
 | `src/developer/schema.ts` | 183 | [06-widgets-and-sandbox.md](../topics/06-widgets-and-sandbox.md) |
 
-## `src/entrypoints` (3 files, 405 lines)
+## `src/entrypoints` (3 files, 418 lines)
 
 | File | Lines | Topic |
 | :--- | ---: | :--- |
-| `src/entrypoints/newtab/NewTabApp.tsx` | 376 | [01-runtime-and-boot.md](../topics/01-runtime-and-boot.md) |
+| `src/entrypoints/newtab/NewTabApp.tsx` | 389 | [01-runtime-and-boot.md](../topics/01-runtime-and-boot.md) |
 | `src/entrypoints/newtab/index.html` | 14 | [01-runtime-and-boot.md](../topics/01-runtime-and-boot.md) |
 | `src/entrypoints/newtab/main.tsx` | 15 | [01-runtime-and-boot.md](../topics/01-runtime-and-boot.md) |
 
-## `src/hooks` (2 files, 671 lines)
+## `src/hooks` (2 files, 701 lines)
 
 | File | Lines | Topic |
 | :--- | ---: | :--- |
-| `src/hooks/use-newtab-shortcuts.ts` | 335 | [01-runtime-and-boot.md](../topics/01-runtime-and-boot.md) |
+| `src/hooks/use-newtab-shortcuts.ts` | 365 | [01-runtime-and-boot.md](../topics/01-runtime-and-boot.md) |
 | `src/hooks/use-showcase-mode.ts` | 336 | [05-wallpaper-engine.md](../topics/05-wallpaper-engine.md) |
 
-## `src/i18n` (24 files, 2335 lines)
+## `src/i18n` (24 files, 2354 lines)
 
 | File | Lines | Topic |
 | :--- | ---: | :--- |
@@ -214,7 +214,7 @@ Controlled source files: **275**
 | `src/i18n/locales/en-US/core.ts` | 71 | [01-runtime-and-boot.md](../topics/01-runtime-and-boot.md) |
 | `src/i18n/locales/en-US/debug.ts` | 84 | [01-runtime-and-boot.md](../topics/01-runtime-and-boot.md) |
 | `src/i18n/locales/en-US/desktop.ts` | 69 | [01-runtime-and-boot.md](../topics/01-runtime-and-boot.md) |
-| `src/i18n/locales/en-US/help.ts` | 195 | [01-runtime-and-boot.md](../topics/01-runtime-and-boot.md) |
+| `src/i18n/locales/en-US/help.ts` | 205 | [01-runtime-and-boot.md](../topics/01-runtime-and-boot.md) |
 | `src/i18n/locales/en-US/store.ts` | 7 | [01-runtime-and-boot.md](../topics/01-runtime-and-boot.md) |
 | `src/i18n/locales/en-US/studio.ts` | 129 | [01-runtime-and-boot.md](../topics/01-runtime-and-boot.md) |
 | `src/i18n/locales/en-US/style-editor.ts` | 148 | [01-runtime-and-boot.md](../topics/01-runtime-and-boot.md) |
@@ -223,7 +223,7 @@ Controlled source files: **275**
 | `src/i18n/locales/zh-CN/core.ts` | 70 | [01-runtime-and-boot.md](../topics/01-runtime-and-boot.md) |
 | `src/i18n/locales/zh-CN/debug.ts` | 87 | [01-runtime-and-boot.md](../topics/01-runtime-and-boot.md) |
 | `src/i18n/locales/zh-CN/desktop.ts` | 71 | [01-runtime-and-boot.md](../topics/01-runtime-and-boot.md) |
-| `src/i18n/locales/zh-CN/help.ts` | 183 | [01-runtime-and-boot.md](../topics/01-runtime-and-boot.md) |
+| `src/i18n/locales/zh-CN/help.ts` | 192 | [01-runtime-and-boot.md](../topics/01-runtime-and-boot.md) |
 | `src/i18n/locales/zh-CN/store.ts` | 10 | [01-runtime-and-boot.md](../topics/01-runtime-and-boot.md) |
 | `src/i18n/locales/zh-CN/studio.ts` | 130 | [01-runtime-and-boot.md](../topics/01-runtime-and-boot.md) |
 | `src/i18n/locales/zh-CN/style-editor.ts` | 144 | [01-runtime-and-boot.md](../topics/01-runtime-and-boot.md) |
@@ -235,7 +235,7 @@ Controlled source files: **275**
 | `src/i18n/types.ts` | 102 | [01-runtime-and-boot.md](../topics/01-runtime-and-boot.md) |
 | `src/i18n/use-i18n.ts` | 111 | [01-runtime-and-boot.md](../topics/01-runtime-and-boot.md) |
 
-## `src/marketplace` (7 files, 1983 lines)
+## `src/marketplace` (7 files, 2020 lines)
 
 | File | Lines | Topic |
 | :--- | ---: | :--- |
@@ -245,7 +245,7 @@ Controlled source files: **275**
 | `src/marketplace/registry-client.ts` | 275 | [07-marketplace-and-registry.md](../topics/07-marketplace-and-registry.md) |
 | `src/marketplace/registry-schema.ts` | 274 | [07-marketplace-and-registry.md](../topics/07-marketplace-and-registry.md) |
 | `src/marketplace/registry-share.ts` | 144 | [07-marketplace-and-registry.md](../topics/07-marketplace-and-registry.md) |
-| `src/marketplace/update-checker.ts` | 306 | [07-marketplace-and-registry.md](../topics/07-marketplace-and-registry.md) |
+| `src/marketplace/update-checker.ts` | 343 | [07-marketplace-and-registry.md](../topics/07-marketplace-and-registry.md) |
 
 ## `src/schemas` (5 files, 1734 lines)
 
@@ -333,7 +333,7 @@ Controlled source files: **275**
 | `src/ui/Surface.tsx` | 60 | [03-theme-and-ui.md](../topics/03-theme-and-ui.md) |
 | `src/ui/index.ts` | 45 | [03-theme-and-ui.md](../topics/03-theme-and-ui.md) |
 
-## `src/utils` (11 files, 2405 lines)
+## `src/utils` (11 files, 2446 lines)
 
 | File | Lines | Topic |
 | :--- | ---: | :--- |
@@ -342,7 +342,7 @@ Controlled source files: **275**
 | `src/utils/browser-permissions.ts` | 161 | [01-runtime-and-boot.md](../topics/01-runtime-and-boot.md) |
 | `src/utils/feedback-builder.ts` | 162 | [01-runtime-and-boot.md](../topics/01-runtime-and-boot.md) |
 | `src/utils/icon-uri.ts` | 561 | [01-runtime-and-boot.md](../topics/01-runtime-and-boot.md) |
-| `src/utils/onboarding-storage.ts` | 154 | [01-runtime-and-boot.md](../topics/01-runtime-and-boot.md) |
+| `src/utils/onboarding-storage.ts` | 195 | [01-runtime-and-boot.md](../topics/01-runtime-and-boot.md) |
 | `src/utils/pack-path-utils.ts` | 142 | [01-runtime-and-boot.md](../topics/01-runtime-and-boot.md) |
 | `src/utils/runtime-globals.ts` | 87 | [01-runtime-and-boot.md](../topics/01-runtime-and-boot.md) |
 | `src/utils/safe-fetch.ts` | 574 | [01-runtime-and-boot.md](../topics/01-runtime-and-boot.md) |
