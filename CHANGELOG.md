@@ -3,6 +3,20 @@
 All notable changes to OhMyTab are documented in this file.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning follows [Semantic Versioning](https://semver.org/).
 
+## [1.1.1] - 2027-01-01
+
+### Added
+
+- **OTA Update Notice Banner:** Added an in-app update notice banner alongside the OTA probing/304 cache fix.
+- **Docs Portal & Tooling ("Tomes & Trails"):** Added the human-facing bilingual docs hub, user & contributor guides, Help Center and official site portal links, public docs CI audit, `docs:sync` script, and three-track Chinese guide reorganization.
+
+### Fixed
+
+- **Security Hardening (Batch 1):** Enforced LZ4/TEX bounds checks and Zip Slip guards, made declarative domains fail-closed with sanitized block `className`s, validated `safeFetch` redirects per hop using `redirect: manual`, and hardened sandbox CSP, comment-safe head injection, and relay allowlists.
+- **UI, Storage & Theme Stability (Batches 2–4):** Added LIFO overlay stack, IME composition guards, and safe-style `baseTokens`; introduced serial write queue, quota signal, L3 CSS rollback, and tile `ErrorBoundary`; preserved M3/mono zero-blur, opacity guards, shortcut defaults, and drag stability.
+- **OTA Probing & 304 Cache:** Fixed OTA manifest probing cache and HTTP `304` handling bugs.
+- **CI Workflows:** Fixed Edge Add-ons API upload, `bing-daily` branch sync, and dev dependency overrides.
+
 ## [1.1.0] - 2026-12-27
 
 ### Added
