@@ -16,10 +16,8 @@ playwright-report/
 .audit/
 .stryker-tmp/
 
-# Promo video capture cache, local reference media & rendered outputs
-promo/.cache/
-promo/assets/
-promo/out/
+# Promo video project & local media (kept locally only)
+promo/
 
 # Internal planning & PRD docs (only public docs are tracked)
 docs/*
