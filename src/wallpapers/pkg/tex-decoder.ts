@@ -1,4 +1,25 @@
-import { decompressLz4Block } from './lz4-decompress';
+import { decompressLz4Block, LZ4_MAX_UNCOMPRESSED_BYTES } from './lz4-decompress';
+
+export const TEX_MAX_DIMENSION = 8192;
+export const TEX_MAX_PIXELS = 4096 * 4096;
+export const TEX_MAX_IMAGES = 128;
+export const TEX_MAX_MIPMAPS = 16;
+
+function assertValidTexDimensions(width: number, height: number): void {
+  if (
+    !Number.isInteger(width) ||
+    !Number.isInteger(height) ||
+    width <= 0 ||
+    height <= 0 ||
+    width > TEX_MAX_DIMENSION ||
+    height > TEX_MAX_DIMENSION ||
+    width * height > TEX_MAX_PIXELS
+  ) {
+    throw new Error(
+      `Invalid or oversized TEX dimensions: ${width}x${height} (max ${TEX_MAX_DIMENSION}px edge, ${TEX_MAX_PIXELS} pixels).`,
+    );
+  }
+}
 
 export type TexPixelFormat =
   | 'rgba8888'
@@ -174,6 +195,7 @@ export function decodeDxtToRgba(
   height: number,
   format: 'dxt1' | 'dxt3' | 'dxt5',
 ): Uint8ClampedArray {
+  assertValidTexDimensions(width, height);
   const out = new Uint8ClampedArray(width * height * 4);
   const blocksX = Math.max(1, Math.ceil(width / 4));
   const blocksY = Math.max(1, Math.ceil(height / 4));
@@ -309,6 +331,7 @@ function expandRawToRgba(
   height: number,
   format: 'rgba8888' | 'rg88' | 'r8' | 'rgba16f' | 'rg16f' | 'r16f' | 'rgba32f',
 ): Uint8ClampedArray {
+  assertValidTexDimensions(width, height);
   const count = width * height;
   const out = new Uint8ClampedArray(count * 4);
   if (format === 'rgba8888') {
@@ -409,6 +432,17 @@ export function decodeTexBinary(input: ArrayBuffer | Uint8Array): DecodedTex {
   const texHeight = view.getUint32(cursor + 12, true);
   const imageWidth = view.getUint32(cursor + 16, true) || texWidth;
   const imageHeight = view.getUint32(cursor + 20, true) || texHeight;
+  if (
+    texWidth > TEX_MAX_DIMENSION ||
+    texHeight > TEX_MAX_DIMENSION ||
+    imageWidth > TEX_MAX_DIMENSION ||
+    imageHeight > TEX_MAX_DIMENSION ||
+    texWidth * texHeight > TEX_MAX_PIXELS
+  ) {
+    throw new Error(
+      `Oversized TEX header dimensions: ${texWidth}x${texHeight} (image ${imageWidth}x${imageHeight}).`,
+    );
+  }
   cursor += 28; // includes 4-byte unk
 
   // 3. TEXB container
@@ -419,16 +453,30 @@ export function decodeTexBinary(input: ArrayBuffer | Uint8Array): DecodedTex {
   const texbVer = Number.parseInt(texb.magic.slice(4), 10) || 1;
   cursor = texb.next;
 
+  if (cursor + 4 > bytes.byteLength) {
+    throw new Error('Truncated TEXB image count.');
+  }
   const imageCount = view.getUint32(cursor, true);
+  if (imageCount > TEX_MAX_IMAGES) {
+    throw new Error(
+      `TEXB imageCount (${imageCount}) exceeds safety limit (${TEX_MAX_IMAGES}).`,
+    );
+  }
   cursor += 4;
 
   let freeImageFormat = -1;
   let isVideoMp4 = false;
   if (texbVer >= 3) {
+    if (cursor + 4 > bytes.byteLength) {
+      throw new Error('Truncated TEXB freeImageFormat.');
+    }
     freeImageFormat = view.getInt32(cursor, true);
     cursor += 4;
   }
   if (texbVer >= 4) {
+    if (cursor + 4 > bytes.byteLength) {
+      throw new Error('Truncated TEXB video flag.');
+    }
     isVideoMp4 = view.getUint32(cursor, true) === 1;
     cursor += 4;
   }
@@ -438,6 +486,11 @@ export function decodeTexBinary(input: ArrayBuffer | Uint8Array): DecodedTex {
   for (let imgIdx = 0; imgIdx < Math.max(1, imageCount); imgIdx += 1) {
     if (cursor + 4 > bytes.byteLength) break;
     const mipCount = view.getUint32(cursor, true);
+    if (mipCount > TEX_MAX_MIPMAPS) {
+      throw new Error(
+        `TEXB mipCount (${mipCount}) exceeds safety limit (${TEX_MAX_MIPMAPS}).`,
+      );
+    }
     cursor += 4;
 
     for (let m = 0; m < mipCount; m += 1) {
@@ -446,6 +499,9 @@ export function decodeTexBinary(input: ArrayBuffer | Uint8Array): DecodedTex {
       }
       const w = view.getUint32(cursor, true);
       const h = view.getUint32(cursor + 4, true);
+      if (w > TEX_MAX_DIMENSION || h > TEX_MAX_DIMENSION || w * h > TEX_MAX_PIXELS) {
+        throw new Error(`Oversized TEXB mipmap dimensions: ${w}x${h}.`);
+      }
       cursor += 8;
 
       let isLz4 = false;
@@ -462,6 +518,11 @@ export function decodeTexBinary(input: ArrayBuffer | Uint8Array): DecodedTex {
         throw new Error('Truncated TEXB mipmap length.');
       }
       const byteLength = view.getUint32(cursor, true);
+      if (byteLength > LZ4_MAX_UNCOMPRESSED_BYTES) {
+        throw new Error(
+          `TEXB mipmap byteLength (${byteLength}) exceeds safety limit (${LZ4_MAX_UNCOMPRESSED_BYTES}).`,
+        );
+      }
       cursor += 4;
 
       if (cursor + byteLength > bytes.byteLength) {
@@ -472,7 +533,7 @@ export function decodeTexBinary(input: ArrayBuffer | Uint8Array): DecodedTex {
 
       if (m === 0) {
         const mipData = isLz4
-          ? decompressLz4Block(rawSlice, decompressedSize)
+          ? decompressLz4Block(rawSlice, decompressedSize, LZ4_MAX_UNCOMPRESSED_BYTES)
           : rawSlice.slice();
         images.push({
           width: w || texWidth,

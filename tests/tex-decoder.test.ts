@@ -1,9 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { decompressLz4Block } from '@/wallpapers/pkg/lz4-decompress';
+import {
+  decompressLz4Block,
+  LZ4_MAX_UNCOMPRESSED_BYTES,
+} from '@/wallpapers/pkg/lz4-decompress';
 import {
   decodeDxtToRgba,
   decodeTexBinary,
   decodeTexToRgba,
+  TEX_MAX_DIMENSION,
+  TEX_MAX_IMAGES,
 } from '@/wallpapers/pkg/tex-decoder';
 
 function concatBytes(parts: Uint8Array[]): Uint8Array {
@@ -573,5 +578,51 @@ describe('LZ4 & TEX boundary and pixel-format coverage (SLOP-P1-09)', () => {
     expect(decodedTexs1.sprites).toHaveLength(1);
     expect(decodedTexs1.sprites[0]?.width).toBe(16);
     expect(decodedTexs1.sprites[0]?.height).toBe(32);
+  });
+
+  it('rejects oversized LZ4 output and crafted TEX dimensions/image counts (RT-SEC-06)', () => {
+    expect(() =>
+      decompressLz4Block(new Uint8Array([0]), LZ4_MAX_UNCOMPRESSED_BYTES + 1),
+    ).toThrow(/exceeds safety limit/i);
+
+    expect(() =>
+      decodeDxtToRgba(new Uint8Array(8), TEX_MAX_DIMENSION + 4, 4, 'dxt1'),
+    ).toThrow(/oversized TEX dimensions/i);
+
+    // Crafted TEXI claiming 16384x16384
+    const oversizedHeaderTex = concatBytes([
+      cstr('TEXV0005'),
+      cstr('TEXI0001'),
+      u32(0),
+      u32(0),
+      u32(16384),
+      u32(16384),
+      u32(16384),
+      u32(16384),
+      u32(0),
+      cstr('TEXB0001'),
+      u32(1),
+    ]);
+    expect(() => decodeTexBinary(oversizedHeaderTex)).toThrow(
+      /Oversized TEX header dimensions/i,
+    );
+
+    // Crafted TEXB claiming excessive imageCount
+    const excessiveImagesTex = concatBytes([
+      cstr('TEXV0005'),
+      cstr('TEXI0001'),
+      u32(0),
+      u32(0),
+      u32(4),
+      u32(4),
+      u32(4),
+      u32(4),
+      u32(0),
+      cstr('TEXB0001'),
+      u32(TEX_MAX_IMAGES + 10),
+    ]);
+    expect(() => decodeTexBinary(excessiveImagesTex)).toThrow(
+      /imageCount.*exceeds safety limit/i,
+    );
   });
 });

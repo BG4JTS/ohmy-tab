@@ -10,13 +10,13 @@ Controlled source files: **275**
 | `packages/widget-sdk/src/index.ts` | 407 | [06-widgets-and-sandbox.md](../topics/06-widgets-and-sandbox.md) |
 | `packages/widget-sdk/src/omt-preset.css` | 231 | [06-widgets-and-sandbox.md](../topics/06-widgets-and-sandbox.md) |
 
-## `public` (3 files, 287 lines)
+## `public` (3 files, 321 lines)
 
 | File | Lines | Topic |
 | :--- | ---: | :--- |
 | `public/boot.js` | 38 | [01-runtime-and-boot.md](../topics/01-runtime-and-boot.md) |
-| `public/pack-sandbox.html` | 119 | [05-wallpaper-engine.md](../topics/05-wallpaper-engine.md) |
-| `public/widget-sandbox.html` | 130 | [06-widgets-and-sandbox.md](../topics/06-widgets-and-sandbox.md) |
+| `public/pack-sandbox.html` | 136 | [05-wallpaper-engine.md](../topics/05-wallpaper-engine.md) |
+| `public/widget-sandbox.html` | 147 | [06-widgets-and-sandbox.md](../topics/06-widgets-and-sandbox.md) |
 
 ## `scripts` (15 files, 5865 lines)
 
@@ -333,7 +333,7 @@ Controlled source files: **275**
 | `src/ui/Surface.tsx` | 60 | [03-theme-and-ui.md](../topics/03-theme-and-ui.md) |
 | `src/ui/index.ts` | 45 | [03-theme-and-ui.md](../topics/03-theme-and-ui.md) |
 
-## `src/utils` (11 files, 2333 lines)
+## `src/utils` (11 files, 2405 lines)
 
 | File | Lines | Topic |
 | :--- | ---: | :--- |
@@ -345,11 +345,11 @@ Controlled source files: **275**
 | `src/utils/onboarding-storage.ts` | 154 | [01-runtime-and-boot.md](../topics/01-runtime-and-boot.md) |
 | `src/utils/pack-path-utils.ts` | 142 | [01-runtime-and-boot.md](../topics/01-runtime-and-boot.md) |
 | `src/utils/runtime-globals.ts` | 87 | [01-runtime-and-boot.md](../topics/01-runtime-and-boot.md) |
-| `src/utils/safe-fetch.ts` | 502 | [01-runtime-and-boot.md](../topics/01-runtime-and-boot.md) |
+| `src/utils/safe-fetch.ts` | 574 | [01-runtime-and-boot.md](../topics/01-runtime-and-boot.md) |
 | `src/utils/safe-math.ts` | 135 | [01-runtime-and-boot.md](../topics/01-runtime-and-boot.md) |
 | `src/utils/wallpaper-services.ts` | 70 | [01-runtime-and-boot.md](../topics/01-runtime-and-boot.md) |
 
-## `src/wallpapers` (22 files, 6448 lines)
+## `src/wallpapers` (22 files, 6521 lines)
 
 | File | Lines | Topic |
 | :--- | ---: | :--- |
@@ -361,13 +361,13 @@ Controlled source files: **275**
 | `src/wallpapers/pack-audio-bridge.ts` | 375 | [05-wallpaper-engine.md](../topics/05-wallpaper-engine.md) |
 | `src/wallpapers/pack-importer.ts` | 789 | [05-wallpaper-engine.md](../topics/05-wallpaper-engine.md) |
 | `src/wallpapers/pack-sandbox-runtime.ts` | 310 | [05-wallpaper-engine.md](../topics/05-wallpaper-engine.md) |
-| `src/wallpapers/pkg/lz4-decompress.ts` | 81 | [05-wallpaper-engine.md](../topics/05-wallpaper-engine.md) |
+| `src/wallpapers/pkg/lz4-decompress.ts` | 93 | [05-wallpaper-engine.md](../topics/05-wallpaper-engine.md) |
 | `src/wallpapers/pkg/pkg-unpacker.ts` | 455 | [05-wallpaper-engine.md](../topics/05-wallpaper-engine.md) |
 | `src/wallpapers/pkg/scene-particles.ts` | 205 | [05-wallpaper-engine.md](../topics/05-wallpaper-engine.md) |
 | `src/wallpapers/pkg/scene-renderer.ts` | 1015 | [05-wallpaper-engine.md](../topics/05-wallpaper-engine.md) |
 | `src/wallpapers/pkg/scene-script-bridge.ts` | 173 | [05-wallpaper-engine.md](../topics/05-wallpaper-engine.md) |
 | `src/wallpapers/pkg/scene-shaders.ts` | 208 | [05-wallpaper-engine.md](../topics/05-wallpaper-engine.md) |
-| `src/wallpapers/pkg/tex-decoder.ts` | 624 | [05-wallpaper-engine.md](../topics/05-wallpaper-engine.md) |
+| `src/wallpapers/pkg/tex-decoder.ts` | 685 | [05-wallpaper-engine.md](../topics/05-wallpaper-engine.md) |
 | `src/wallpapers/providers/bing-provider.ts` | 609 | [05-wallpaper-engine.md](../topics/05-wallpaper-engine.md) |
 | `src/wallpapers/providers/custom-json-provider.ts` | 95 | [05-wallpaper-engine.md](../topics/05-wallpaper-engine.md) |
 | `src/wallpapers/providers/nasa-wikimedia-provider.ts` | 147 | [05-wallpaper-engine.md](../topics/05-wallpaper-engine.md) |
@@ -382,7 +382,7 @@ Controlled source files: **275**
 | :--- | ---: | :--- |
 | `src/widgets/clock/ClockWidget.tsx` | 123 | [06-widgets-and-sandbox.md](../topics/06-widgets-and-sandbox.md) |
 
-## `src/widgets/declarative` (19 files, 5687 lines)
+## `src/widgets/declarative` (19 files, 5756 lines)
 
 | File | Lines | Topic |
 | :--- | ---: | :--- |
@@ -393,16 +393,16 @@ Controlled source files: **275**
 | `src/widgets/declarative/adapters/homepage-adapter.ts` | 139 | [06-widgets-and-sandbox.md](../topics/06-widgets-and-sandbox.md) |
 | `src/widgets/declarative/blocks/BlockIcon.tsx` | 80 | [06-widgets-and-sandbox.md](../topics/06-widgets-and-sandbox.md) |
 | `src/widgets/declarative/blocks/BlockRenderer.tsx` | 180 | [06-widgets-and-sandbox.md](../topics/06-widgets-and-sandbox.md) |
-| `src/widgets/declarative/blocks/CollectionBlocks.tsx` | 214 | [06-widgets-and-sandbox.md](../topics/06-widgets-and-sandbox.md) |
-| `src/widgets/declarative/blocks/DisplayBlocks.tsx` | 379 | [06-widgets-and-sandbox.md](../topics/06-widgets-and-sandbox.md) |
+| `src/widgets/declarative/blocks/CollectionBlocks.tsx` | 219 | [06-widgets-and-sandbox.md](../topics/06-widgets-and-sandbox.md) |
+| `src/widgets/declarative/blocks/DisplayBlocks.tsx` | 384 | [06-widgets-and-sandbox.md](../topics/06-widgets-and-sandbox.md) |
 | `src/widgets/declarative/blocks/InteractiveBlocks.tsx` | 307 | [06-widgets-and-sandbox.md](../topics/06-widgets-and-sandbox.md) |
-| `src/widgets/declarative/blocks/LayoutBlocks.tsx` | 152 | [06-widgets-and-sandbox.md](../topics/06-widgets-and-sandbox.md) |
+| `src/widgets/declarative/blocks/LayoutBlocks.tsx` | 158 | [06-widgets-and-sandbox.md](../topics/06-widgets-and-sandbox.md) |
 | `src/widgets/declarative/blocks/ProductivityBlocks.tsx` | 198 | [06-widgets-and-sandbox.md](../topics/06-widgets-and-sandbox.md) |
 | `src/widgets/declarative/blocks/types.ts` | 39 | [06-widgets-and-sandbox.md](../topics/06-widgets-and-sandbox.md) |
 | `src/widgets/declarative/core-blueprints.ts` | 451 | [06-widgets-and-sandbox.md](../topics/06-widgets-and-sandbox.md) |
-| `src/widgets/declarative/data-pipeline.ts` | 803 | [06-widgets-and-sandbox.md](../topics/06-widgets-and-sandbox.md) |
+| `src/widgets/declarative/data-pipeline.ts` | 804 | [06-widgets-and-sandbox.md](../topics/06-widgets-and-sandbox.md) |
 | `src/widgets/declarative/expr-engine.ts` | 429 | [06-widgets-and-sandbox.md](../topics/06-widgets-and-sandbox.md) |
-| `src/widgets/declarative/schema.ts` | 745 | [06-widgets-and-sandbox.md](../topics/06-widgets-and-sandbox.md) |
+| `src/widgets/declarative/schema.ts` | 797 | [06-widgets-and-sandbox.md](../topics/06-widgets-and-sandbox.md) |
 | `src/widgets/declarative/system-sources.ts` | 201 | [06-widgets-and-sandbox.md](../topics/06-widgets-and-sandbox.md) |
 | `src/widgets/declarative/yaml-codec.ts` | 464 | [06-widgets-and-sandbox.md](../topics/06-widgets-and-sandbox.md) |
 
@@ -420,7 +420,7 @@ Controlled source files: **275**
 | `src/widgets/omnibar/omnibar-suggest.ts` | 410 | [06-widgets-and-sandbox.md](../topics/06-widgets-and-sandbox.md) |
 | `src/widgets/omnibar/omnibar-utils.ts` | 41 | [06-widgets-and-sandbox.md](../topics/06-widgets-and-sandbox.md) |
 
-## `src/widgets/sandbox` (13 files, 3042 lines)
+## `src/widgets/sandbox` (13 files, 3062 lines)
 
 | File | Lines | Topic |
 | :--- | ---: | :--- |
@@ -436,4 +436,4 @@ Controlled source files: **275**
 | `src/widgets/sandbox/widget-config.ts` | 25 | [06-widgets-and-sandbox.md](../topics/06-widgets-and-sandbox.md) |
 | `src/widgets/sandbox/widget-pack-importer.ts` | 357 | [06-widgets-and-sandbox.md](../topics/06-widgets-and-sandbox.md) |
 | `src/widgets/sandbox/widget-pack-storage.ts` | 250 | [06-widgets-and-sandbox.md](../topics/06-widgets-and-sandbox.md) |
-| `src/widgets/sandbox/zip-extractor.ts` | 175 | [06-widgets-and-sandbox.md](../topics/06-widgets-and-sandbox.md) |
+| `src/widgets/sandbox/zip-extractor.ts` | 195 | [06-widgets-and-sandbox.md](../topics/06-widgets-and-sandbox.md) |

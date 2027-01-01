@@ -1,13 +1,25 @@
 /**
+ * Hard upper bound on a single LZ4 block output (64 MiB — covers up to 4096x4096 RGBA8888).
+ * Prevents OOM / main-thread DoS from crafted `.tex` headers claiming gigabyte outputs.
+ */
+export const LZ4_MAX_UNCOMPRESSED_BYTES = 64 * 1024 * 1024;
+
+/**
  * Pure TypeScript LZ4 Block decompressor (< 1.5 KB gzip, zero dependencies).
  * Used by the lazy-loaded Wallpaper Engine `.tex` decoder (`TEXB0002`–`TEXB0004`).
  */
 export function decompressLz4Block(
   input: Uint8Array,
   uncompressedSize: number,
+  maxOutputBytes: number = LZ4_MAX_UNCOMPRESSED_BYTES,
 ): Uint8Array {
   if (!Number.isInteger(uncompressedSize) || uncompressedSize < 0) {
     throw new Error(`Invalid LZ4 uncompressedSize: ${uncompressedSize}`);
+  }
+  if (uncompressedSize > maxOutputBytes) {
+    throw new Error(
+      `LZ4 uncompressedSize (${uncompressedSize} bytes) exceeds safety limit (${maxOutputBytes} bytes).`,
+    );
   }
   if (uncompressedSize === 0) {
     return new Uint8Array(0);

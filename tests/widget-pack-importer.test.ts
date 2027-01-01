@@ -571,4 +571,23 @@ console.log('nope');`;
     expect(badRes.ok).toBe(false);
     expect(badRes.error).toMatch(/domains/i);
   });
+
+  it('rejects Zip Slip traversal paths directly inside extractZipArchive (RT-SEC-07)', async () => {
+    const enc = new TextEncoder();
+    for (const maliciousPath of [
+      '../../evil.js',
+      '/etc/passwd',
+      'C:\\Windows\\evil.js',
+      '%2e%2e/escape.js',
+    ]) {
+      const zipBuf = buildZipArchive([
+        { name: maliciousPath, data: enc.encode('alert(1)') },
+      ]);
+      const extracted = await extractZipArchive(zipBuf);
+      expect(extracted.ok, `Expected ${maliciousPath} to be rejected`).toBe(false);
+      if (!extracted.ok) {
+        expect(extracted.error).toMatch(/Unsafe or invalid path/i);
+      }
+    }
+  });
 });

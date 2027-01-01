@@ -1,4 +1,7 @@
-import { stripCommonRootPrefix } from '@/utils/pack-path-utils';
+import {
+  sanitizeRelativePackPath,
+  stripCommonRootPrefix,
+} from '@/utils/pack-path-utils';
 
 export interface ExtractedZipEntry {
   relativePath: string;
@@ -118,7 +121,24 @@ export async function extractZipArchiveEntries(
     const rawName = decoder.decode(bytes.subarray(cursor + 46, cursor + 46 + nameLen));
     cursor += 46 + nameLen + extraLen + commentLen;
 
-    if (rawName.endsWith('/')) continue;
+    if (rawName.endsWith('/') || rawName.endsWith('\\')) continue;
+
+    const safePath = sanitizeRelativePackPath(rawName, {
+      stripLeadingDotSlash: true,
+    });
+    if (!safePath) {
+      return {
+        ok: false,
+        error: `Unsafe or invalid path in ZIP archive: "${rawName}".`,
+      };
+    }
+
+    if (rawEntries.length >= maxFiles) {
+      return {
+        ok: false,
+        error: `Archive exceeds maximum file count (${maxFiles}).`,
+      };
+    }
 
     if (uncompSize > maxBytes || totalUncompressed + uncompSize > maxBytes) {
       return { ok: false, error: 'Archive exceeds 10 MB uncompressed size limit.' };
@@ -160,12 +180,12 @@ export async function extractZipArchiveEntries(
     }
 
     totalUncompressed += fileBytes.byteLength;
-    const mime = guessMimeType(rawName, '');
+    const mime = guessMimeType(safePath, '');
     const blob = new Blob([fileBytes.buffer as ArrayBuffer], { type: mime });
     rawEntries.push({
-      relativePath: rawName.replaceAll('\\', '/'),
+      relativePath: safePath,
       file: blob,
-      name: rawName.split('/').pop() ?? rawName,
+      name: safePath.split('/').pop() ?? safePath,
       type: mime,
       size: fileBytes.byteLength,
     });
