@@ -9,6 +9,7 @@ import {
   useCallback,
 } from 'react';
 import { AppIconTile } from '@/components/AppIconTile';
+import { TileErrorBoundary } from '@/components/TileErrorBoundary';
 import type { DesktopItem, DesktopTileSize } from '@/schemas/dotfiles';
 import type { ThemeParadigm } from '@/themes/types';
 import { Button, IconButton } from '@/ui';
@@ -139,54 +140,63 @@ export const DesktopGridTile = memo(function DesktopGridTile({
         className="h-full w-full transition-opacity"
         style={{ opacity: isDragging ? 0.3 : 1 }}
       >
-        {item.kind === 'app' ? (
-          <AppIconTile
-            item={item}
-            paradigm={paradigm}
-            useFavicons={useFavicons}
-            editMode={editMode}
-          />
-        ) : item.kind === 'sandbox-js' ? (
-          LazyWidgetSandboxHost ? (
-            <Suspense
-              fallback={
-                <div className="omt-card h-full animate-pulse p-5" aria-hidden="true" />
-              }
-            >
-              <LazyWidgetSandboxHost
-                manifest={item.manifest}
-                instanceId={item.id}
-                size={item.size}
-                editMode={editMode}
-                instanceConfig={item.instanceConfig}
-              />
-            </Suspense>
+        <TileErrorBoundary
+          label={itemLabel}
+          isZh={resolvedLocale === 'zh-CN'}
+          resetKey={`${item.id}:${item.size}:${item.kind}`}
+        >
+          {item.kind === 'app' ? (
+            <AppIconTile
+              item={item}
+              paradigm={paradigm}
+              useFavicons={useFavicons}
+              editMode={editMode}
+            />
+          ) : item.kind === 'sandbox-js' ? (
+            LazyWidgetSandboxHost ? (
+              <Suspense
+                fallback={
+                  <div
+                    className="omt-card h-full animate-pulse p-5"
+                    aria-hidden="true"
+                  />
+                }
+              >
+                <LazyWidgetSandboxHost
+                  manifest={item.manifest}
+                  instanceId={item.id}
+                  size={item.size}
+                  editMode={editMode}
+                  instanceConfig={item.instanceConfig}
+                />
+              </Suspense>
+            ) : (
+              <div
+                className="omt-card flex h-full flex-col items-center justify-center gap-1.5 p-4 text-center text-xs"
+                style={{ color: 'var(--omt-on-surface-variant)' }}
+              >
+                <p className="font-semibold" style={{ color: 'var(--omt-on-surface)' }}>
+                  {itemLabel}
+                </p>
+                <p>
+                  {resolvedLocale === 'zh-CN'
+                    ? 'JS 沙箱组件需使用 GitHub 完整版。'
+                    : 'JS sandbox widgets require the full GitHub build.'}
+                </p>
+              </div>
+            )
           ) : (
-            <div
-              className="omt-card flex h-full flex-col items-center justify-center gap-1.5 p-4 text-center text-xs"
-              style={{ color: 'var(--omt-on-surface-variant)' }}
-            >
-              <p className="font-semibold" style={{ color: 'var(--omt-on-surface)' }}>
-                {itemLabel}
-              </p>
-              <p>
-                {resolvedLocale === 'zh-CN'
-                  ? 'JS 沙箱组件需使用 GitHub 完整版。'
-                  : 'JS sandbox widgets require the full GitHub build.'}
-              </p>
-            </div>
-          )
-        ) : (
-          <DeclarativeWidgetHost
-            itemId={item.id}
-            widgetId={item.widgetId}
-            size={item.size}
-            source={item.source}
-            surfaceStyle={item.surfaceStyle}
-            instanceConfig={item.instanceConfig}
-            editMode={editMode}
-          />
-        )}
+            <DeclarativeWidgetHost
+              itemId={item.id}
+              widgetId={item.widgetId}
+              size={item.size}
+              source={item.source}
+              surfaceStyle={item.surfaceStyle}
+              instanceConfig={item.instanceConfig}
+              editMode={editMode}
+            />
+          )}
+        </TileErrorBoundary>
       </div>
 
       {editMode ? (

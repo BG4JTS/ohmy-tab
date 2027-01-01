@@ -62,20 +62,24 @@ export function useBackdropMediaLoaders(params: {
       return;
     }
     let cancelled = false;
+    let loadSeq = 0;
     let createdUrl: string | null = null;
 
     const refresh = async () => {
+      const seq = ++loadSeq;
       const { getLibraryWallpaperMeta, loadLibraryWallpaperBlob, loadLocalWallpaper } =
         await import('@/storage/wallpaper-db');
       const [meta, blob] = effectiveLocalId
         ? await Promise.all([
             getLibraryWallpaperMeta(effectiveLocalId),
-            loadLibraryWallpaperBlob(effectiveLocalId).then(
-              (b) => b ?? loadLocalWallpaper(),
-            ),
+            loadLibraryWallpaperBlob(effectiveLocalId),
           ])
         : [null, await loadLocalWallpaper()];
-      if (cancelled) return;
+      if (cancelled || seq !== loadSeq) return;
+      if (createdUrl) {
+        URL.revokeObjectURL(createdUrl);
+        createdUrl = null;
+      }
       if (
         blob &&
         typeof URL !== 'undefined' &&
@@ -94,16 +98,29 @@ export function useBackdropMediaLoaders(params: {
 
     void refresh();
     const onWallpaperUpdated = () => {
-      if (createdUrl) {
-        URL.revokeObjectURL(createdUrl);
-        createdUrl = null;
-      }
       void refresh();
     };
     window.addEventListener('omt:wallpaper-updated', onWallpaperUpdated);
+
+    let channel: BroadcastChannel | null = null;
+    if (typeof BroadcastChannel !== 'undefined') {
+      try {
+        channel = new BroadcastChannel('omt:wallpaper-sync');
+        channel.addEventListener('message', (event: MessageEvent) => {
+          const data = event.data as { type?: string; id?: string } | null;
+          if (data?.type === 'deleted' && data.id && data.id === effectiveLocalId) {
+            void refresh();
+          }
+        });
+      } catch {
+        channel = null;
+      }
+    }
+
     return () => {
       cancelled = true;
       window.removeEventListener('omt:wallpaper-updated', onWallpaperUpdated);
+      channel?.close();
       if (createdUrl) URL.revokeObjectURL(createdUrl);
     };
   }, [source, effectiveLocalId]);

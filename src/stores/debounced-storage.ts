@@ -23,33 +23,79 @@ export interface DebouncedStorageController {
   dispose: () => void;
 }
 
+export function isQuotaExceededError(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false;
+  const record = err as { name?: unknown; code?: unknown; message?: unknown };
+  if (
+    record.name === 'QuotaExceededError' ||
+    record.name === 'NS_ERROR_DOM_QUOTA_REACHED'
+  ) {
+    return true;
+  }
+  if (record.code === 22 || record.code === 1014) {
+    return true;
+  }
+  return typeof record.message === 'string' && /quota/i.test(record.message);
+}
+
+function notifyQuotaExceeded(key: string, err: unknown): void {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(
+    new CustomEvent('omt:storage-quota-exceeded', {
+      detail: { key, error: err instanceof Error ? err.message : String(err) },
+    }),
+  );
+}
+
 export function createDebouncedStorage(debounceMs = 300): DebouncedStorageController {
   const pendingWrites = new Map<string, string>();
   const lastWritten = new Map<string, string>();
+  const writeChains = new Map<string, Promise<void>>();
   let timer: ReturnType<typeof setTimeout> | null = null;
 
-  const commitOne = async (name: string, value: string): Promise<void> => {
-    const extStorage = getExtensionLocalStorage();
-    if (extStorage) {
-      try {
-        await extStorage.set({ [name]: value });
-        lastWritten.set(name, value);
-      } catch (err) {
-        console.warn(
-          `[OhMyTab] Failed to persist "${name}" to extension storage:`,
-          err,
-        );
+  const commitOne = (name: string, value: string): Promise<void> => {
+    const prevChain = writeChains.get(name) ?? Promise.resolve();
+    const nextChain = prevChain.then(async () => {
+      const prevWritten = lastWritten.get(name);
+      // Record before awaiting so self-emitted storage.onChanged events are ignored.
+      lastWritten.set(name, value);
+      const extStorage = getExtensionLocalStorage();
+      if (extStorage) {
+        try {
+          await extStorage.set({ [name]: value });
+        } catch (err) {
+          if (prevWritten === undefined) lastWritten.delete(name);
+          else lastWritten.set(name, prevWritten);
+          if (isQuotaExceededError(err)) {
+            notifyQuotaExceeded(name, err);
+          }
+          console.warn(
+            `[OhMyTab] Failed to persist "${name}" to extension storage:`,
+            err,
+          );
+        }
+        return;
       }
-      return;
-    }
-    if (typeof localStorage !== 'undefined') {
-      try {
-        localStorage.setItem(name, value);
-        lastWritten.set(name, value);
-      } catch (err) {
-        console.warn(`[OhMyTab] Failed to persist "${name}" to localStorage:`, err);
+      if (typeof localStorage !== 'undefined') {
+        try {
+          localStorage.setItem(name, value);
+        } catch (err) {
+          if (prevWritten === undefined) lastWritten.delete(name);
+          else lastWritten.set(name, prevWritten);
+          if (isQuotaExceededError(err)) {
+            notifyQuotaExceeded(name, err);
+          }
+          console.warn(`[OhMyTab] Failed to persist "${name}" to localStorage:`, err);
+        }
       }
-    }
+    });
+    writeChains.set(name, nextChain);
+    void nextChain.finally(() => {
+      if (writeChains.get(name) === nextChain) {
+        writeChains.delete(name);
+      }
+    });
+    return nextChain;
   };
 
   const flush = async (): Promise<void> => {

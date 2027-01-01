@@ -216,7 +216,19 @@ export async function saveLibraryWallpaper(input: {
   };
 
   const savedMeta = await putIdbValue(META_STORE, meta);
-  return savedMeta ? meta : null;
+  if (!savedMeta) {
+    // Compensate partial writes so L3 never retains orphaned blobs/OPFS files.
+    if (opfsPath) {
+      await removeOpfsEntry(opfsPath.split('/'));
+    } else {
+      await deleteIdbValue(BLOB_STORE, `item:${id}`);
+    }
+    if (input.thumbBlob) {
+      await deleteIdbValue(BLOB_STORE, `thumb:${id}`);
+    }
+    return null;
+  }
+  return meta;
 }
 
 export async function listLibraryWallpapers(): Promise<LocalWallpaperMeta[]> {
@@ -286,6 +298,20 @@ export async function deleteLibraryWallpaper(id: string): Promise<void> {
   await deleteIdbValue(BLOB_STORE, `thumb:${id}`);
   await deleteIdbValue(PACK_FILES_STORE, id);
   await deleteIdbValue(META_STORE, id);
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(
+      new CustomEvent('omt:wallpaper-updated', { detail: { deletedId: id } }),
+    );
+  }
+  if (typeof BroadcastChannel !== 'undefined') {
+    try {
+      const ch = new BroadcastChannel('omt:wallpaper-sync');
+      ch.postMessage({ type: 'deleted', id });
+      ch.close();
+    } catch {
+      // Ignore BroadcastChannel errors in restricted contexts
+    }
+  }
 }
 
 export async function getLibraryStorageStats(): Promise<LibraryStorageStats> {
@@ -365,7 +391,18 @@ export async function saveLocalPackBundle(
   };
 
   const saved = await putIdbValue(META_STORE, fullMeta);
-  return saved ? fullMeta : null;
+  if (!saved) {
+    // Compensate partial writes on metadata persistence failure.
+    if (storageBackend === 'opfs') {
+      await removeOpfsEntry(['local-packs', packId], true);
+    }
+    await deleteIdbValue(PACK_FILES_STORE, packId);
+    if (thumbBlob) {
+      await deleteIdbValue(BLOB_STORE, `thumb:${packId}`);
+    }
+    return null;
+  }
+  return fullMeta;
 }
 
 export async function loadLocalPackFiles(
