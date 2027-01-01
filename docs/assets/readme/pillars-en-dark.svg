@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="208" viewBox="0 0 960 208" fill="none" role="img" aria-label="OhMyTab 三大核心能力">
+  <style>
+    .font-sans { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
+    .font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  </style>
+  
+  <g>
+    <circle cx="42" cy="38" r="18" fill="#544600" />
+    <text x="42" y="42.5" text-anchor="middle" class="font-mono" font-size="12" font-weight="800" fill="#fbe287">01</text>
+    <text x="72" y="44" class="font-sans" font-size="18" font-weight="800" fill="#e9e2d4">3-Layer Style Studio</text>
+    
+      <text x="24" y="92" class="font-sans" font-size="13.5" font-weight="700" fill="#e9e2d4">L1 Style Lab</text>
+      <text x="24" y="110" class="font-sans" font-size="12" fill="#cdc6b4">Recipes · glass, radii &amp; opacity sliders</text>
+      <text x="24" y="128" class="font-sans" font-size="13.5" font-weight="700" fill="#e9e2d4">L2 Click-to-Style</text>
+      <text x="24" y="146" class="font-sans" font-size="12" fill="#cdc6b4">Direct canvas edit via data-omt-part</text>
+      <text x="24" y="164" class="font-sans" font-size="13.5" font-weight="700" fill="#e9e2d4">L3 Pro CSS</text>
+      <text x="24" y="182" class="font-sans" font-size="12" fill="#cdc6b4">--omt-* autocomplete · Safe Mode reset</text>
+  </g>
+<line x1="320" y1="14" x2="320" y2="194" stroke="rgba(255, 255, 255, 0.10)" stroke-width="1" />
+  <g>
+    <circle cx="362" cy="38" r="18" fill="#4e462a" />
+    <text x="362" y="42.5" text-anchor="middle" class="font-mono" font-size="12" font-weight="800" fill="#efe2bc">02</text>
+    <text x="392" y="44" class="font-sans" font-size="18" font-weight="800" fill="#e9e2d4">Wallpaper Engine 3.0</text>
+    
+      <text x="344" y="92" class="font-sans" font-size="13.5" font-weight="700" fill="#e9e2d4">Native .pkg WebGL2</text>
+      <text x="344" y="110" class="font-sans" font-size="12" fill="#cdc6b4">12 GLSL effects · particles · FFT audio</text>
+      <text x="344" y="128" class="font-sans" font-size="13.5" font-weight="700" fill="#e9e2d4">Mode Link &amp; Showcase</text>
+      <text x="344" y="146" class="font-sans" font-size="12" fill="#cdc6b4">Light/Dark scenes · hold Space to view</text>
+      <text x="344" y="164" class="font-sans" font-size="13.5" font-weight="700" fill="#e9e2d4">7 Engines + OPFS</text>
+      <text x="344" y="182" class="font-sans" font-size="12" fill="#cdc6b4">Bing · live canvas · 4K video · 0% idle</text>
+  </g>
+<line x1="640" y1="14" x2="640" y2="194" stroke="rgba(255, 255, 255, 0.10)" stroke-width="1" />
+  <g>
+    <circle cx="682" cy="38" r="18" fill="#2d4e37" />
+    <text x="682" y="42.5" text-anchor="middle" class="font-mono" font-size="12" font-weight="800" fill="#c6eccd">03</text>
+    <text x="712" y="44" class="font-sans" font-size="18" font-weight="800" fill="#e9e2d4">Bento &amp; MV3 Sandbox</text>
+    
+      <text x="664" y="92" class="font-sans" font-size="13.5" font-weight="700" fill="#e9e2d4">OmniBar 2.0</text>
+      <text x="664" y="110" class="font-sans" font-size="12" fill="#cdc6b4">&gt; commands · = calc · FLIP drag-drop</text>
+      <text x="664" y="128" class="font-sans" font-size="13.5" font-weight="700" fill="#e9e2d4">9 Blueprints + 4+1</text>
+      <text x="664" y="146" class="font-sans" font-size="12" fill="#cdc6b4">Glance · Homepage · RSS · YAML editor</text>
+      <text x="664" y="164" class="font-sans" font-size="13.5" font-weight="700" fill="#e9e2d4">Null-Origin MV3</text>
+      <text x="664" y="182" class="font-sans" font-size="12" fill="#cdc6b4">omt:* RPC · 4-tier safety · Dotfiles</text>
+  </g>
+</svg>

@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="168" viewBox="0 0 960 168" fill="none" role="img" aria-label="OhMyTab 全链路运行架构">
+  <style>
+    .font-sans { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
+    .font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    @keyframes flowPulse {
+      0% { stroke-dashoffset: 840; }
+      100% { stroke-dashoffset: -120; }
+    }
+    @keyframes ringLight {
+      0%, 100% { opacity: 0; transform: scale(0.95); }
+      10%, 22% { opacity: 0.28; transform: scale(1.42); }
+      34% { opacity: 0; transform: scale(1.55); }
+    }
+    @keyframes coreLight {
+      0%, 100% { stroke-opacity: 0.25; }
+      10%, 22% { stroke-opacity: 1; }
+      34% { stroke-opacity: 0.25; }
+    }
+    .flow-beam {
+      stroke-dasharray: 110 850;
+      animation: flowPulse 6s linear infinite;
+    }
+    .node-ring {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: ringLight 6s cubic-bezier(0.05, 0.7, 0.1, 1) infinite;
+    }
+    .node-core {
+      animation: coreLight 6s cubic-bezier(0.05, 0.7, 0.1, 1) infinite;
+    }
+  </style>
+
+  <!-- Continuous spine connecting all 4 milestones -->
+  <line x1="120" y1="52" x2="840" y2="52" stroke="rgba(255, 255, 255, 0.10)" stroke-width="2" />
+  <line x1="120" y1="52" x2="840" y2="52" stroke="#ddc56e" stroke-width="3" stroke-linecap="round" class="flow-beam" />
+
+  
+  <g>
+    <!-- Expanding glow ring synced with traveling pulse -->
+    <circle cx="120" cy="52" r="24" fill="#ddc56e" class="node-ring" style="animation-delay: 0s" />
+    <circle cx="120" cy="52" r="22" fill="#544600" stroke="#ddc56e" stroke-width="1.5" class="node-core" style="animation-delay: 0s" />
+    <text x="120" y="57" text-anchor="middle" class="font-mono" font-size="13" font-weight="800" fill="#fbe287">01</text>
+    <text x="120" y="102" text-anchor="middle" class="font-sans" font-size="15" font-weight="800" fill="#e9e2d4">零白屏冷启动</text>
+    <text x="120" y="124" text-anchor="middle" class="font-mono" font-size="11.5" font-weight="600" fill="#ddc56e">boot.js 同步 L1</text>
+    <text x="120" y="144" text-anchor="middle" class="font-sans" font-size="12" fill="#cdc6b4">&lt;16ms 首帧直出</text>
+  </g>
+
+  <g>
+    <!-- Expanding glow ring synced with traveling pulse -->
+    <circle cx="360" cy="52" r="24" fill="#ddc56e" class="node-ring" style="animation-delay: 1.5s" />
+    <circle cx="360" cy="52" r="22" fill="#4e462a" stroke="#ddc56e" stroke-width="1.5" class="node-core" style="animation-delay: 1.5s" />
+    <text x="360" y="57" text-anchor="middle" class="font-mono" font-size="13" font-weight="800" fill="#efe2bc">02</text>
+    <text x="360" y="102" text-anchor="middle" class="font-sans" font-size="15" font-weight="800" fill="#e9e2d4">范式与样式工作室</text>
+    <text x="360" y="124" text-anchor="middle" class="font-mono" font-size="11.5" font-weight="600" fill="#ddc56e">Zen · M3 HCT · Mono</text>
+    <text x="360" y="144" text-anchor="middle" class="font-sans" font-size="12" fill="#cdc6b4">L1 / L2 / L3 渐进定制</text>
+  </g>
+
+  <g>
+    <!-- Expanding glow ring synced with traveling pulse -->
+    <circle cx="600" cy="52" r="24" fill="#ddc56e" class="node-ring" style="animation-delay: 3.0s" />
+    <circle cx="600" cy="52" r="22" fill="#2d4e37" stroke="#ddc56e" stroke-width="1.5" class="node-core" style="animation-delay: 3.0s" />
+    <text x="600" y="57" text-anchor="middle" class="font-mono" font-size="13" font-weight="800" fill="#c6eccd">03</text>
+    <text x="600" y="102" text-anchor="middle" class="font-sans" font-size="15" font-weight="800" fill="#e9e2d4">壁纸引擎 3.0</text>
+    <text x="600" y="124" text-anchor="middle" class="font-mono" font-size="11.5" font-weight="600" fill="#ddc56e">.pkg WebGL2 · 7 源</text>
+    <text x="600" y="144" text-anchor="middle" class="font-sans" font-size="12" fill="#cdc6b4">OPFS · 0% GPU 休眠</text>
+  </g>
+
+  <g>
+    <!-- Expanding glow ring synced with traveling pulse -->
+    <circle cx="840" cy="52" r="24" fill="#ddc56e" class="node-ring" style="animation-delay: 4.5s" />
+    <circle cx="840" cy="52" r="22" fill="#544600" stroke="#ddc56e" stroke-width="1.5" class="node-core" style="animation-delay: 4.5s" />
+    <text x="840" y="57" text-anchor="middle" class="font-mono" font-size="13" font-weight="800" fill="#fbe287">04</text>
+    <text x="840" y="102" text-anchor="middle" class="font-sans" font-size="15" font-weight="800" fill="#e9e2d4">Bento &amp; MV3 沙箱</text>
+    <text x="840" y="124" text-anchor="middle" class="font-mono" font-size="11.5" font-weight="600" fill="#ddc56e">9 蓝图 · 4+1 生态</text>
+    <text x="840" y="144" text-anchor="middle" class="font-sans" font-size="12" fill="#cdc6b4">omt:* RPC · Dotfiles</text>
+  </g>
+</svg>
