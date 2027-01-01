@@ -245,4 +245,64 @@ describe('safe-fetch (HTTPS, allowlist, SSRF, LAN opt-in, timeout & size caps)',
       ),
     ).rejects.toMatchObject({ code: 'TIMEOUT' });
   });
+
+  it('uses redirect: manual and blocks 302 blind SSRF before issuing hop request (RT-SEC-02)', async () => {
+    const fetchMock = vi.fn(
+      async (input: string | URL | Request, init?: RequestInit) => {
+        expect(init?.redirect).toBe('manual');
+        const url = String(input);
+        if (url === 'https://api.github.com/hop-to-private') {
+          return new Response('', {
+            status: 302,
+            headers: { location: 'https://127.0.0.1/internal-admin' },
+          });
+        }
+        if (url === 'https://api.github.com/hop-to-unlisted') {
+          return new Response('', {
+            status: 302,
+            headers: { location: 'https://evil.example.com/steal' },
+          });
+        }
+        if (url === 'https://api.github.com/hop-safe') {
+          return new Response('', {
+            status: 302,
+            headers: { location: '/v2/data' },
+          });
+        }
+        return new Response('{"ok":true}', {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        });
+      },
+    );
+
+    // 1. Blocks 302 to private IP before calling fetch a second time
+    await expect(
+      safeFetch(
+        { url: 'https://api.github.com/hop-to-private' },
+        { allowedDomains: ['api.github.com'], fetchImpl: fetchMock as typeof fetch },
+      ),
+    ).rejects.toMatchObject({ code: 'SSRF_BLOCKED' });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    // 2. Blocks 302 to unlisted public domain before calling fetch a second time
+    fetchMock.mockClear();
+    await expect(
+      safeFetch(
+        { url: 'https://api.github.com/hop-to-unlisted' },
+        { allowedDomains: ['api.github.com'], fetchImpl: fetchMock as typeof fetch },
+      ),
+    ).rejects.toMatchObject({ code: 'DOMAIN_NOT_ALLOWED' });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    // 3. Follows valid same-domain relative redirect
+    fetchMock.mockClear();
+    const okRes = await safeFetch(
+      { url: 'https://api.github.com/hop-safe' },
+      { allowedDomains: ['api.github.com'], fetchImpl: fetchMock as typeof fetch },
+    );
+    expect(okRes.status).toBe(200);
+    expect(okRes.finalUrl).toBe('https://api.github.com/v2/data');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
 });

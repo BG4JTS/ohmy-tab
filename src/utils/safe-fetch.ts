@@ -1,6 +1,7 @@
 export const SAFE_FETCH_DEFAULT_TIMEOUT_MS = 10_000;
 export const SAFE_FETCH_MAX_TIMEOUT_MS = 15_000;
 export const SAFE_FETCH_MAX_RESPONSE_BYTES = 1024 * 1024; // 1 MB
+export const SAFE_FETCH_MAX_REDIRECTS = 5;
 
 const DEFAULT_ALLOWED_METHODS = new Set(['GET', 'HEAD']);
 const DEFAULT_ALLOWED_REQUEST_HEADERS = new Set([
@@ -68,6 +69,7 @@ export interface SafeFetchOptions extends SafeFetchUrlOptions {
   fetchImpl?: typeof fetch;
   maxResponseBytes?: number;
   maxTimeoutMs?: number;
+  maxRedirects?: number;
   allowedMethods?: readonly string[];
   extraAllowedHeaders?: readonly string[];
 }
@@ -444,31 +446,101 @@ export async function safeFetch(
   const fetchFn = options.fetchImpl ?? globalThis.fetch;
   const maxBytes = options.maxResponseBytes ?? SAFE_FETCH_MAX_RESPONSE_BYTES;
   const maxTimeout = options.maxTimeoutMs ?? SAFE_FETCH_MAX_TIMEOUT_MS;
+  const maxRedirects = Math.max(
+    0,
+    Math.min(options.maxRedirects ?? SAFE_FETCH_MAX_REDIRECTS, 10),
+  );
   const requestedTimeout =
     typeof request.timeoutMs === 'number' && Number.isFinite(request.timeoutMs)
       ? Math.max(100, Math.min(request.timeoutMs, maxTimeout))
       : Math.min(SAFE_FETCH_DEFAULT_TIMEOUT_MS, maxTimeout);
 
+  const sanitizedHeaders = sanitizeHeaders(
+    request.headers,
+    options.extraAllowedHeaders,
+  );
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), requestedTimeout);
 
   try {
-    const response = await fetchFn(parsedUrl.toString(), {
-      method,
-      headers: sanitizeHeaders(request.headers, options.extraAllowedHeaders),
-      credentials: 'omit',
-      referrerPolicy: 'no-referrer',
-      ...(request.cache ? { cache: request.cache } : {}),
-      signal: controller.signal,
-    });
+    let currentUrl = parsedUrl;
+    let currentMethod = method;
+    let response: Response | undefined;
 
-    // Re-validate final URL after any redirects to prevent open-redirect SSRF
-    const finalUrl = response.url || parsedUrl.toString();
-    if (response.url && response.url !== parsedUrl.toString()) {
+    for (let redirectCount = 0; ; redirectCount += 1) {
+      response = await fetchFn(currentUrl.toString(), {
+        method: currentMethod,
+        headers: sanitizedHeaders,
+        credentials: 'omit',
+        referrerPolicy: 'no-referrer',
+        redirect: 'manual',
+        ...(request.cache ? { cache: request.cache } : {}),
+        signal: controller.signal,
+      });
+
+      if (response.type === 'opaqueredirect') {
+        throw new SafeFetchError(
+          'SSRF_BLOCKED',
+          'Opaque redirect blocked because target URL cannot be verified.',
+        );
+      }
+
+      const isRedirectStatus =
+        response.status === 301 ||
+        response.status === 302 ||
+        response.status === 303 ||
+        response.status === 307 ||
+        response.status === 308;
+
+      if (isRedirectStatus) {
+        const location = response.headers.get('location');
+        if (!location) {
+          throw new SafeFetchError(
+            'SSRF_BLOCKED',
+            `Redirect response (${response.status}) missing Location header.`,
+          );
+        }
+        if (redirectCount >= maxRedirects) {
+          throw new SafeFetchError(
+            'NETWORK_ERROR',
+            `Exceeded maximum redirect hops (${maxRedirects}).`,
+          );
+        }
+        let resolvedLocation: string;
+        try {
+          resolvedLocation = new URL(location, currentUrl).toString();
+        } catch {
+          throw new SafeFetchError(
+            'INVALID_URL',
+            `Invalid redirect Location header: "${location}".`,
+          );
+        }
+        // Validate the redirect target BEFORE issuing the next network request (prevents blind SSRF)
+        currentUrl = validateSafeFetchUrl(resolvedLocation, urlOptions);
+        if (response.body) {
+          void response.body.cancel().catch(() => undefined);
+        }
+        if (
+          response.status === 303 &&
+          currentMethod !== 'GET' &&
+          currentMethod !== 'HEAD'
+        ) {
+          currentMethod = 'GET';
+        }
+        continue;
+      }
+
+      break;
+    }
+
+    // Defense-in-depth: re-validate response.url if a custom fetchImpl followed redirects internally
+    const finalUrl = response.url || currentUrl.toString();
+    if (response.url && response.url !== currentUrl.toString()) {
       validateSafeFetchUrl(response.url, urlOptions);
     }
 
-    const body = method === 'HEAD' ? '' : await readBoundedText(response, maxBytes);
+    const body =
+      currentMethod === 'HEAD' ? '' : await readBoundedText(response, maxBytes);
     const headers: Record<string, string> = {};
     response.headers.forEach((val, key) => {
       headers[key.toLowerCase()] = val;
