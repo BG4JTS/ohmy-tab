@@ -178,4 +178,4 @@ description: 体验 Zen Bento、Material You (M3) 与 Terminal Mono 三套设计
 ## 延伸阅读
 
 - [壁纸中心与亮暗联动](./wallpapers.md) — 与 M3 动态取色配合使用
-- [备份迁移、版本与隐私](./dotfiles-and-privacy.md) — 对比 `omt-style1:` 样式码与 `omt2:` 整站分享码
+- [备份迁移与隐私](./dotfiles-and-privacy.md) — 对比 `omt-style1:` 样式码与 `omt2:` 整站分享码

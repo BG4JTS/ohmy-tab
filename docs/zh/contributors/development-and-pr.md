@@ -22,11 +22,11 @@ pnpm dev        # Chrome Manifest V3 开发模式
 pnpm dev:edge   # Microsoft Edge 开发模式
 ```
 
-构建生产包与商店纯净包：
+构建生产包：
 
 ```bash
-pnpm build          # 完整版（支持开发者 JS 沙箱）
-pnpm build:store    # 商店纯净版（禁用 JS 沙箱）
+pnpm build          # Chrome 生产包（Full）
+pnpm build:edge     # Microsoft Edge 生产包（Full）
 ```
 
 ---

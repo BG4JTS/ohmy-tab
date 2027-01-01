@@ -14,10 +14,6 @@ description: 使用 HTML/CSS/JS、React、Vue 或 Canvas 构建运行在 MV3 nul
 
 ## 1. 解锁开发者选项与 4 档安全级别
 
-> **商店纯净版提示**：Chrome / Edge 商店构建（Store Profile）出于合规要求默认**完全禁用** JS 沙箱。如需开发或运行 `.js` / `.zip` 沙箱小组件，请使用 **GitHub 完整版（Full）** 或本地 `pnpm dev` 构建。
-
-在 GitHub 完整版中：
-
 1. 打开 **主题与布局工坊**（`Alt+,`）→ **配置**，连续点击底部 **版本号** 7 次，解锁 **开发者选项**。
 2. 你可以按需选择 4 档安全级别（契约定义见 `src/developer/schema.ts`）：
 

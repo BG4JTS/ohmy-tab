@@ -67,4 +67,4 @@ description: 一键将 Homepage、Glance、OPML 订阅与 Adaptive Cards 转换�
 ## 延伸阅读
 
 - [30 款小组件图鉴](./widgets-catalog.md) — 浏览全部官方声明式组件
-- [备份迁移、版本与隐私](./dotfiles-and-privacy.md) — 了解分享码自动脱敏规则
+- [备份迁移与隐私](./dotfiles-and-privacy.md) — 了解分享码自动脱敏规则

@@ -17,14 +17,14 @@ description: 从安装、首次 3 步外观向导、OmniBar 搜索与计算，�
 - **Google Chrome**：在 Chrome 应用商店搜索 **OhMyTab**，点击 **添加至 Chrome**。
 - **Microsoft Edge**：在 Microsoft Edge 加载项商店搜索 **OhMyTab**，点击 **获取**。
 
-### 方式二：加载 GitHub 完整版压缩包
+### 方式二：加载 GitHub Releases 压缩包
 
 1. 前往 [GitHub Releases](https://github.com/BG4JTS/ohmy-tab/releases) 下载最新构建压缩包并解压。
 2. 在浏览器地址栏打开 `chrome://extensions`（Edge 为 `edge://extensions`）。
 3. 开启右上角 **开发者模式**。
 4. 点击 **加载已解压的扩展程序**，选中包含 `manifest.json` 的文件夹。
 
-> 不确定该选商店版还是完整版？可以先装商店版，后续随时通过配置备份无损切换。详见 [备份迁移、版本与隐私](./dotfiles-and-privacy.md)。
+> 浏览器扩展商店与 GitHub Releases 均提供完整的 **Full 版本**，功能完全一致；推荐优先从浏览器商店安装以获得自动更新。详见 [备份迁移与隐私](./dotfiles-and-privacy.md)。
 
 ---
 

@@ -55,7 +55,6 @@ OhMyTab 默认 `manifest.permissions` 仅包含 `["storage", "unlimitedStorage"]
 1. **双 `null-origin` 沙箱隔离**：
    - 本地动态壁纸包运行在 `public/pack-sandbox.html`（`null` origin）。
    - 第三方 JS 小组件运行在 `public/widget-sandbox.html`（`null` origin）或跨源受限 `<iframe>`（`sandbox="allow-scripts allow-forms allow-popups"`，严禁 `allow-same-origin` 与 `allow-top-navigation`）。
-   - 商店纯净版（Store Profile）构建期通过 `__OMT_STORE_BUILD__` 完全禁用开发者 JS 沙箱，确保商店合规。
 2. **SSRF 防护（`src/utils/safe-fetch.ts`）**：
    - 所有远程数据拉取与代理请求默认拒绝 `localhost`、`*.local`、私网/回环 IPv4 与 IPv6 字面量、`http://`（仅允许 `https://`）、通配符与危险协议。
    - 仅当用户自创声明式蓝图并显式启用 `permissions.lan: true` 时，才放行局域网白名单中登记的地址。
