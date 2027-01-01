@@ -1,11 +1,12 @@
 import { Badge } from '@/ui';
 import { interpolateTemplate } from '../expr-engine';
-import type {
-  DividerBlockNode,
-  GridBlockNode,
-  HeaderBlockNode,
-  SpacerBlockNode,
-  StackBlockNode,
+import {
+  type DividerBlockNode,
+  type GridBlockNode,
+  type HeaderBlockNode,
+  type SpacerBlockNode,
+  type StackBlockNode,
+  sanitizeDeclarativeClassName,
 } from '../schema';
 import { BlockIcon } from './BlockIcon';
 import { type BlockRenderProps, GAP_CLASS } from './types';
@@ -45,7 +46,7 @@ export function StackBlock({
 
   return (
     <div
-      className={`omt-decl-stack ${dir} ${gap} ${align} ${justify} ${wrap} ${node.className ?? ''}`}
+      className={`omt-decl-stack ${dir} ${gap} ${align} ${justify} ${wrap} ${sanitizeDeclarativeClassName(node.className)}`}
     >
       {node.children.map((child, idx) =>
         renderNode(child, ctx, `stack-${idx}-${child.type}`),
@@ -60,7 +61,7 @@ export function GridBlock({ node, ctx, renderNode }: BlockRenderProps<GridBlockN
 
   return (
     <div
-      className={`omt-decl-grid ${gap} ${node.className ?? ''}`}
+      className={`omt-decl-grid ${gap} ${sanitizeDeclarativeClassName(node.className)}`}
       style={{
         gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
       }}
@@ -85,7 +86,7 @@ export function HeaderBlock({
   return (
     <header
       data-omt-part="widget-header"
-      className={`omt-decl-header flex shrink-0 items-center justify-between gap-2 ${node.className ?? ''}`}
+      className={`omt-decl-header flex shrink-0 items-center justify-between gap-2 ${sanitizeDeclarativeClassName(node.className)}`}
     >
       <div className="flex min-w-0 items-center gap-2">
         {node.icon ? (
@@ -137,7 +138,7 @@ export function HeaderBlock({
 export function DividerBlock({ node }: BlockRenderProps<DividerBlockNode>) {
   return (
     <hr
-      className={`my-0.5 border-0 ${node.className ?? ''}`}
+      className={`my-0.5 border-0 ${sanitizeDeclarativeClassName(node.className)}`}
       style={{
         height: '1px',
         backgroundColor: 'var(--omt-outline-variant)',
@@ -148,5 +149,10 @@ export function DividerBlock({ node }: BlockRenderProps<DividerBlockNode>) {
 
 export function SpacerBlock({ node }: BlockRenderProps<SpacerBlockNode>) {
   const cls = SPACER_CLASS[node.size ?? 'sm'];
-  return <div aria-hidden="true" className={`${cls} ${node.className ?? ''}`} />;
+  return (
+    <div
+      aria-hidden="true"
+      className={`${cls} ${sanitizeDeclarativeClassName(node.className)}`}
+    />
+  );
 }

@@ -674,9 +674,10 @@ export async function resolveDeclarativeSource(
         ctx.isUserAuthored && ctx.permissions.lan
           ? ctx.ecosystem.lanAllowlist
           : undefined;
-      const allowedDomains =
-        ctx.permissions.domains.length > 0 ? ctx.permissions.domains : undefined;
-      const authScope = `${ctx.isUserAuthored ? 'u' : 'p'}|${lanAllowlist ? [...lanAllowlist].sort().join(',') : ''}|${allowedDomains ? [...allowedDomains].sort().join(',') : '*'}`;
+      // Fail-closed: always pass the declared domains array (even when empty [])
+      // so declarative widgets without declared domains cannot exfiltrate to arbitrary hosts.
+      const allowedDomains = ctx.permissions.domains;
+      const authScope = `${ctx.isUserAuthored ? 'u' : 'p'}|${lanAllowlist ? [...lanAllowlist].sort().join(',') : ''}|${[...allowedDomains].sort().join(',')}`;
       const cacheKey = `${source.type}:${finalUrl}|${transformKey}|${normalizedHeaders}|${authScope}`;
 
       if (!ctx.forceRefresh) {

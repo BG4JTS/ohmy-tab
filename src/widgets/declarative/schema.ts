@@ -426,13 +426,65 @@ const GapSchema = v.picklist(['none', 'xs', 'sm', 'md', 'lg']);
 
 const ActionRefSchema = v.union([SafeIdentifierSchema, DeclarativeActionSchema]);
 
+const SAFE_DECLARATIVE_CLASS_TOKENS = new Set([
+  'text-left',
+  'text-center',
+  'text-right',
+  'italic',
+  'underline',
+  'line-through',
+  'uppercase',
+  'lowercase',
+  'capitalize',
+  'tabular-nums',
+  'truncate',
+  'break-words',
+  'select-text',
+  'select-none',
+  'opacity-50',
+  'opacity-60',
+  'opacity-70',
+  'opacity-75',
+  'opacity-80',
+  'opacity-90',
+  'opacity-100',
+  'self-start',
+  'self-center',
+  'self-end',
+  'self-stretch',
+  'flex-1',
+  'shrink-0',
+  'min-w-0',
+  'w-full',
+  'h-full',
+]);
+
+/**
+ * Strips any untrusted utility class from declarative block `className`
+ * (preventing `fixed inset-0 z-50 w-screen h-screen` full-page hijacking).
+ */
+export function sanitizeDeclarativeClassName(raw: string | undefined): string {
+  if (!raw) return '';
+  return raw
+    .trim()
+    .split(/\s+/)
+    .filter((token) => SAFE_DECLARATIVE_CLASS_TOKENS.has(token))
+    .join(' ');
+}
+
 const BaseFields = {
   when: v.optional(v.pipe(v.string(), v.maxLength(256))),
   each: v.optional(v.pipe(v.string(), v.maxLength(128))),
   as: v.optional(SafeIdentifierSchema),
   limit: v.optional(v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(100))),
   action: v.optional(ActionRefSchema),
-  className: v.optional(v.pipe(v.string(), v.maxLength(120))),
+  className: v.optional(
+    v.pipe(
+      v.string(),
+      v.maxLength(120),
+      v.transform((raw) => sanitizeDeclarativeClassName(raw)),
+    ),
+  ),
 };
 
 export const DeclarativeBlockNodeSchema: v.GenericSchema<

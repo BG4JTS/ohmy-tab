@@ -1,5 +1,10 @@
 import { evaluateExpr, interpolateTemplate } from '../expr-engine';
-import type { FeedBlockNode, LinkGridBlockNode, ListBlockNode } from '../schema';
+import {
+  type FeedBlockNode,
+  type LinkGridBlockNode,
+  type ListBlockNode,
+  sanitizeDeclarativeClassName,
+} from '../schema';
 import { BlockIcon } from './BlockIcon';
 import type { BlockRenderProps } from './types';
 
@@ -17,7 +22,7 @@ export function ListBlock({ node, ctx }: BlockRenderProps<ListBlockNode>) {
 
   return (
     <ul
-      className={`omt-scroll flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto ${node.className ?? ''}`}
+      className={`omt-scroll flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto ${sanitizeDeclarativeClassName(node.className)}`}
     >
       {items.map((entry) => {
         const rec =
@@ -101,7 +106,7 @@ export function FeedBlock({ node, ctx }: BlockRenderProps<FeedBlockNode>) {
 
   return (
     <ul
-      className={`omt-scroll flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto ${node.className ?? ''}`}
+      className={`omt-scroll flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto ${sanitizeDeclarativeClassName(node.className)}`}
     >
       {items.map((entry) => {
         const rec = (entry && typeof entry === 'object' ? entry : {}) as Record<
@@ -165,7 +170,7 @@ export function LinkGridBlock({ node, ctx }: BlockRenderProps<LinkGridBlockNode>
 
   return (
     <div
-      className={`omt-decl-link-grid omt-scroll grid min-h-0 flex-1 gap-1.5 overflow-y-auto ${node.className ?? ''}`}
+      className={`omt-decl-link-grid omt-scroll grid min-h-0 flex-1 gap-1.5 overflow-y-auto ${sanitizeDeclarativeClassName(node.className)}`}
       style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}
     >
       {items.map((entry) => {

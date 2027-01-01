@@ -2,13 +2,14 @@ import { ArrowDownRight, ArrowUpRight } from '@phosphor-icons/react';
 import { useId } from 'react';
 import { Badge } from '@/ui';
 import { evaluateExpr, interpolateTemplate, resolvePath } from '../expr-engine';
-import type {
-  BadgeBlockNode,
-  HeatmapBlockNode,
-  MetricBlockNode,
-  ProgressBlockNode,
-  SparklineBlockNode,
-  TextBlockNode,
+import {
+  type BadgeBlockNode,
+  type HeatmapBlockNode,
+  type MetricBlockNode,
+  type ProgressBlockNode,
+  type SparklineBlockNode,
+  sanitizeDeclarativeClassName,
+  type TextBlockNode,
 } from '../schema';
 import { BlockIcon } from './BlockIcon';
 import { type BlockRenderProps, resolveToneColor } from './types';
@@ -36,7 +37,7 @@ export function TextBlock({ node, ctx, onAction }: BlockRenderProps<TextBlockNod
   const weight = TEXT_WEIGHT[node.weight ?? 'normal'];
   const mono = node.mono ? 'font-mono tabular-nums' : '';
   const truncate = node.truncate ? 'truncate' : '';
-  const cls = `${size} ${weight} ${mono} ${truncate} leading-snug ${node.className ?? ''}`;
+  const cls = `${size} ${weight} ${mono} ${truncate} leading-snug ${sanitizeDeclarativeClassName(node.className)}`;
   const textStyle = {
     color: resolveToneColor(node.tone),
     ...(node.lines && !node.truncate
@@ -78,7 +79,7 @@ export function BadgeBlock({ node, ctx, onAction }: BlockRenderProps<BadgeBlockN
   const badgeEl = (
     <Badge
       tone={tone}
-      className={`inline-flex items-center gap-1 ${node.className ?? ''}`}
+      className={`inline-flex items-center gap-1 ${sanitizeDeclarativeClassName(node.className)}`}
     >
       {node.icon ? (
         <BlockIcon uri={interpolateTemplate(node.icon, ctx)} size={12} />
@@ -166,7 +167,7 @@ export function MetricBlock({
       <button
         type="button"
         onClick={() => onAction(node.action, ctx)}
-        className={`omt-decl-metric omt-focus-ring flex min-w-0 cursor-pointer flex-col gap-0.5 rounded-lg border-0 bg-transparent p-0 text-left ${node.className ?? ''}`}
+        className={`omt-decl-metric omt-focus-ring flex min-w-0 cursor-pointer flex-col gap-0.5 rounded-lg border-0 bg-transparent p-0 text-left ${sanitizeDeclarativeClassName(node.className)}`}
       >
         {inner}
       </button>
@@ -175,7 +176,7 @@ export function MetricBlock({
 
   return (
     <div
-      className={`omt-decl-metric flex min-w-0 flex-col gap-0.5 ${node.className ?? ''}`}
+      className={`omt-decl-metric flex min-w-0 flex-col gap-0.5 ${sanitizeDeclarativeClassName(node.className)}`}
     >
       {inner}
     </div>
@@ -199,7 +200,9 @@ export function ProgressBlock({ node, ctx }: BlockRenderProps<ProgressBlockNode>
   const label = node.label ? interpolateTemplate(node.label, ctx) : '';
 
   return (
-    <div className={`flex flex-col gap-1 ${node.className ?? ''}`}>
+    <div
+      className={`flex flex-col gap-1 ${sanitizeDeclarativeClassName(node.className)}`}
+    >
       {label || node.showPercent ? (
         <div className="flex items-center justify-between gap-2 text-[11px]">
           <span className="truncate" style={{ color: 'var(--omt-on-surface-variant)' }}>
@@ -267,7 +270,7 @@ export function SparklineBlock({ node, ctx }: BlockRenderProps<SparklineBlockNod
       preserveAspectRatio="none"
       role="img"
       aria-label="Trend sparkline"
-      className={`w-full ${node.className ?? ''}`}
+      className={`w-full ${sanitizeDeclarativeClassName(node.className)}`}
       style={{ height }}
     >
       {node.showArea ? (
@@ -331,7 +334,9 @@ export function HeatmapBlock({
   };
 
   return (
-    <div className={`flex flex-col gap-1.5 ${node.className ?? ''}`}>
+    <div
+      className={`flex flex-col gap-1.5 ${sanitizeDeclarativeClassName(node.className)}`}
+    >
       {node.label ? (
         <div className="flex items-center justify-between text-[11px]">
           <span style={{ color: 'var(--omt-on-surface-variant)' }}>
