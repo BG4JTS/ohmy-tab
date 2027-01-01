@@ -47,13 +47,32 @@
     return String(p || '').replace(/\\/g, '/').replace(/^\.?\//, '');
   }
 
+  function injectIntoHead(html, inject) {
+    const re = /<!--[\s\S]*?-->|(<head\b[^>]*>)|(<(?:script|iframe|object|embed|svg|math|body)\b)/gi;
+    for (let match = re.exec(html); match !== null; match = re.exec(html)) {
+      if (match[1]) {
+        const insertAt = match.index + match[1].length;
+        return html.slice(0, insertAt) + inject + html.slice(insertAt);
+      }
+      if (match[2]) break;
+    }
+    const doctype = /^\s*<!doctype\b[^>]*>/i.exec(html);
+    if (doctype) {
+      const insertAt = doctype[0].length;
+      return html.slice(0, insertAt) + inject + html.slice(insertAt);
+    }
+    return inject + html;
+  }
+
+  const ALLOWED_WIDGET_TO_HOST_TYPES = new Set(['omt:ready', 'omt:rpc']);
+
   window.addEventListener('message', (ev) => {
     const m = ev.data;
     if (!m || typeof m !== 'object' || typeof m.type !== 'string') return;
 
-    // Relay widget -> host
+    // Relay widget -> host (strictly allowlist protocol frames; block omt:sandbox:* spoofing)
     if (ev.source === stage.contentWindow) {
-      if (m.type.startsWith('omt:')) {
+      if (ALLOWED_WIDGET_TO_HOST_TYPES.has(m.type)) {
         window.parent?.postMessage(m, '*');
       }
       return;
@@ -101,17 +120,15 @@
 
       const rewritten = rewriteAssets(entryHtml, urlMap);
       const inject = buildCspMeta() + buildBridgeScript();
-      const finalHtml = /<head[^>]*>/i.test(rewritten)
-        ? rewritten.replace(/<head[^>]*>/i, (headTag) => headTag + inject)
-        : inject + rewritten;
+      const finalHtml = injectIntoHead(rewritten, inject);
       const entryUrl = URL.createObjectURL(new Blob([finalHtml], { type: 'text/html' }));
       urls.push(entryUrl);
       stage.src = entryUrl;
       return;
     }
 
-    // Relay host -> widget
-    if (m.type.startsWith('omt:')) {
+    // Relay host -> widget (never forward omt:sandbox:* control frames to untrusted widget)
+    if (m.type.startsWith('omt:') && !m.type.startsWith('omt:sandbox:')) {
       if (m.type === 'omt:init' && m.theme && typeof m.theme.mode === 'string') {
         document.documentElement.style.colorScheme = m.theme.mode;
       } else if (m.type === 'omt:theme' && m.payload && typeof m.payload.mode === 'string') {

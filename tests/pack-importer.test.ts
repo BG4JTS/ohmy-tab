@@ -70,10 +70,20 @@ describe('Phase 3: Local Dynamic Wallpaper Pack Importer & MV3 Sandbox', () => {
     expect(html).toContain('sandbox="allow-scripts allow-forms allow-popups"');
     expect(html).toContain('referrerpolicy="no-referrer"');
     expect(html).toContain('http-equiv="Content-Security-Policy"');
+    expect(html).toContain('function injectIntoHead(');
+    expect(html).toContain('<!--');
     expect(html).toContain('if (ev.source !== window.parent) return;');
     expect(html).toContain('if(e.source!==window.parent)return;');
     expect(html).toContain("window.addEventListener('pagehide', cleanup)");
     expect(html).toContain("window.addEventListener('unload', cleanup)");
+
+    const widgetHtml = readFileSync(
+      join(process.cwd(), 'public', 'widget-sandbox.html'),
+      'utf8',
+    );
+    expect(widgetHtml).toContain('function injectIntoHead(');
+    expect(widgetHtml).toContain('ALLOWED_WIDGET_TO_HOST_TYPES');
+    expect(widgetHtml).toContain("!m.type.startsWith('omt:sandbox:')");
   });
 
   it('deletes unpacked OPFS pkg directory when saveLibraryWallpaper returns null', async () => {

@@ -381,8 +381,8 @@ export default defineConfig({
     },
     content_security_policy: {
       sandbox: IS_STORE_BUILD
-        ? "sandbox allow-scripts allow-forms allow-popups allow-modals; script-src 'self' 'unsafe-inline' blob:; child-src 'self' blob: data:; frame-src 'self' blob: data:; worker-src 'self' blob:;"
-        : "sandbox allow-scripts allow-forms allow-popups allow-modals; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:; child-src 'self' blob: data:; frame-src 'self' blob: data:; worker-src 'self' blob:;",
+        ? "sandbox allow-scripts allow-forms allow-popups allow-modals; default-src 'none'; script-src 'self' 'unsafe-inline' blob:; style-src 'self' 'unsafe-inline' blob: data:; img-src 'self' blob: data:; font-src 'self' blob: data:; media-src 'self' blob: data:; connect-src 'self' blob: data:; child-src 'self' blob: data:; frame-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none';"
+        : "sandbox allow-scripts allow-forms allow-popups allow-modals; default-src 'none'; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' blob: data:; img-src 'self' blob: data:; font-src 'self' blob: data:; media-src 'self' blob: data:; connect-src 'self' blob: data:; child-src 'self' blob: data:; frame-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none';",
     },
     icons: {
       16: 'icon/16.png',
