@@ -71,6 +71,8 @@ export const EN_STUDIO = {
   'studio.dotfiles.copiedShare': 'Share code copied to clipboard.',
   'studio.customCss': 'Custom CSS',
   'studio.customCssPlaceholder': '/* Override --omt-* tokens or add custom rules */',
+  'studio.customCssEscapeHint':
+    'If styles hide controls, press Alt+Shift+0 or open with ?safe-style=1.',
   'studio.debug.title': 'Developer Debug Mode',
   'studio.debug.desc':
     'Local-only diagnostics HUD, CSS token inspector, storage monitor & grid overlay (Alt+Shift+D or > debug).',

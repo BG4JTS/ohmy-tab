@@ -212,6 +212,9 @@ export function DotfilesTab() {
           placeholder={t('studio.customCssPlaceholder')}
           className="omt-input w-full resize-y p-2.5 font-mono text-xs"
         />
+        <p className="text-[11px]" style={{ color: 'var(--omt-on-surface-variant)' }}>
+          {t('studio.customCssEscapeHint')}
+        </p>
       </section>
 
       <section className="flex flex-col gap-2">

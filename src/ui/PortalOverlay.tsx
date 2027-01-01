@@ -1,7 +1,30 @@
-import { type ReactNode, type RefObject, useEffect, useRef } from 'react';
+import {
+  createContext,
+  type ReactNode,
+  type RefObject,
+  useContext,
+  useEffect,
+  useId,
+  useRef,
+} from 'react';
 import { createPortal } from 'react-dom';
 
 export type OverlayLayer = 'popover' | 'modal' | 'inspector';
+
+const OverlayLayerContext = createContext<OverlayLayer | null>(null);
+
+const escapeStack: Array<{ id: string; onClose: () => void }> = [];
+
+export function useEffectiveOverlayLayer(requested: OverlayLayer): OverlayLayer {
+  const parentLayer = useContext(OverlayLayerContext);
+  if (
+    requested === 'popover' &&
+    (parentLayer === 'modal' || parentLayer === 'inspector')
+  ) {
+    return 'inspector';
+  }
+  return requested;
+}
 
 export interface AnchorRect {
   top: number;
@@ -141,18 +164,37 @@ export function PortalOverlay({
   children,
 }: PortalOverlayProps) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const overlayId = useId();
+  const effectiveLayer = useEffectiveOverlayLayer(layer);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     if (!open || !closeOnEscape) return;
+    const entry = {
+      id: overlayId,
+      onClose: () => onCloseRef.current(),
+    };
+    escapeStack.push(entry);
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.stopPropagation();
-        onClose();
+      if (event.key !== 'Escape') return;
+      if (event.isComposing || event.keyCode === 229) return;
+      const top = escapeStack[escapeStack.length - 1];
+      if (!top || top.id !== overlayId) return;
+      event.preventDefault();
+      event.stopPropagation();
+      event.stopImmediatePropagation();
+      top.onClose();
+    };
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown, true);
+      const idx = escapeStack.findIndex((item) => item.id === overlayId);
+      if (idx >= 0) {
+        escapeStack.splice(idx, 1);
       }
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, closeOnEscape, onClose]);
+  }, [open, closeOnEscape, overlayId]);
 
   useEffect(() => {
     if (!open || !closeOnOutsideClick || backdrop) return;
@@ -161,36 +203,38 @@ export function PortalOverlay({
       if (!target) return;
       if (containerRef.current?.contains(target)) return;
       if (ignoreOutsideRefs?.some((ref) => ref.current?.contains(target))) return;
-      onClose();
+      onCloseRef.current();
     };
     document.addEventListener('mousedown', onMouseDown);
     return () => document.removeEventListener('mousedown', onMouseDown);
-  }, [open, closeOnOutsideClick, backdrop, ignoreOutsideRefs, onClose]);
+  }, [open, closeOnOutsideClick, backdrop, ignoreOutsideRefs]);
 
   if (!open || typeof document === 'undefined') {
     return null;
   }
 
-  const layerClass = LAYER_CLASS[layer];
+  const layerClass = LAYER_CLASS[effectiveLayer];
 
   return createPortal(
-    backdrop ? (
-      <div
-        ref={containerRef}
-        className={`fixed inset-0 ${layerClass} ${className}`.trim()}
-      >
+    <OverlayLayerContext.Provider value={effectiveLayer}>
+      {backdrop ? (
         <div
-          aria-hidden="true"
-          className="omt-overlay-backdrop omt-backdrop-scrim fixed inset-0"
-          onClick={closeOnOutsideClick ? onClose : undefined}
-        />
-        {children}
-      </div>
-    ) : (
-      <div ref={containerRef} className={`${layerClass} ${className}`.trim()}>
-        {children}
-      </div>
-    ),
+          ref={containerRef}
+          className={`fixed inset-0 ${layerClass} ${className}`.trim()}
+        >
+          <div
+            aria-hidden="true"
+            className="omt-overlay-backdrop omt-backdrop-scrim fixed inset-0"
+            onClick={closeOnOutsideClick ? onClose : undefined}
+          />
+          {children}
+        </div>
+      ) : (
+        <div ref={containerRef} className={`${layerClass} ${className}`.trim()}>
+          {children}
+        </div>
+      )}
+    </OverlayLayerContext.Provider>,
     document.body,
   );
 }

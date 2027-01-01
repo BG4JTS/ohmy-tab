@@ -72,6 +72,8 @@ export const ZH_STUDIO = {
   'studio.dotfiles.copiedShare': '分享码已复制到剪贴板。',
   'studio.customCss': '自定义 CSS',
   'studio.customCssPlaceholder': '/* 覆盖 --omt-* 变量或编写自定义样式 */',
+  'studio.customCssEscapeHint':
+    '若误写遮挡按钮，按 Alt+Shift+0 或加 ?safe-style=1 恢复。',
   'studio.debug.title': '开发者调试模式',
   'studio.debug.desc':
     '纯本地诊断面板、CSS 主题变量检查器、L1/L2/L3 存储监控与网格线叠加（快捷键 Alt+Shift+D 或 > debug）。',

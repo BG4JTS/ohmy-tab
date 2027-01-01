@@ -83,6 +83,8 @@ export const ZH_STYLE_EDITOR = {
 
   // L2 Click-to-Style
   'styleEditor.picker.banner': '悬停并点击任意界面元素以定制样式，按 Esc 取消。',
+  'styleEditor.pro.escapeHint':
+    '误写锁定界面？按 Alt+Shift+0 或访问 ?safe-style=1 恢复。',
   'styleEditor.picker.cancel': '取消',
   'styleEditor.inspector.title': '元素样式检查器',
   'styleEditor.inspector.targetScope': '作用范围',

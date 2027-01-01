@@ -123,6 +123,7 @@ export interface L1ThemeSnapshot {
   paradigm: ThemeParadigm;
   resolvedMode: ResolvedColorMode;
   tokens: ThemeTokens;
+  baseTokens?: ThemeTokens;
   tokenOverrides?: Record<string, string>;
   compiledCss?: string;
   customCss: string;

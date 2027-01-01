@@ -167,7 +167,7 @@ export default function DebugInspector() {
     <PortalOverlay
       open
       onClose={() => setEnabled(false)}
-      layer="popover"
+      layer="inspector"
       closeOnEscape={false}
       closeOnOutsideClick={false}
     >

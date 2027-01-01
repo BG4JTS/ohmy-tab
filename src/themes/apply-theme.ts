@@ -157,10 +157,15 @@ export function ensureM3Engine(): Promise<M3TokenBuilder> {
     return Promise.resolve(cachedM3Builder);
   }
   if (!m3LoaderPromise) {
-    m3LoaderPromise = import('./m3-engine').then((mod) => {
-      cachedM3Builder = mod.buildMaterialYouM3Tokens;
-      return cachedM3Builder;
-    });
+    m3LoaderPromise = import('./m3-engine')
+      .then((mod) => {
+        cachedM3Builder = mod.buildMaterialYouM3Tokens;
+        return cachedM3Builder;
+      })
+      .catch((err) => {
+        m3LoaderPromise = null;
+        throw err;
+      });
   }
   return m3LoaderPromise;
 }
@@ -218,6 +223,7 @@ export function buildL1Snapshot(
     paradigm: config.paradigm,
     resolvedMode,
     tokens: compiled.effectiveTokens,
+    baseTokens,
     tokenOverrides: compiled.effectiveOverrides,
     compiledCss: compiled.compiledCss,
     customCss: sanitizeCustomCss(config.customCss),
@@ -234,8 +240,11 @@ export function applySnapshotToDocument(
   root.dataset.paradigm = snapshot.paradigm;
   root.dataset.mode = snapshot.resolvedMode;
 
+  const activeTokens = safeMode
+    ? (snapshot.baseTokens ?? snapshot.tokens)
+    : snapshot.tokens;
   for (const key of THEME_CSS_VARS) {
-    const value = snapshot.tokens[key];
+    const value = activeTokens[key];
     if (value) {
       root.style.setProperty(key, value);
     }
@@ -376,10 +385,19 @@ export function applyAndPersistTheme(
     }
   }
 
-  void ensureM3Engine().then(() => {
-    if (seq !== applySequence) return;
-    commitSnapshot(config, targetDoc);
-  });
+  void ensureM3Engine()
+    .then(() => {
+      if (seq !== applySequence) return;
+      commitSnapshot(config, targetDoc);
+    })
+    .catch((err) => {
+      if (seq !== applySequence) return;
+      console.warn(
+        '[OhMyTab] Failed to load M3 engine, falling back to base tokens:',
+        err,
+      );
+      commitSnapshot({ ...config, paradigm: 'zen-bento' }, targetDoc);
+    });
 
   return null;
 }

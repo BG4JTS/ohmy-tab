@@ -23,7 +23,7 @@
       }
       return n;
     };
-    set(s.tokens);
+    set(safe && s.baseTokens ? s.baseTokens : s.tokens);
     if (safe) return;
     const ov = set(s.tokenOverrides);
     const css = (typeof s.compiledCss === 'string' ? s.compiledCss : s.customCss) || '';

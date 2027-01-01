@@ -147,6 +147,7 @@ export function useNewTabShell() {
 
   useEffect(() => {
     const onGlobalKey = (event: KeyboardEvent) => {
+      if (event.isComposing || event.keyCode === 229) return;
       const target = event.target as HTMLElement | null;
       const isEditable =
         target?.tagName === 'INPUT' ||
@@ -184,7 +185,7 @@ export function useNewTabShell() {
             applyAndPersistTheme(useSettingsStore.getState().theme);
           },
         ],
-        ['style.togglePicker', toggleStylePicker],
+        ['style.togglePicker', toggleStylePicker, true],
         [
           'style.openProCss',
           () => {
@@ -192,25 +193,28 @@ export function useNewTabShell() {
             if (st.proCssOpen) st.closeProCss();
             else st.openProCss();
           },
+          true,
         ],
-        ['view.toggleZen', toggleZenMode],
+        ['view.toggleZen', toggleZenMode, true],
         [
           'desktop.openGallery',
           () => {
             setStudioOpen(false);
             setGalleryOpen((p) => !p);
           },
+          true,
         ],
-        ['desktop.toggleEdit', () => setEditDesktop((p) => !p)],
+        ['desktop.toggleEdit', () => setEditDesktop((p) => !p), true],
         [
           'theme.toggleM3',
           () => {
             const cur = useSettingsStore.getState().theme.paradigm;
             setParadigm(cur === 'material-you-m3' ? 'zen-bento' : 'material-you-m3');
           },
+          true,
         ],
-        ['wallpaper.openCenter', () => setWallpaperOpen((p) => !p)],
-        ['studio.open', () => setStudioOpen((p) => !p)],
+        ['wallpaper.openCenter', () => setWallpaperOpen((p) => !p), true],
+        ['studio.open', () => setStudioOpen((p) => !p), true],
         [
           'shortcuts.openModal',
           () => setHelpTab((prev) => (prev ? null : 'shortcuts')),

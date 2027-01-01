@@ -266,30 +266,33 @@ function ProCssStudio() {
         </div>
       )}
 
-      <div className="flex items-center justify-between gap-2 text-[11px]">
-        <div className="flex min-w-0 items-center gap-1.5">
-          {diagnostics.length === 0 ? (
-            <Badge tone="primary" size="sm">
-              {t('styleEditor.pro.diagnosticsOk')}
-            </Badge>
-          ) : (
-            <>
-              <Badge tone="danger" size="sm">
-                <WarningCircle size={11} aria-hidden="true" />
-                {t('styleEditor.pro.diagnosticsCount', { count: diagnostics.length })}
+      <div className="flex flex-col gap-1 text-[11px]">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-1.5">
+            {diagnostics.length === 0 ? (
+              <Badge tone="primary" size="sm">
+                {t('styleEditor.pro.diagnosticsOk')}
               </Badge>
-              <span className="truncate opacity-80">
-                L{diagnostics[0]?.line}: {diagnostics[0]?.message}
-              </span>
-            </>
-          )}
+            ) : (
+              <>
+                <Badge tone="danger" size="sm">
+                  <WarningCircle size={11} aria-hidden="true" />
+                  {t('styleEditor.pro.diagnosticsCount', { count: diagnostics.length })}
+                </Badge>
+                <span className="truncate opacity-80">
+                  L{diagnostics[0]?.line}: {diagnostics[0]?.message}
+                </span>
+              </>
+            )}
+          </div>
+          {theme.customCss.length > 0 ? (
+            <Button size="sm" variant="ghost" onClick={() => setCustomCss('')}>
+              <Trash size={12} aria-hidden="true" />
+              {t('styleEditor.pro.clearCss')}
+            </Button>
+          ) : null}
         </div>
-        {theme.customCss.length > 0 ? (
-          <Button size="sm" variant="ghost" onClick={() => setCustomCss('')}>
-            <Trash size={12} aria-hidden="true" />
-            {t('styleEditor.pro.clearCss')}
-          </Button>
-        ) : null}
+        <p className="text-[10px] opacity-65">{t('styleEditor.pro.escapeHint')}</p>
       </div>
     </section>,
     document.body,

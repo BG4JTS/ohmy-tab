@@ -12,7 +12,9 @@ import type { OmtPartId } from '@/themes/omt-parts';
 import {
   type ClampedPosition,
   computeClampedPosition,
+  type OverlayLayer,
   PortalOverlay,
+  useEffectiveOverlayLayer,
 } from './PortalOverlay';
 
 export interface PopoverProps {
@@ -25,6 +27,7 @@ export interface PopoverProps {
   matchAnchorWidth?: boolean;
   ariaLabel?: string;
   role?: 'dialog' | 'listbox' | 'menu';
+  layer?: OverlayLayer;
   dataPart?: OmtPartId;
   className?: string;
   style?: CSSProperties;
@@ -41,11 +44,19 @@ export function Popover({
   matchAnchorWidth = false,
   ariaLabel,
   role = 'dialog',
+  layer = 'popover',
   dataPart = 'overlay-surface',
   className = '',
   style,
   children,
 }: PopoverProps) {
+  const effectiveLayer = useEffectiveOverlayLayer(layer);
+  const panelLayerClass =
+    effectiveLayer === 'inspector'
+      ? 'omt-z-inspector'
+      : effectiveLayer === 'modal'
+        ? 'omt-z-modal'
+        : 'omt-z-popover';
   const panelRef = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<ClampedPosition>({
     top: 12,
@@ -99,7 +110,7 @@ export function Popover({
     'data-omt-part': dataPart,
     'data-placement': pos.placement,
     className:
-      `omt-popover-panel omt-overlay-surface omt-z-popover omt-scroll fixed overflow-y-auto ${className}`.trim(),
+      `omt-popover-panel omt-overlay-surface ${panelLayerClass} omt-scroll fixed overflow-y-auto ${className}`.trim(),
     style: {
       top: pos.top,
       left: pos.left,
@@ -117,7 +128,7 @@ export function Popover({
     <PortalOverlay
       open={open}
       onClose={onClose}
-      layer="popover"
+      layer={effectiveLayer}
       ignoreOutsideRefs={[anchorRef]}
     >
       {role === 'menu' ? (

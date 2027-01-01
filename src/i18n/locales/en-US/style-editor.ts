@@ -87,6 +87,8 @@ export const EN_STYLE_EDITOR = {
   // L2 Click-to-Style Picker & VisualStyleInspector
   'styleEditor.picker.banner':
     'Hover and click any OhMyTab element to style it. Press Esc to cancel.',
+  'styleEditor.pro.escapeHint':
+    'Locked out? Press Alt+Shift+0 or append ?safe-style=1 to recover.',
   'styleEditor.picker.cancel': 'Cancel',
   'styleEditor.inspector.title': 'Element Inspector',
   'styleEditor.inspector.targetScope': 'Target Scope',

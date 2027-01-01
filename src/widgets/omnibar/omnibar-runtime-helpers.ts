@@ -411,6 +411,7 @@ export function dispatchOmniKeyDown(
       else ctx.executeSearch(ctx.query, true);
     }
   } else if (event.key === 'Escape') {
+    event.stopPropagation();
     if (ctx.engineMenuOpen) ctx.setEngineMenuOpen(false);
     else if (ctx.showDropdown) {
       ctx.setDropdownDismissed(true);
@@ -428,6 +429,12 @@ export function dispatchOmniSubmit(
   ctx: OmniKeyHandlerContext,
 ): void {
   event.preventDefault();
+  if (
+    ctx.isComposing ||
+    (event.nativeEvent as Event & { isComposing?: boolean }).isComposing
+  ) {
+    return;
+  }
   if (!ctx.trimmed) return;
   if (ctx.isMathMode && ctx.mathResult !== null) {
     ctx.copyMathToClipboard(ctx.mathResult);
