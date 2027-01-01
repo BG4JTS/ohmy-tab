@@ -26,6 +26,7 @@ Compact AST-extracted export index for `src/` and `packages/widget-sdk/src/`.
 - `src/components/ShowcaseOverlay.tsx`: `fn:ShowcaseOverlay`
 - `src/components/ThemeStudioDrawer.tsx`: `default fn:ThemeStudioDrawer`
 - `src/components/TileContextMenu.tsx`: `interface:TileContextMenuProps`, `fn:TileContextMenu`
+- `src/components/TileErrorBoundary.tsx`: `interface:TileErrorBoundaryProps`, `class:TileErrorBoundary`
 - `src/components/UpdateNoticeBanner.tsx`: `const:DISMISSED_UPDATE_VERSION_KEY`, `fn:isUpdateVersionDismissed`, `fn:dismissUpdateVersion`, `fn:UpdateNoticeBanner`
 - `src/components/WallpaperBackdrop.tsx`: `fn:WallpaperBackdrop`
 - `src/components/WidgetGalleryModal.tsx`: `default fn:WidgetGalleryModal`
@@ -196,7 +197,7 @@ Compact AST-extracted export index for `src/` and `packages/widget-sdk/src/`.
 
 ## `src/stores`
 
-- `src/stores/debounced-storage.ts`: `type:ExtensionStorageArea`, `fn:getExtensionLocalStorage`, `interface:DebouncedStorageController`, `fn:createDebouncedStorage`, `fn:subscribeCrossTabStorage`
+- `src/stores/debounced-storage.ts`: `type:ExtensionStorageArea`, `fn:getExtensionLocalStorage`, `interface:DebouncedStorageController`, `fn:isQuotaExceededError`, `fn:createDebouncedStorage`, `fn:subscribeCrossTabStorage`
 - `src/stores/slices/desktop-widget-slice.ts`: `interface:DeclarativeWidgetOptions`, `interface:DesktopWidgetSlice`, `fn:makeSliceId`, `fn:defaultSizeForWidget`, `fn:createDesktopWidgetSlice`
 - `src/stores/slices/developer-slice.ts`: `interface:DeveloperSlice`, `fn:createDeveloperSlice`
 - `src/stores/slices/theme-style-slice.ts`: `interface:ThemeStyleSlice`, `fn:syncThemeSideEffects`, `fn:createThemeStyleSlice`
@@ -237,7 +238,7 @@ Compact AST-extracted export index for `src/` and `packages/widget-sdk/src/`.
 - `src/ui/IconButton.tsx`: `type:IconButtonVariant`, `type:IconButtonSize`, `interface:IconButtonProps`, `fn:IconButton`
 - `src/ui/Input.tsx`: `type:InputSize`, `interface:InputProps`, `fn:Input`
 - `src/ui/Popover.tsx`: `interface:PopoverProps`, `fn:Popover`
-- `src/ui/PortalOverlay.tsx`: `type:OverlayLayer`, `interface:AnchorRect`, `interface:ClampedPosition`, `interface:ClampPositionParams`, `fn:computeClampedPosition`, `interface:PortalOverlayProps`, `fn:PortalOverlay`
+- `src/ui/PortalOverlay.tsx`: `type:OverlayLayer`, `fn:useEffectiveOverlayLayer`, `interface:AnchorRect`, `interface:ClampedPosition`, `interface:ClampPositionParams`, `fn:computeClampedPosition`, `interface:PortalOverlayProps`, `fn:PortalOverlay`
 - `src/ui/SegmentedControl.tsx`: `interface:SegmentedOption`, `interface:SegmentedControlProps`, `fn:SegmentedControl`
 - `src/ui/Surface.tsx`: `type:SurfaceVariant`, `type:SurfaceRadius`, `interface:SurfaceProps`, `fn:Surface`
 - `src/ui/index.ts`: `re:Badge`, `re:BadgeProps`, `re:BadgeSize`, `re:BadgeTone`, `re:Button`, `re:ButtonProps`, `re:ButtonSize`, `re:ButtonVariant`, `re:ContextMenu`, `re:ContextMenuDivider`, `re:ContextMenuItem`, `re:ContextMenuItemProps`, `re:ContextMenuProps`, `re:Dialog`, `re:DialogProps`, `re:Drawer`, `re:DrawerProps`, `re:ErrorBoundary`, `re:IconButton`, `re:IconButtonProps`, `re:IconButtonSize`, `re:IconButtonVariant`, `re:Input`, `re:InputProps`, `re:InputSize`, `re:Popover`, `re:PopoverProps`, `re:AnchorRect`, `re:ClampedPosition`, `re:ClampPositionParams`, `re:computeClampedPosition`, `re:OverlayLayer`, `re:PortalOverlay`, `re:PortalOverlayProps`, `re:SegmentedControl`, `re:SegmentedControlProps`, `re:SegmentedOption`, `re:Surface`, `re:SurfaceProps`, `re:SurfaceRadius`, `re:SurfaceVariant`

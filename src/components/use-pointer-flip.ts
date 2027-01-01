@@ -158,6 +158,13 @@ export function usePointerFlip({
   }, [orderKey, refreshCachedRects]);
 
   useEffect(() => {
+    if (dragState.draggedId && !itemIds.includes(dragState.draggedId)) {
+      cleanupRef.current?.();
+      setDragState({ draggedId: null, overId: null });
+    }
+  }, [dragState.draggedId, itemIds]);
+
+  useEffect(() => {
     return () => {
       cleanupRef.current?.();
     };
@@ -172,17 +179,21 @@ export function usePointerFlip({
       const startY = event.clientY;
       let active = false;
       let lastSwapTarget: string | null = null;
+      let lastSwapAt = 0;
       let lastOverId: string | null = null;
+      let resizeObserver: ResizeObserver | null = null;
 
       const findHitTileId = (clientX: number, clientY: number): string | null => {
         const rects = cachedRectsRef.current ?? refreshCachedRects();
         for (const [candidateId, rect] of rects.entries()) {
           if (candidateId === id) continue;
+          const insetX = Math.min(rect.width * 0.12, 16);
+          const insetY = Math.min(rect.height * 0.12, 16);
           if (
-            clientX >= rect.left &&
-            clientX <= rect.right &&
-            clientY >= rect.top &&
-            clientY <= rect.bottom
+            clientX >= rect.left + insetX &&
+            clientX <= rect.right - insetX &&
+            clientY >= rect.top + insetY &&
+            clientY <= rect.bottom - insetY
           ) {
             return candidateId;
           }
@@ -192,6 +203,10 @@ export function usePointerFlip({
 
       const invalidateRects = () => {
         if (active) refreshCachedRects();
+      };
+
+      const onVisibilityChange = () => {
+        if (document.hidden) finish();
       };
 
       const onPointerMove = (moveEvent: PointerEvent) => {
@@ -209,11 +224,19 @@ export function usePointerFlip({
             passive: true,
             capture: true,
           });
+          if (typeof ResizeObserver !== 'undefined') {
+            resizeObserver = new ResizeObserver(() => invalidateRects());
+            for (const el of tileNodesRef.current.values()) {
+              resizeObserver.observe(el);
+            }
+          }
         }
 
         const hitId = findHitTileId(moveEvent.clientX, moveEvent.clientY);
-        if (hitId && hitId !== lastSwapTarget) {
+        const now = performance.now();
+        if (hitId && hitId !== lastSwapTarget && now - lastSwapAt >= 140) {
           lastSwapTarget = hitId;
+          lastSwapAt = now;
           reorderWithFlip(id, hitId);
         } else if (!hitId) {
           lastSwapTarget = null;
@@ -229,8 +252,12 @@ export function usePointerFlip({
         window.removeEventListener('pointermove', onPointerMove);
         window.removeEventListener('pointerup', finish);
         window.removeEventListener('pointercancel', finish);
+        window.removeEventListener('blur', finish);
+        document.removeEventListener('visibilitychange', onVisibilityChange);
         window.removeEventListener('resize', invalidateRects);
         window.removeEventListener('scroll', invalidateRects, { capture: true });
+        resizeObserver?.disconnect();
+        resizeObserver = null;
         cachedRectsRef.current = null;
         cleanupRef.current = null;
         if (active) {
@@ -242,6 +269,8 @@ export function usePointerFlip({
       window.addEventListener('pointermove', onPointerMove);
       window.addEventListener('pointerup', finish);
       window.addEventListener('pointercancel', finish);
+      window.addEventListener('blur', finish);
+      document.addEventListener('visibilitychange', onVisibilityChange);
       cleanupRef.current = finish;
     },
     [editMode, refreshCachedRects, reorderWithFlip],

@@ -62,12 +62,17 @@ describe('Phase 2 & 3: Custom Shortcuts & FloatingDock Customizer', () => {
     fireEvent.keyDown(window, { ctrlKey: true, code: 'KeyW', key: 'w' });
     expect(screen.getByRole('alert').textContent).toContain('Ctrl+W');
 
-    // Conflict with Alt+Z (Zen Mode) shows overwrite prompt
-    fireEvent.keyDown(window, { altKey: true, code: 'KeyZ', key: 'z' });
+    // Conflict with Alt+Shift+Z (Zen Mode) shows overwrite prompt
+    fireEvent.keyDown(window, {
+      altKey: true,
+      shiftKey: true,
+      code: 'KeyZ',
+      key: 'Z',
+    });
     expect(screen.getByText('Overwrite')).toBeInTheDocument();
     fireEvent.click(screen.getByText('Overwrite'));
 
-    expect(useSettingsStore.getState().shortcuts['studio.open']).toBe('Alt+Z');
+    expect(useSettingsStore.getState().shortcuts['studio.open']).toBe('Alt+Shift+Z');
     expect(useSettingsStore.getState().shortcuts['view.toggleZen']).toBeNull();
 
     // Reset all restores defaults

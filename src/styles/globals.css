@@ -301,9 +301,18 @@ body::before {
   border-color: transparent;
 }
 
-:root[data-translucent-ui="true"] .omt-card,
-:root[data-translucent-ui="true"] .omt-omnibar,
-:root[data-translucent-ui="true"] .omt-floating-dock {
+:root[data-translucent-ui="true"]:where(
+    :not([data-paradigm="material-you-m3"], [data-paradigm="terminal-mono"])
+  )
+  .omt-card,
+:root[data-translucent-ui="true"]:where(
+    :not([data-paradigm="material-you-m3"], [data-paradigm="terminal-mono"])
+  )
+  .omt-omnibar,
+:root[data-translucent-ui="true"]:where(
+    :not([data-paradigm="material-you-m3"], [data-paradigm="terminal-mono"])
+  )
+  .omt-floating-dock {
   backdrop-filter: blur(12px);
 }
 

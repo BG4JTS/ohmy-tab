@@ -1,4 +1,4 @@
-import { Clock, SlidersHorizontal } from '@phosphor-icons/react';
+import { Clock, SlidersHorizontal, WarningCircle } from '@phosphor-icons/react';
 import { useI18n } from '@/i18n/use-i18n';
 import { useSettingsStore } from '@/stores/use-settings-store';
 import { Button, Surface } from '@/ui';
@@ -35,14 +35,34 @@ export function ForegroundOpacityCard() {
 
       <input
         type="range"
-        min={0}
+        min={0.15}
         max={1}
         step={0.05}
-        value={surfaceOpacity}
+        value={Math.max(surfaceOpacity, 0.15)}
         aria-label={t('studio.wallpaper.surfaceOpacity')}
         onChange={(e) => updateWallpaper({ surfaceOpacity: Number(e.target.value) })}
         className="accent-[var(--omt-primary)]"
       />
+
+      {surfaceOpacity < 0.35 ? (
+        <p
+          role="status"
+          className="flex items-start gap-1.5 text-[11px] leading-snug"
+          style={{ color: 'var(--omt-danger)' }}
+        >
+          <WarningCircle
+            size={13}
+            weight="fill"
+            aria-hidden="true"
+            className="mt-0.5 shrink-0"
+          />
+          <span>
+            {isZh
+              ? '当前表面不透明度偏低，在明亮壁纸下文字可读性可能下降。'
+              : 'Low surface opacity may reduce text legibility on bright wallpapers.'}
+          </span>
+        </p>
+      ) : null}
 
       <div className="grid grid-cols-3 gap-1.5">
         {OPACITY_PRESETS.map((preset) => {
