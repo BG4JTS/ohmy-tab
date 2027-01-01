@@ -18,7 +18,7 @@ Controlled source files: **276**
 | `public/pack-sandbox.html` | 136 | [05-wallpaper-engine.md](../topics/05-wallpaper-engine.md) |
 | `public/widget-sandbox.html` | 147 | [06-widgets-and-sandbox.md](../topics/06-widgets-and-sandbox.md) |
 
-## `scripts` (16 files, 6887 lines)
+## `scripts` (16 files, 6768 lines)
 
 | File | Lines | Topic |
 | :--- | ---: | :--- |
@@ -26,7 +26,7 @@ Controlled source files: **276**
 | `scripts/design-hygiene-gate.mjs` | 349 | [08-build-testing-and-gates.md](../topics/08-build-testing-and-gates.md) |
 | `scripts/docs-sync.mjs` | 443 | [08-build-testing-and-gates.md](../topics/08-build-testing-and-gates.md) |
 | `scripts/generate-icons.mjs` | 210 | [08-build-testing-and-gates.md](../topics/08-build-testing-and-gates.md) |
-| `scripts/generate-readme-m3.mjs` | 1022 | [08-build-testing-and-gates.md](../topics/08-build-testing-and-gates.md) |
+| `scripts/generate-readme-m3.mjs` | 903 | [08-build-testing-and-gates.md](../topics/08-build-testing-and-gates.md) |
 | `scripts/i18n-audit-gate.mjs` | 550 | [08-build-testing-and-gates.md](../topics/08-build-testing-and-gates.md) |
 | `scripts/lib/gate-reporter.mjs` | 116 | [08-build-testing-and-gates.md](../topics/08-build-testing-and-gates.md) |
 | `scripts/new-blueprint.mjs` | 289 | [08-build-testing-and-gates.md](../topics/08-build-testing-and-gates.md) |

@@ -367,89 +367,102 @@ async function captureLiveView(browser, baseUrl, bing, opts) {
 /* ── Frameless Editorial M3 SVG Generators ────────────────────────────────── */
 
 /**
- * 1. Frameless M3 Editorial Hero — NO outer box, NO borders.
- *    Transparent canvas melts directly into GitHub Light (#ffffff) & Dark (#0d1117).
+ * 1. Asymmetric Editorial Bilingual Hero — breaks generic centered-hero LLM defaults.
+ *    Left: Eyebrow + Icon + Display Wordmark + Bilingual Slogan.
+ *    Right: Live Bing HCT Color Specimen (Seed -> Primary -> Secondary -> Tertiary).
+ *    Zero outer card box; melts seamlessly into GitHub Light & Dark backgrounds.
  */
-function buildFramelessHeroSvg(p, iconDataUri, bing, lang = 'zh') {
-  const isEn = lang === 'en';
-  const bingTitle = escapeXml(truncateText(bing.title, 18));
+function buildFramelessHeroSvg(p, iconDataUri, bing) {
+  const bingTitle = escapeXml(truncateText(bing.title, 14));
   const seedUpper = p.seed.toUpperCase();
-  const aria = isEn
-    ? 'OhMyTab — Ready from tab one. Built to be yours.'
-    : 'OhMyTab — 生来顺手，生而由你';
-  const slogan = isEn
-    ? 'Ready from tab one. Built to be yours.  ·  Zero Telemetry · &lt;16ms Cold Start · Material You (M3)'
-    : '生来顺手，生而由你。  ·  零追踪、&lt;16ms 冷启动、完整 Material You (M3)';
-  const seedLine = isEn
-    ? `Live Bing Seed ${seedUpper} · Auto Light &amp; Dark HCT`
-    : `今日 Bing《${bingTitle}》实时取色 ${seedUpper} · 明暗自适应`;
-  const stripX = isEn ? 304 : 274;
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="960" height="218" viewBox="0 0 960 218" fill="none" role="img" aria-label="${aria}">
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="960" height="232" viewBox="0 0 960 232" fill="none" role="img" aria-label="OhMyTab — Ready from tab one. Built to be yours. 生来顺手，生而由你。">
   <defs>
-    <radialGradient id="aura" cx="50%" cy="28%" r="36%">
+    <radialGradient id="auraLeft" cx="14%" cy="42%" r="36%">
       <stop offset="0%" stop-color="${p.glowPrimary}" />
       <stop offset="100%" stop-color="${p.glowPrimary}" stop-opacity="0" />
     </radialGradient>
     <clipPath id="iconClip">
-      <rect x="444" y="16" width="72" height="72" rx="22" />
+      <rect x="24" y="48" width="68" height="68" rx="20" />
     </clipPath>
   </defs>
   <style>
     .font-sans { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif; }
     .font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
     @keyframes softBreathe {
-      0%, 100% { opacity: 0.95; }
-      50% { opacity: 0.55; }
+      0%, 100% { opacity: 0.92; }
+      50% { opacity: 0.48; }
     }
-    .aura { animation: softBreathe 5.5s ease-in-out infinite; }
+    @keyframes railPulse {
+      0% { stroke-dashoffset: 920; }
+      100% { stroke-dashoffset: -180; }
+    }
+    @keyframes dotBlink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+    .aura { animation: softBreathe 6s ease-in-out infinite; }
+    .rail-beam { stroke-dasharray: 120 920; animation: railPulse 5.5s cubic-bezier(0.05, 0.7, 0.1, 1) infinite; }
+    .live-dot { animation: dotBlink 2.6s ease-in-out infinite; }
+    @media (prefers-reduced-motion: reduce) {
+      .aura, .rail-beam, .live-dot { animation: none !important; }
+    }
   </style>
 
-  <!-- Soft ambient HCT glow only — zero card box -->
-  <ellipse cx="480" cy="64" rx="240" ry="74" fill="url(#aura)" class="aura" />
+  <!-- Subtle asymmetric HCT aura behind icon -->
+  <ellipse cx="110" cy="88" rx="180" ry="76" fill="url(#auraLeft)" class="aura" />
 
-  <!-- Centered Icon -->
-  <image href="${iconDataUri}" x="444" y="16" width="72" height="72" clip-path="url(#iconClip)" />
+  <!-- Top Eyebrow -->
+  <circle cx="30" cy="24" r="3.5" fill="${p.primary}" class="live-dot" />
+  <text x="42" y="28" class="font-mono" font-size="11" font-weight="700" letter-spacing="0.8" fill="${p.onSurfaceVariant}">CHROME &amp; EDGE MV3 · MATERIAL DESIGN 3 HCT · ZERO TELEMETRY</text>
 
-  <!-- Display Wordmark + Version Pill -->
-  <text x="454" y="134" text-anchor="middle" class="font-sans" font-size="40" font-weight="800" letter-spacing="-1.2" fill="${p.onSurface}">OhMyTab</text>
-  <rect x="548" y="109" width="66" height="24" rx="12" fill="${p.primaryContainer}" />
-  <text x="581" y="125" text-anchor="middle" class="font-mono" font-size="11.5" font-weight="700" fill="${p.onPrimaryContainer}">${escapeXml(VERSION)}</text>
+  <!-- Left Masthead: Icon + Display Wordmark + Version Pill -->
+  <image href="${iconDataUri}" x="24" y="48" width="68" height="68" clip-path="url(#iconClip)" />
+  <text x="110" y="96" class="font-sans" font-size="46" font-weight="800" letter-spacing="-1.6" fill="${p.onSurface}">OhMyTab</text>
+  <rect x="328" y="69" width="66" height="24" rx="12" fill="${p.primaryContainer}" />
+  <text x="361" y="85" text-anchor="middle" class="font-mono" font-size="11.5" font-weight="700" fill="${p.onPrimaryContainer}">${escapeXml(VERSION)}</text>
 
-  <!-- One-line Slogan -->
-  <text x="480" y="166" text-anchor="middle" class="font-sans" font-size="${isEn ? 15.5 : 17}" font-weight="600" fill="${p.onSurfaceVariant}">${slogan}</text>
+  <!-- Bilingual Tagline (same sans family, clean weight hierarchy) -->
+  <text x="24" y="152" class="font-sans" font-size="19" font-weight="700" fill="${p.onSurface}">Ready from tab one. Built to be yours.</text>
+  <text x="24" y="180" class="font-sans" font-size="15" font-weight="500" fill="${p.onSurfaceVariant}">生来顺手，生而由你。 · &lt;16ms 零白屏冷启动 · 三套设计范式 · 原生 .pkg 动态壁纸</text>
 
-  <!-- Minimalist Live HCT Palette Strip -->
-  <g transform="translate(${stripX}, 186)">
-    <circle cx="8" cy="10" r="5.5" fill="${p.seed}" />
-    <circle cx="22" cy="10" r="5.5" fill="${p.primary}" />
-    <circle cx="36" cy="10" r="5.5" fill="${p.primaryContainer}" />
-    <circle cx="50" cy="10" r="5.5" fill="${p.tertiaryContainer}" />
-    <text x="68" y="14" class="font-mono" font-size="11.5" fill="${p.onSurfaceVariant}">${seedLine}</text>
+  <!-- Right Vertical Hairline + Live HCT Color Specimen (frameless) -->
+  <line x1="654" y1="46" x2="654" y2="184" stroke="${p.hairline}" stroke-width="1" />
+  <g transform="translate(678, 52)">
+    <text x="0" y="12" class="font-mono" font-size="10.5" font-weight="700" letter-spacing="0.6" fill="${p.onSurfaceVariant}">LIVE BING HCT PALETTE</text>
+    <text x="0" y="34" class="font-sans" font-size="13.5" font-weight="700" fill="${p.onSurface}">Bing《${bingTitle}》</text>
+    <text x="0" y="54" class="font-mono" font-size="12" font-weight="700" fill="${p.primary}">Seed ${seedUpper} · Light / Dark</text>
+
+    <!-- 4-step HCT Tonal Swatch Dots (zero boxes) -->
+    <g transform="translate(0, 74)">
+      <circle cx="14" cy="14" r="14" fill="${p.seed}" />
+      <circle cx="52" cy="14" r="14" fill="${p.primary}" />
+      <circle cx="90" cy="14" r="14" fill="${p.primaryContainer}" />
+      <circle cx="128" cy="14" r="14" fill="${p.tertiaryContainer}" />
+      <text x="14" y="44" text-anchor="middle" class="font-mono" font-size="9.5" fill="${p.onSurfaceVariant}">SEED</text>
+      <text x="52" y="44" text-anchor="middle" class="font-mono" font-size="9.5" fill="${p.onSurfaceVariant}">PRI</text>
+      <text x="90" y="44" text-anchor="middle" class="font-mono" font-size="9.5" fill="${p.onSurfaceVariant}">CONT</text>
+      <text x="128" y="44" text-anchor="middle" class="font-mono" font-size="9.5" fill="${p.onSurfaceVariant}">TERT</text>
+    </g>
   </g>
+
+  <!-- Bottom Editorial Rail with Traveling HCT Pulse -->
+  <line x1="24" y1="214" x2="936" y2="214" stroke="${p.hairline}" stroke-width="1" />
+  <line x1="24" y1="214" x2="936" y2="214" stroke="${p.primary}" stroke-width="2" stroke-linecap="round" class="rail-beam" />
 </svg>`;
 }
 
 /**
- * 2. Frameless M3 Editorial Metrics & Visual Benchmark Bar with sequential spotlight animation.
+ * 2. Unified Bilingual Editorial Metrics & Benchmark Bar with sequential spotlight animation.
  */
-function buildPerfStripSvg(p, lang = 'zh') {
-  const isEn = lang === 'en';
-  const stats = isEn
-    ? [
-        { val: '< 16ms', label: 'Zero-FOUC First Paint', delay: '0s' },
-        { val: '113 KB', label: 'Cold Preload (gzip)', delay: '1.2s' },
-        { val: '0% GPU', label: 'Paused When Hidden', delay: '2.4s' },
-        { val: '36 / 36', label: 'WCAG AA Contrast', delay: '3.6s' },
-        { val: '0', label: 'Telemetry Requests', delay: '4.8s' },
-      ]
-    : [
-        { val: '< 16ms', label: '零白屏首帧', delay: '0s' },
-        { val: '113 KB', label: '首屏预加载 (gzip)', delay: '1.2s' },
-        { val: '0% GPU', label: '后台标签页休眠', delay: '2.4s' },
-        { val: '36 / 36', label: 'WCAG AA 对比度', delay: '3.6s' },
-        { val: '0', label: '遥测与追踪请求', delay: '4.8s' },
-      ];
+function buildPerfStripSvg(p) {
+  const stats = [
+    { val: '< 16ms', en: 'Zero-FOUC Paint', zh: '零白屏首帧', delay: '0s' },
+    { val: '113 KB', en: 'Cold Preload gz', zh: '首屏预加载', delay: '1.2s' },
+    { val: '0% GPU', en: 'Hidden Tab Idle', zh: '后台自动休眠', delay: '2.4s' },
+    { val: '36 / 36', en: 'WCAG AA Matrix', zh: '全组合对比度', delay: '3.6s' },
+    { val: '0', en: 'Telemetry Calls', zh: '零遥测追踪', delay: '4.8s' },
+  ];
 
   const colW = 192;
   const statCols = stats
@@ -457,26 +470,19 @@ function buildPerfStripSvg(p, lang = 'zh') {
       const cx = i * colW + colW / 2;
       const divider =
         i > 0
-          ? `<line x1="${i * colW}" y1="18" x2="${i * colW}" y2="76" stroke="${p.hairline}" stroke-width="1" />`
+          ? `<line x1="${i * colW}" y1="16" x2="${i * colW}" y2="86" stroke="${p.hairline}" stroke-width="1" />`
           : '';
       return `${divider}
-  <g class="stat-node" style="animation-delay: ${s.delay}">
-    <text x="${cx}" y="48" text-anchor="middle" class="font-mono stat-val" font-size="30" font-weight="800" letter-spacing="-0.8" fill="${p.onSurface}">${escapeXml(s.val)}</text>
-    <rect x="${cx - 18}" y="55" width="36" height="3" rx="1.5" fill="${p.primary}" class="stat-bar" style="animation-delay: ${s.delay}" />
-    <text x="${cx}" y="76" text-anchor="middle" class="font-sans" font-size="12.5" font-weight="500" fill="${p.onSurfaceVariant}">${escapeXml(s.label)}</text>
+  <g>
+    <text x="${cx}" y="44" text-anchor="middle" class="font-mono" font-size="30" font-weight="800" letter-spacing="-0.8" fill="${p.onSurface}">${escapeXml(s.val)}</text>
+    <rect x="${cx - 18}" y="52" width="36" height="3" rx="1.5" fill="${p.primary}" class="stat-bar" style="animation-delay: ${s.delay}" />
+    <text x="${cx}" y="72" text-anchor="middle" class="font-sans" font-size="11.5" font-weight="600" fill="${p.onSurface}">${escapeXml(s.en)}</text>
+    <text x="${cx}" y="88" text-anchor="middle" class="font-sans" font-size="11" fill="${p.onSurfaceVariant}">${escapeXml(s.zh)}</text>
   </g>`;
     })
     .join('\n');
 
-  const omtNote = isEn
-    ? '113 KB · &lt;16ms Paint · storage-only perms · 0 trackers'
-    : '113 KB · &lt;16ms 首帧 · 仅 storage 默认权限 · 0 追踪';
-  const otherLabel = isEn ? 'Typical Portal' : '常见商业新标签页';
-  const otherNote = isEn
-    ? '1.5–4 MB+ · White flash · Cloud lock-in &amp; trackers'
-    : '1.5–4 MB+ · 白屏闪烁 · 云账号与埋点';
-
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="960" height="202" viewBox="0 0 960 202" fill="none" role="img" aria-label="${isEn ? 'OhMyTab Performance Benchmark' : 'OhMyTab 实测性能对比'}">
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="960" height="214" viewBox="0 0 960 214" fill="none" role="img" aria-label="OhMyTab Performance Benchmark · 实测性能对比">
   <style>
     .font-sans { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
     .font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
@@ -498,136 +504,94 @@ function buildPerfStripSvg(p, lang = 'zh') {
       stroke-dasharray: 120 920;
       animation: beamMove 6s linear infinite;
     }
+    @media (prefers-reduced-motion: reduce) {
+      .stat-bar, .beam-line { animation: none !important; }
+      .stat-bar { opacity: 0.75; }
+    }
   </style>
 
   <!-- Top: 5 Giant Display Figures sequentially illuminated -->
   ${statCols}
 
   <!-- Connected Horizontal Signal Rail with traveling HCT pulse -->
-  <line x1="24" y1="102" x2="936" y2="102" stroke="${p.hairline}" stroke-width="1.5" />
-  <line x1="24" y1="102" x2="936" y2="102" stroke="${p.primary}" stroke-width="2" stroke-linecap="round" class="beam-line" />
+  <line x1="24" y1="112" x2="936" y2="112" stroke="${p.hairline}" stroke-width="1.5" />
+  <line x1="24" y1="112" x2="936" y2="112" stroke="${p.primary}" stroke-width="2" stroke-linecap="round" class="beam-line" />
 
   <!-- Bottom: Clean Horizontal Bar Comparison -->
-  <g transform="translate(24, 124)">
+  <g transform="translate(24, 134)">
     <text x="0" y="14" class="font-sans" font-size="12.5" font-weight="700" fill="${p.onSurface}">OhMyTab</text>
-    <rect x="136" y="2" width="62" height="16" rx="8" fill="${p.primary}" />
-    <text x="210" y="14" class="font-mono" font-size="12" font-weight="700" fill="${p.primary}">${omtNote}</text>
+    <rect x="164" y="2" width="58" height="16" rx="8" fill="${p.primary}" />
+    <text x="234" y="14" class="font-mono" font-size="11.5" font-weight="700" fill="${p.primary}">113 KB · &lt;16ms · storage-only perms · 0 追踪</text>
 
-    <text x="0" y="48" class="font-sans" font-size="12.5" font-weight="500" fill="${p.onSurfaceVariant}">${otherLabel}</text>
-    <rect x="136" y="36" width="520" height="16" rx="8" fill="${p.trackBg}" />
-    <text x="668" y="48" class="font-mono" font-size="11.5" fill="${p.onSurfaceVariant}">${otherNote}</text>
+    <text x="0" y="48" class="font-sans" font-size="12" font-weight="500" fill="${p.onSurfaceVariant}">Commercial · 商业门户</text>
+    <rect x="164" y="36" width="460" height="16" rx="8" fill="${p.trackBg}" />
+    <text x="636" y="48" class="font-mono" font-size="11" fill="${p.onSurfaceVariant}">1.5–4 MB+ · 白屏闪烁 · Cloud &amp; Trackers</text>
   </g>
 </svg>`;
 }
 
 /**
- * 3. Frameless Animated Signal-Flow Diagram connecting all 4 core subsystems.
- *    A glowing HCT pulse travels along the spine and sequentially lights up each milestone.
+ * 3. Unified Bilingual Animated Signal-Flow Diagram connecting all 4 core subsystems.
  */
-function buildFlowSvg(p, lang = 'zh') {
-  const isEn = lang === 'en';
-  const nodes = isEn
-    ? [
-        {
-          x: 120,
-          num: '01',
-          title: 'Zero-FOUC Boot',
-          sub1: 'boot.js Sync L1',
-          sub2: '<16ms First Paint',
-          delay: '0s',
-          bg: p.primaryContainer,
-          fg: p.onPrimaryContainer,
-        },
-        {
-          x: 360,
-          num: '02',
-          title: 'Themes & Studio',
-          sub1: 'Zen · M3 HCT · Mono',
-          sub2: 'L1 / L2 / L3 Styling',
-          delay: '1.5s',
-          bg: p.secondaryContainer,
-          fg: p.onSecondaryContainer,
-        },
-        {
-          x: 600,
-          num: '03',
-          title: 'Wallpaper Engine 3.0',
-          sub1: '.pkg WebGL2 · 7 Engines',
-          sub2: 'OPFS · 0% GPU Idle',
-          delay: '3.0s',
-          bg: p.tertiaryContainer,
-          fg: p.onTertiaryContainer,
-        },
-        {
-          x: 840,
-          num: '04',
-          title: 'Bento & MV3 Sandbox',
-          sub1: '9 Blueprints · 4+1',
-          sub2: 'omt:* RPC · Dotfiles',
-          delay: '4.5s',
-          bg: p.primaryContainer,
-          fg: p.onPrimaryContainer,
-        },
-      ]
-    : [
-        {
-          x: 120,
-          num: '01',
-          title: '零白屏冷启动',
-          sub1: 'boot.js 同步 L1',
-          sub2: '<16ms 首帧直出',
-          delay: '0s',
-          bg: p.primaryContainer,
-          fg: p.onPrimaryContainer,
-        },
-        {
-          x: 360,
-          num: '02',
-          title: '范式与样式工作室',
-          sub1: 'Zen · M3 HCT · Mono',
-          sub2: 'L1 / L2 / L3 渐进定制',
-          delay: '1.5s',
-          bg: p.secondaryContainer,
-          fg: p.onSecondaryContainer,
-        },
-        {
-          x: 600,
-          num: '03',
-          title: '壁纸引擎 3.0',
-          sub1: '.pkg WebGL2 · 7 源',
-          sub2: 'OPFS · 0% GPU 休眠',
-          delay: '3.0s',
-          bg: p.tertiaryContainer,
-          fg: p.onTertiaryContainer,
-        },
-        {
-          x: 840,
-          num: '04',
-          title: 'Bento & MV3 沙箱',
-          sub1: '9 蓝图 · 4+1 生态',
-          sub2: 'omt:* RPC · Dotfiles',
-          delay: '4.5s',
-          bg: p.primaryContainer,
-          fg: p.onPrimaryContainer,
-        },
-      ];
+function buildFlowSvg(p) {
+  const nodes = [
+    {
+      x: 120,
+      num: '01',
+      en: 'Zero-FOUC Boot',
+      zh: '零白屏冷启动',
+      sub: 'boot.js L1 · <16ms',
+      delay: '0s',
+      bg: p.primaryContainer,
+      fg: p.onPrimaryContainer,
+    },
+    {
+      x: 360,
+      num: '02',
+      en: 'Themes & Studio',
+      zh: '三范式 · 三层样式',
+      sub: 'Zen · M3 HCT · Mono',
+      delay: '1.5s',
+      bg: p.secondaryContainer,
+      fg: p.onSecondaryContainer,
+    },
+    {
+      x: 600,
+      num: '03',
+      en: 'Wallpaper 3.0',
+      zh: '壁纸引擎 3.0',
+      sub: '.pkg WebGL2 · 0% Idle',
+      delay: '3.0s',
+      bg: p.tertiaryContainer,
+      fg: p.onTertiaryContainer,
+    },
+    {
+      x: 840,
+      num: '04',
+      en: 'Bento & Sandbox',
+      zh: '工作台与 MV3 沙箱',
+      sub: '9 Blueprints · omt:* RPC',
+      delay: '4.5s',
+      bg: p.primaryContainer,
+      fg: p.onPrimaryContainer,
+    },
+  ];
 
   const nodesXml = nodes
     .map(
       (n) => `
   <g>
-    <!-- Expanding glow ring synced with traveling pulse -->
-    <circle cx="${n.x}" cy="52" r="24" fill="${p.primary}" class="node-ring" style="animation-delay: ${n.delay}" />
-    <circle cx="${n.x}" cy="52" r="22" fill="${n.bg}" stroke="${p.primary}" stroke-width="1.5" class="node-core" style="animation-delay: ${n.delay}" />
-    <text x="${n.x}" y="57" text-anchor="middle" class="font-mono" font-size="13" font-weight="800" fill="${n.fg}">${n.num}</text>
-    <text x="${n.x}" y="102" text-anchor="middle" class="font-sans" font-size="15" font-weight="800" fill="${p.onSurface}">${escapeXml(n.title)}</text>
-    <text x="${n.x}" y="124" text-anchor="middle" class="font-mono" font-size="11.5" font-weight="600" fill="${p.primary}">${escapeXml(n.sub1)}</text>
-    <text x="${n.x}" y="144" text-anchor="middle" class="font-sans" font-size="12" fill="${p.onSurfaceVariant}">${escapeXml(n.sub2)}</text>
+    <circle cx="${n.x}" cy="50" r="24" fill="${p.primary}" class="node-ring" style="animation-delay: ${n.delay}" />
+    <circle cx="${n.x}" cy="50" r="22" fill="${n.bg}" stroke="${p.primary}" stroke-width="1.5" class="node-core" style="animation-delay: ${n.delay}" />
+    <text x="${n.x}" y="55" text-anchor="middle" class="font-mono" font-size="13" font-weight="800" fill="${n.fg}">${n.num}</text>
+    <text x="${n.x}" y="98" text-anchor="middle" class="font-sans" font-size="14.5" font-weight="800" fill="${p.onSurface}">${escapeXml(n.en)}</text>
+    <text x="${n.x}" y="118" text-anchor="middle" class="font-sans" font-size="12.5" font-weight="600" fill="${p.onSurfaceVariant}">${escapeXml(n.zh)}</text>
+    <text x="${n.x}" y="138" text-anchor="middle" class="font-mono" font-size="11" font-weight="600" fill="${p.primary}">${escapeXml(n.sub)}</text>
   </g>`,
     )
     .join('\n');
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="960" height="168" viewBox="0 0 960 168" fill="none" role="img" aria-label="OhMyTab 全链路运行架构">
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="960" height="160" viewBox="0 0 960 160" fill="none" role="img" aria-label="OhMyTab Runtime Pipeline · 全链路架构">
   <style>
     .font-sans { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
     .font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
@@ -645,105 +609,63 @@ function buildFlowSvg(p, lang = 'zh') {
       10%, 22% { stroke-opacity: 1; }
       34% { stroke-opacity: 0.25; }
     }
-    .flow-beam {
-      stroke-dasharray: 110 850;
-      animation: flowPulse 6s linear infinite;
-    }
-    .node-ring {
-      transform-box: fill-box;
-      transform-origin: center;
-      animation: ringLight 6s cubic-bezier(0.05, 0.7, 0.1, 1) infinite;
-    }
-    .node-core {
-      animation: coreLight 6s cubic-bezier(0.05, 0.7, 0.1, 1) infinite;
+    .flow-beam { stroke-dasharray: 110 850; animation: flowPulse 6s linear infinite; }
+    .node-ring { transform-box: fill-box; transform-origin: center; animation: ringLight 6s cubic-bezier(0.05, 0.7, 0.1, 1) infinite; }
+    .node-core { animation: coreLight 6s cubic-bezier(0.05, 0.7, 0.1, 1) infinite; }
+    @media (prefers-reduced-motion: reduce) {
+      .flow-beam, .node-ring, .node-core { animation: none !important; }
+      .node-core { stroke-opacity: 0.85; }
     }
   </style>
 
-  <!-- Continuous spine connecting all 4 milestones -->
-  <line x1="120" y1="52" x2="840" y2="52" stroke="${p.hairline}" stroke-width="2" />
-  <line x1="120" y1="52" x2="840" y2="52" stroke="${p.primary}" stroke-width="3" stroke-linecap="round" class="flow-beam" />
-
+  <line x1="120" y1="50" x2="840" y2="50" stroke="${p.hairline}" stroke-width="2" />
+  <line x1="120" y1="50" x2="840" y2="50" stroke="${p.primary}" stroke-width="3" stroke-linecap="round" class="flow-beam" />
   ${nodesXml}
 </svg>`;
 }
 
 /**
- * 3. Frameless 3-Column Editorial Capability Spec Sheet.
- *    Clean typography + 3 M3 Tonal icon circles + hairlines. Zero cards, zero boxes.
+ * 4. Unified Bilingual 3-Column Editorial Capability Spec Sheet (frameless).
  */
-function buildPillarsSvg(p, lang = 'zh') {
-  const isEn = lang === 'en';
-  const cols = isEn
-    ? [
-        {
-          num: '01',
-          title: '3-Layer Style Studio',
-          badgeBg: p.primaryContainer,
-          badgeFg: p.onPrimaryContainer,
-          rows: [
-            ['L1 Style Lab', 'Recipes · glass, radii & opacity sliders'],
-            ['L2 Click-to-Style', 'Direct canvas edit via data-omt-part'],
-            ['L3 Pro CSS', '--omt-* autocomplete · Safe Mode reset'],
-          ],
-        },
-        {
-          num: '02',
-          title: 'Wallpaper Engine 3.0',
-          badgeBg: p.secondaryContainer,
-          badgeFg: p.onSecondaryContainer,
-          rows: [
-            ['Native .pkg WebGL2', '12 GLSL effects · particles · FFT audio'],
-            ['Mode Link & Showcase', 'Light/Dark scenes · hold Space to view'],
-            ['7 Engines + OPFS', 'Bing · live canvas · 4K video · 0% idle'],
-          ],
-        },
-        {
-          num: '03',
-          title: 'Bento & MV3 Sandbox',
-          badgeBg: p.tertiaryContainer,
-          badgeFg: p.onTertiaryContainer,
-          rows: [
-            ['OmniBar 2.0', '> commands · = calc · FLIP drag-drop'],
-            ['9 Blueprints + 4+1', 'Glance · Homepage · RSS · YAML editor'],
-            ['Null-Origin MV3', 'omt:* RPC · 4-tier safety · Dotfiles'],
-          ],
-        },
-      ]
-    : [
-        {
-          num: '01',
-          title: '三层样式工作室',
-          badgeBg: p.primaryContainer,
-          badgeFg: p.onPrimaryContainer,
-          rows: [
-            ['L1 样式实验室', '一键配方 · 毛玻璃与圆角滑块'],
-            ['L2 点选即改', '桌面直点 data-omt-part 部件'],
-            ['L3 Pro CSS', '--omt-* 补全 · Safe Mode 秒回退'],
-          ],
-        },
-        {
-          num: '02',
-          title: '壁纸引擎 3.0',
-          badgeBg: p.secondaryContainer,
-          badgeFg: p.onSecondaryContainer,
-          rows: [
-            ['原生 .pkg 渲染', 'WebGL2 · 12 特效 · 粒子 · 音频 FFT'],
-            ['明暗联动赏画', '深浅独立壁纸 · 长按 Space 隐藏 UI'],
-            ['7 源离线缓存', 'Bing · 画布 · 4K 视频 · OPFS 存储'],
-          ],
-        },
-        {
-          num: '03',
-          title: '工作台与开放沙箱',
-          badgeBg: p.tertiaryContainer,
-          badgeFg: p.onTertiaryContainer,
-          rows: [
-            ['OmniBar 2.0', '> 命令 · = 计算器 · FLIP 网格拖拽'],
-            ['9 蓝图 + 4+1', 'Glance · Homepage · RSS · YAML'],
-            ['零源 MV3 沙箱', 'omt:* RPC · 4 级安全 · Dotfiles JSON'],
-          ],
-        },
-      ];
+function buildPillarsSvg(p) {
+  const cols = [
+    {
+      num: '01',
+      en: 'Style Studio',
+      zh: '三层样式工作室',
+      badgeBg: p.primaryContainer,
+      badgeFg: p.onPrimaryContainer,
+      rows: [
+        ['L1 Style Lab · 样式实验室', 'Recipes · glass, radii & opacity sliders'],
+        ['L2 Inspector · 点选即改', 'Direct canvas edit via data-omt-part'],
+        ['L3 Pro CSS Studio', '--omt-* autocomplete · Safe Mode reset'],
+      ],
+    },
+    {
+      num: '02',
+      en: 'Wallpaper 3.0',
+      zh: '壁纸引擎 3.0',
+      badgeBg: p.secondaryContainer,
+      badgeFg: p.onSecondaryContainer,
+      rows: [
+        ['Native .pkg WebGL2 · 场景', '12 GLSL effects · particles · FFT audio'],
+        ['Mode Link · 明暗联动赏画', 'Light/Dark scenes · hold Space Showcase'],
+        ['7 Engines + OPFS · 离线', 'Bing · 7 live canvases · 4K · 0% GPU idle'],
+      ],
+    },
+    {
+      num: '03',
+      en: 'Bento & Sandbox',
+      zh: '工作台与开放沙箱',
+      badgeBg: p.tertiaryContainer,
+      badgeFg: p.onTertiaryContainer,
+      rows: [
+        ['OmniBar 2.0 · 命令搜索', '> commands · = calc · FLIP drag-drop'],
+        ['9 Blueprints + 4+1 · 生态', 'Glance · Homepage · RSS · YAML editor'],
+        ['Null-Origin MV3 · Dotfiles', 'omt:* RPC · 4-tier safety · omt2: codes'],
+      ],
+    },
+  ];
 
   const colW = 320;
   const rendered = cols
@@ -751,27 +673,28 @@ function buildPillarsSvg(p, lang = 'zh') {
       const x = idx * colW;
       const divider =
         idx > 0
-          ? `<line x1="${x}" y1="14" x2="${x}" y2="194" stroke="${p.hairline}" stroke-width="1" />`
+          ? `<line x1="${x}" y1="14" x2="${x}" y2="206" stroke="${p.hairline}" stroke-width="1" />`
           : '';
       const rowsXml = c.rows
         .map(
           ([k, v], rIdx) => `
-      <text x="${x + 24}" y="${92 + rIdx * 36}" class="font-sans" font-size="13.5" font-weight="700" fill="${p.onSurface}">${escapeXml(k)}</text>
-      <text x="${x + 24}" y="${110 + rIdx * 36}" class="font-sans" font-size="12" fill="${p.onSurfaceVariant}">${escapeXml(v)}</text>`,
+      <text x="${x + 22}" y="${102 + rIdx * 38}" class="font-sans" font-size="13" font-weight="700" fill="${p.onSurface}">${escapeXml(k)}</text>
+      <text x="${x + 22}" y="${120 + rIdx * 38}" class="font-sans" font-size="11.5" fill="${p.onSurfaceVariant}">${escapeXml(v)}</text>`,
         )
         .join('');
 
       return `${divider}
   <g>
-    <circle cx="${x + 42}" cy="38" r="18" fill="${c.badgeBg}" />
-    <text x="${x + 42}" y="42.5" text-anchor="middle" class="font-mono" font-size="12" font-weight="800" fill="${c.badgeFg}">${c.num}</text>
-    <text x="${x + 72}" y="44" class="font-sans" font-size="18" font-weight="800" fill="${p.onSurface}">${escapeXml(c.title)}</text>
+    <circle cx="${x + 40}" cy="40" r="18" fill="${c.badgeBg}" />
+    <text x="${x + 40}" y="44.5" text-anchor="middle" class="font-mono" font-size="12" font-weight="800" fill="${c.badgeFg}">${c.num}</text>
+    <text x="${x + 68}" y="38" class="font-sans" font-size="16" font-weight="800" fill="${p.onSurface}">${escapeXml(c.en)}</text>
+    <text x="${x + 68}" y="55" class="font-sans" font-size="12" font-weight="600" fill="${p.onSurfaceVariant}">${escapeXml(c.zh)}</text>
     ${rowsXml}
   </g>`;
     })
     .join('\n');
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="960" height="208" viewBox="0 0 960 208" fill="none" role="img" aria-label="OhMyTab 三大核心能力">
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="960" height="218" viewBox="0 0 960 218" fill="none" role="img" aria-label="OhMyTab Core Capabilities · 三大核心能力">
   <style>
     .font-sans { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
     .font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
@@ -896,88 +819,46 @@ async function main() {
   const iconDataUri = `data:image/png;base64,${fs.readFileSync(ICON_PATH).toString('base64')}`;
 
   const files = {
-    'hero-zh-light.svg': buildFramelessHeroSvg(lightPalette, iconDataUri, bing, 'zh'),
-    'hero-zh-dark.svg': buildFramelessHeroSvg(darkPalette, iconDataUri, bing, 'zh'),
-    'hero-en-light.svg': buildFramelessHeroSvg(lightPalette, iconDataUri, bing, 'en'),
-    'hero-en-dark.svg': buildFramelessHeroSvg(darkPalette, iconDataUri, bing, 'en'),
-    'perf-strip-zh-light.svg': buildPerfStripSvg(lightPalette, 'zh'),
-    'perf-strip-zh-dark.svg': buildPerfStripSvg(darkPalette, 'zh'),
-    'perf-strip-en-light.svg': buildPerfStripSvg(lightPalette, 'en'),
-    'perf-strip-en-dark.svg': buildPerfStripSvg(darkPalette, 'en'),
-    'flow-zh-light.svg': buildFlowSvg(lightPalette, 'zh'),
-    'flow-zh-dark.svg': buildFlowSvg(darkPalette, 'zh'),
-    'flow-en-light.svg': buildFlowSvg(lightPalette, 'en'),
-    'flow-en-dark.svg': buildFlowSvg(darkPalette, 'en'),
-    'pillars-zh-light.svg': buildPillarsSvg(lightPalette, 'zh'),
-    'pillars-zh-dark.svg': buildPillarsSvg(darkPalette, 'zh'),
-    'pillars-en-light.svg': buildPillarsSvg(lightPalette, 'en'),
-    'pillars-en-dark.svg': buildPillarsSvg(darkPalette, 'en'),
-    'btn-chrome-zh-light.svg': buildPillButtonSvg(lightPalette, {
-      width: 174,
-      label: 'Chrome 商店安装',
-      variant: 'filled',
-      iconPath: CHROME_ICON_PATH,
-    }),
-    'btn-chrome-zh-dark.svg': buildPillButtonSvg(darkPalette, {
-      width: 174,
-      label: 'Chrome 商店安装',
-      variant: 'filled',
-      iconPath: CHROME_ICON_PATH,
-    }),
-    'btn-chrome-en-light.svg': buildPillButtonSvg(lightPalette, {
+    'hero-light.svg': buildFramelessHeroSvg(lightPalette, iconDataUri, bing),
+    'hero-dark.svg': buildFramelessHeroSvg(darkPalette, iconDataUri, bing),
+    'perf-strip-light.svg': buildPerfStripSvg(lightPalette),
+    'perf-strip-dark.svg': buildPerfStripSvg(darkPalette),
+    'flow-light.svg': buildFlowSvg(lightPalette),
+    'flow-dark.svg': buildFlowSvg(darkPalette),
+    'pillars-light.svg': buildPillarsSvg(lightPalette),
+    'pillars-dark.svg': buildPillarsSvg(darkPalette),
+    'btn-chrome-light.svg': buildPillButtonSvg(lightPalette, {
       width: 178,
       label: 'Chrome Web Store',
       variant: 'filled',
       iconPath: CHROME_ICON_PATH,
     }),
-    'btn-chrome-en-dark.svg': buildPillButtonSvg(darkPalette, {
+    'btn-chrome-dark.svg': buildPillButtonSvg(darkPalette, {
       width: 178,
       label: 'Chrome Web Store',
       variant: 'filled',
       iconPath: CHROME_ICON_PATH,
     }),
-    'btn-edge-zh-light.svg': buildPillButtonSvg(lightPalette, {
-      width: 164,
-      label: 'Edge 商店安装',
-      variant: 'tonal',
-      iconPath: EDGE_ICON_PATH,
-    }),
-    'btn-edge-zh-dark.svg': buildPillButtonSvg(darkPalette, {
-      width: 164,
-      label: 'Edge 商店安装',
-      variant: 'tonal',
-      iconPath: EDGE_ICON_PATH,
-    }),
-    'btn-edge-en-light.svg': buildPillButtonSvg(lightPalette, {
+    'btn-edge-light.svg': buildPillButtonSvg(lightPalette, {
       width: 156,
       label: 'Edge Add-ons',
       variant: 'tonal',
       iconPath: EDGE_ICON_PATH,
     }),
-    'btn-edge-en-dark.svg': buildPillButtonSvg(darkPalette, {
+    'btn-edge-dark.svg': buildPillButtonSvg(darkPalette, {
       width: 156,
       label: 'Edge Add-ons',
       variant: 'tonal',
       iconPath: EDGE_ICON_PATH,
     }),
-    'btn-docs-zh-light.svg': buildPillButtonSvg(lightPalette, {
-      width: 108,
-      label: '在线文档',
+    'btn-docs-light.svg': buildPillButtonSvg(lightPalette, {
+      width: 144,
+      label: 'Docs · 在线文档',
       variant: 'outlined',
     }),
-    'btn-docs-zh-dark.svg': buildPillButtonSvg(darkPalette, {
-      width: 108,
-      label: '在线文档',
-      variant: 'outlined',
-    }),
-    'btn-docs-en-light.svg': buildPillButtonSvg(lightPalette, {
-      width: 118,
-      label: 'Online Docs',
-      variant: 'outlined',
-    }),
-    'btn-docs-en-dark.svg': buildPillButtonSvg(darkPalette, {
-      width: 118,
-      label: 'Online Docs',
+    'btn-docs-dark.svg': buildPillButtonSvg(darkPalette, {
+      width: 144,
+      label: 'Docs · 在线文档',
       variant: 'outlined',
     }),
     'btn-license-light.svg': buildPillButtonSvg(lightPalette, {

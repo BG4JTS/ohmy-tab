@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="218" viewBox="0 0 960 218" fill="none" role="img" aria-label="OhMyTab Core Capabilities · 三大核心能力">
+  <style>
+    .font-sans { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
+    .font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  </style>
+  
+  <g>
+    <circle cx="40" cy="40" r="18" fill="#544600" />
+    <text x="40" y="44.5" text-anchor="middle" class="font-mono" font-size="12" font-weight="800" fill="#fbe287">01</text>
+    <text x="68" y="38" class="font-sans" font-size="16" font-weight="800" fill="#e9e2d4">Style Studio</text>
+    <text x="68" y="55" class="font-sans" font-size="12" font-weight="600" fill="#cdc6b4">三层样式工作室</text>
+    
+      <text x="22" y="102" class="font-sans" font-size="13" font-weight="700" fill="#e9e2d4">L1 Style Lab · 样式实验室</text>
+      <text x="22" y="120" class="font-sans" font-size="11.5" fill="#cdc6b4">Recipes · glass, radii &amp; opacity sliders</text>
+      <text x="22" y="140" class="font-sans" font-size="13" font-weight="700" fill="#e9e2d4">L2 Inspector · 点选即改</text>
+      <text x="22" y="158" class="font-sans" font-size="11.5" fill="#cdc6b4">Direct canvas edit via data-omt-part</text>
+      <text x="22" y="178" class="font-sans" font-size="13" font-weight="700" fill="#e9e2d4">L3 Pro CSS Studio</text>
+      <text x="22" y="196" class="font-sans" font-size="11.5" fill="#cdc6b4">--omt-* autocomplete · Safe Mode reset</text>
+  </g>
+<line x1="320" y1="14" x2="320" y2="206" stroke="rgba(255, 255, 255, 0.10)" stroke-width="1" />
+  <g>
+    <circle cx="360" cy="40" r="18" fill="#4e462a" />
+    <text x="360" y="44.5" text-anchor="middle" class="font-mono" font-size="12" font-weight="800" fill="#efe2bc">02</text>
+    <text x="388" y="38" class="font-sans" font-size="16" font-weight="800" fill="#e9e2d4">Wallpaper 3.0</text>
+    <text x="388" y="55" class="font-sans" font-size="12" font-weight="600" fill="#cdc6b4">壁纸引擎 3.0</text>
+    
+      <text x="342" y="102" class="font-sans" font-size="13" font-weight="700" fill="#e9e2d4">Native .pkg WebGL2 · 场景</text>
+      <text x="342" y="120" class="font-sans" font-size="11.5" fill="#cdc6b4">12 GLSL effects · particles · FFT audio</text>
+      <text x="342" y="140" class="font-sans" font-size="13" font-weight="700" fill="#e9e2d4">Mode Link · 明暗联动赏画</text>
+      <text x="342" y="158" class="font-sans" font-size="11.5" fill="#cdc6b4">Light/Dark scenes · hold Space Showcase</text>
+      <text x="342" y="178" class="font-sans" font-size="13" font-weight="700" fill="#e9e2d4">7 Engines + OPFS · 离线</text>
+      <text x="342" y="196" class="font-sans" font-size="11.5" fill="#cdc6b4">Bing · 7 live canvases · 4K · 0% GPU idle</text>
+  </g>
+<line x1="640" y1="14" x2="640" y2="206" stroke="rgba(255, 255, 255, 0.10)" stroke-width="1" />
+  <g>
+    <circle cx="680" cy="40" r="18" fill="#2d4e37" />
+    <text x="680" y="44.5" text-anchor="middle" class="font-mono" font-size="12" font-weight="800" fill="#c6eccd">03</text>
+    <text x="708" y="38" class="font-sans" font-size="16" font-weight="800" fill="#e9e2d4">Bento &amp; Sandbox</text>
+    <text x="708" y="55" class="font-sans" font-size="12" font-weight="600" fill="#cdc6b4">工作台与开放沙箱</text>
+    
+      <text x="662" y="102" class="font-sans" font-size="13" font-weight="700" fill="#e9e2d4">OmniBar 2.0 · 命令搜索</text>
+      <text x="662" y="120" class="font-sans" font-size="11.5" fill="#cdc6b4">&gt; commands · = calc · FLIP drag-drop</text>
+      <text x="662" y="140" class="font-sans" font-size="13" font-weight="700" fill="#e9e2d4">9 Blueprints + 4+1 · 生态</text>
+      <text x="662" y="158" class="font-sans" font-size="11.5" fill="#cdc6b4">Glance · Homepage · RSS · YAML editor</text>
+      <text x="662" y="178" class="font-sans" font-size="13" font-weight="700" fill="#e9e2d4">Null-Origin MV3 · Dotfiles</text>
+      <text x="662" y="196" class="font-sans" font-size="11.5" fill="#cdc6b4">omt:* RPC · 4-tier safety · omt2: codes</text>
+  </g>
+</svg>
