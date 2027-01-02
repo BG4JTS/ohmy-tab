@@ -8,7 +8,7 @@
   &nbsp;&nbsp;&nbsp;
   <a href="https://chromewebstore.google.com/detail/ohmytab/miikiiikflnppfcmegijpijmkefaogfe"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/btn-chrome-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./docs/assets/readme/btn-chrome-light.svg" /><img src="./docs/assets/readme/btn-chrome-light.svg" alt="Install on Chrome Web Store" height="40" /></picture></a>
   &nbsp;
-  <a href="https://microsoftedge.microsoft.com/addons/detail/ohmytab/loificcpdpeijdiobkndeajbemeegkka"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/btn-edge-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./docs/assets/readme/btn-edge-light.svg" /><img src="./docs/assets/readme/btn-edge-light.svg" alt="Install on Edge Add-ons" height="40" /></picture></a>
+  <a href="https://microsoftedge.microsoft.com/addons/detail/ohmytab/loificcpdpeijdiobkndeajbemeegkka"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/btn-edge-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./docs/assets/readme/btn-edge-light.svg" /><img src="./docs/assets/readme/btn-edge-light.svg" alt="Edge Add-ons (Under Review · 审核中)" height="40" /></picture></a>
   &nbsp;
   <a href="https://docs.bg4jts.cn/ohmytab"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/btn-docs-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./docs/assets/readme/btn-docs-light.svg" /><img src="./docs/assets/readme/btn-docs-light.svg" alt="Online Docs · 在线文档" height="40" /></picture></a>
   &nbsp;
@@ -26,6 +26,8 @@
   <a href="./docs/zh/README-plain.md">纯文字版 (ZH)</a>
   &nbsp;·&nbsp;
   <a href="https://docs.bg4jts.cn/ohmytab">docs.bg4jts.cn/ohmytab</a>
+  &nbsp;&nbsp;|&nbsp;&nbsp;
+  <sub>Edge Add-ons: under review · 审核中</sub>
 </p>
 
 <br />
@@ -143,10 +145,10 @@
 
 ### Quick Start · 快速上手
 
-| Browser    | Edition | Extension ID                       | Store Link                                                                                                           |
-| :--------- | :------ | :--------------------------------- | :------------------------------------------------------------------------------------------------------------------- |
-| **Chrome** | Full    | `miikiiikflnppfcmegijpijmkefaogfe` | [Chrome Web Store](https://chromewebstore.google.com/detail/ohmytab/miikiiikflnppfcmegijpijmkefaogfe)                |
-| **Edge**   | Full    | `loificcpdpeijdiobkndeajbemeegkka` | [Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/ohmytab/loificcpdpeijdiobkndeajbemeegkka) |
+| Browser    | Edition | Extension ID                       | Store Link                                                                                                                                   |
+| :--------- | :------ | :--------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Chrome** | Full    | `miikiiikflnppfcmegijpijmkefaogfe` | [Chrome Web Store](https://chromewebstore.google.com/detail/ohmytab/miikiiikflnppfcmegijpijmkefaogfe)                                        |
+| **Edge**   | Full    | `loificcpdpeijdiobkndeajbemeegkka` | [Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/ohmytab/loificcpdpeijdiobkndeajbemeegkka) (Under review · 审核中) |
 
 ```bash
 pnpm install                          # Install dependencies / 安装依赖 (Node >= 20)

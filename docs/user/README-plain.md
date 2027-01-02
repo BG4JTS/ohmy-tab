@@ -93,10 +93,10 @@ Seven distinct backdrop engines backed by local L3 IndexedDB / OPFS storage:
 
 ## Quick Start
 
-| Browser    | Edition | Extension ID                       | Store Link                                                                                                           |
-| :--------- | :------ | :--------------------------------- | :------------------------------------------------------------------------------------------------------------------- |
-| **Chrome** | Full    | `miikiiikflnppfcmegijpijmkefaogfe` | [Chrome Web Store](https://chromewebstore.google.com/detail/ohmytab/miikiiikflnppfcmegijpijmkefaogfe)                |
-| **Edge**   | Full    | `loificcpdpeijdiobkndeajbemeegkka` | [Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/ohmytab/loificcpdpeijdiobkndeajbemeegkka) |
+| Browser    | Edition | Extension ID                       | Store Link                                                                                                                          |
+| :--------- | :------ | :--------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------- |
+| **Chrome** | Full    | `miikiiikflnppfcmegijpijmkefaogfe` | [Chrome Web Store](https://chromewebstore.google.com/detail/ohmytab/miikiiikflnppfcmegijpijmkefaogfe)                               |
+| **Edge**   | Full    | `loificcpdpeijdiobkndeajbemeegkka` | [Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/ohmytab/loificcpdpeijdiobkndeajbemeegkka) (Under review) |
 
 ```bash
 pnpm install        # Install dependencies (Node >= 20)

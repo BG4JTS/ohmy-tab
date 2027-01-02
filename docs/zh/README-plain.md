@@ -93,10 +93,10 @@ OhMyTab 内置**三套从色彩科学、圆角几何到动效曲线完全自洽�
 
 ## 快速上手
 
-| 浏览器     | 版本    | 扩展 ID                            | 商店地址                                                                                                            |
-| :--------- | :------ | :--------------------------------- | :------------------------------------------------------------------------------------------------------------------ |
-| **Chrome** | Full 版 | `miikiiikflnppfcmegijpijmkefaogfe` | [Chrome 应用商店](https://chromewebstore.google.com/detail/ohmytab/miikiiikflnppfcmegijpijmkefaogfe)                |
-| **Edge**   | Full 版 | `loificcpdpeijdiobkndeajbemeegkka` | [Microsoft Edge 加载项](https://microsoftedge.microsoft.com/addons/detail/ohmytab/loificcpdpeijdiobkndeajbemeegkka) |
+| 浏览器     | 版本    | 扩展 ID                            | 商店地址                                                                                                                      |
+| :--------- | :------ | :--------------------------------- | :---------------------------------------------------------------------------------------------------------------------------- |
+| **Chrome** | Full 版 | `miikiiikflnppfcmegijpijmkefaogfe` | [Chrome 应用商店](https://chromewebstore.google.com/detail/ohmytab/miikiiikflnppfcmegijpijmkefaogfe)                          |
+| **Edge**   | Full 版 | `loificcpdpeijdiobkndeajbemeegkka` | [Microsoft Edge 加载项](https://microsoftedge.microsoft.com/addons/detail/ohmytab/loificcpdpeijdiobkndeajbemeegkka)（审核中） |
 
 ```bash
 pnpm install        # 安装依赖（Node >= 20）
