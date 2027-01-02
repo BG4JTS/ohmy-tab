@@ -129,7 +129,7 @@ export function SiteHeader({
           </button>
 
           <a
-            href={SITE_CONFIG.edgeStoreUrl}
+            href={SITE_CONFIG.chromeStoreUrl ?? SITE_CONFIG.edgeStoreUrl}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1 font-medium whitespace-nowrap transition-opacity hover:opacity-80"

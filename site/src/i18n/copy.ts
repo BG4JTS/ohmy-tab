@@ -19,7 +19,7 @@ export const COPY = {
       wallpapers: 'WE 动态壁纸',
       widgets: '30 款组件',
       privacy: '隐私',
-      install: '安装 Edge 扩展',
+      install: '安装 Chrome 扩展',
     },
     hero: {
       line1: '生来顺手',
@@ -217,8 +217,8 @@ export const COPY = {
       caption: 'OhMyTab Showcase · 松开 Space 返回',
     },
     chromeModal: {
-      title: 'Chrome 商店审核中 · 30 秒官方直装',
-      desc: 'Google Chrome Web Store 开发者账号正在审核中。立即从 GitHub Releases 下载官方构建包，完整功能与 OTA 同步全部可用。',
+      title: 'Chrome 离线安装 · 30 秒加载官方构建包',
+      desc: '你也可以从 GitHub Releases 下载官方构建包离线安装，完整功能与 OTA 同步全部可用。',
       steps: [
         '前往 GitHub Releases 下载最新 chrome-mv3.zip 并解压',
         '打开 chrome://extensions 并开启右上角「开发者模式」',
@@ -244,7 +244,7 @@ export const COPY = {
       wallpapers: 'WE Engine',
       widgets: '30 Widgets',
       privacy: 'Privacy',
-      install: 'Install on Edge',
+      install: 'Install on Chrome',
     },
     hero: {
       line1: 'Ready from tab one.',
@@ -452,8 +452,8 @@ export const COPY = {
       caption: 'OhMyTab Showcase · Release Space to return',
     },
     chromeModal: {
-      title: 'Chrome Web Store Pending · 30-Second Direct Install',
-      desc: 'Our Chrome Web Store developer account is under review. Download the official GitHub Release ZIP now with full features and live OTA sync.',
+      title: 'Chrome Offline Install · Load Official Build in 30s',
+      desc: 'You can also download the official build package directly from GitHub Releases with full features and live OTA sync.',
       steps: [
         'Download the latest chrome-mv3.zip from GitHub Releases and unzip it',
         'Open chrome://extensions and enable Developer Mode in the top right',
