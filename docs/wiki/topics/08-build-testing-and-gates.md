@@ -43,7 +43,7 @@ See `docs/wiki/_generated/gates-and-scripts.md` for exact current thresholds and
   - `commit-msg`: `node scripts/validate-commit-msg.mjs` (Conventional Commits)
   - `pre-push`: `pnpm gate:smart` (diff-aware routing across T0–T3)
 - **`.github/workflows/ci.yml`**: Runs `node scripts/smart-gate.mjs` (T0–T3 diff-aware routing against PR base / push `before`, fail-closed to T3 when git base is unavailable or `.github/workflows/ci.yml` changes) with concurrency cancellation, optional manual `full` dispatch (`--full`), and a friendly `if: failure()` Job Summary detecting stale `docs/wiki/_generated/`.
-- **`.github/workflows/release.yml`**: Runs static/unit gates (1, 2, 3, 6, 7, 10, i18n, registry), packages Chrome full / Edge full zips once each (auditing the Chrome full `.output/` artifact via `audit:budget`), and publishes the GitHub Release.
+- **`.github/workflows/release.yml`**: Runs static/unit gates (1, 2, 3, 6, 7, 10, i18n, registry), packages Chrome full / Edge full zips once each (auditing the Chrome full `.output/` artifact via `audit:budget`), publishes the GitHub Release, and optionally uploads & auto-submits non-prerelease tags to Microsoft Edge Add-ons Publish API v1.1 and Chrome Web Store Publish API v2 (`DEFAULT_PUBLISH`).
 - **`.github/workflows/deploy-pages.yml`**: Validates the registry, builds `site/`, assembles `_site`, and deploys to GitHub Pages (skipping failed `Sync Bing` `workflow_run` completions).
 
 ## 4. Utility Scripts (`scripts/`)

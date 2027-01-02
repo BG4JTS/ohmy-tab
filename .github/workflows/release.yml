@@ -133,4 +133,120 @@ jobs:
             exit 1
           fi
           OPERATION_ID=$(awk 'tolower($1)=="location:" {print $2}' "$RESP_HEADERS" | tr -d '\r' | tail -n 1)
+          OPERATION_ID="${OPERATION_ID##*/}"
           echo "Edge upload operation: ${OPERATION_ID:-submitted}"
+          if [[ -z "${OPERATION_ID}" ]]; then
+            echo "::error::Edge Add-ons API did not return an upload operation ID."
+            exit 1
+          fi
+
+          STATUS="InProgress"
+          for i in $(seq 1 18); do
+            sleep 5
+            STATUS_RESP=$(curl -sSf \
+              "https://api.addons.microsoftedge.microsoft.com/v1/products/${EDGE_PRODUCT_ID}/submissions/draft/package/operations/${OPERATION_ID}" \
+              -H "Authorization: ApiKey ${EDGE_API_KEY}" \
+              -H "X-ClientID: ${EDGE_CLIENT_ID}")
+            STATUS=$(echo "${STATUS_RESP}" | jq -r '.status // empty')
+            echo "Edge poll #${i} upload status: ${STATUS}"
+            [[ "${STATUS}" != "InProgress" ]] && break
+          done
+
+          if [[ "${STATUS}" != "Succeeded" ]]; then
+            echo "::error::Edge Add-ons package upload did not succeed (status: ${STATUS:-unknown})."
+            echo "${STATUS_RESP:-}"
+            exit 1
+          fi
+
+          echo "Publishing Edge Add-ons draft submission..."
+          PUB_RAW=$(curl -sS -w "\n%{http_code}" \
+            -X POST "https://api.addons.microsoftedge.microsoft.com/v1/products/${EDGE_PRODUCT_ID}/submissions" \
+            -H "Authorization: ApiKey ${EDGE_API_KEY}" \
+            -H "X-ClientID: ${EDGE_CLIENT_ID}" \
+            -H "Content-Type: application/json" \
+            -d '{"notes": "Automated release via GitHub Actions"}')
+          PUB_CODE=$(echo "${PUB_RAW}" | tail -n 1)
+          PUB_BODY=$(echo "${PUB_RAW}" | sed '$d')
+          echo "Edge publish HTTP status: ${PUB_CODE}"
+          if [[ "${PUB_CODE}" -lt 200 || "${PUB_CODE}" -ge 300 ]]; then
+            echo "::error::Edge Add-ons API publish failed with HTTP ${PUB_CODE}"
+            echo "${PUB_BODY}"
+            exit 1
+          fi
+          echo "Edge Add-ons submission queued for review."
+
+      - name: Submit to Chrome Web Store Publish API v2 (optional)
+        if: ${{ !inputs.prerelease && !contains(github.ref_name, '-') }}
+        env:
+          CWS_PUBLISHER_ID: ${{ secrets.CWS_PUBLISHER_ID }}
+          CWS_EXTENSION_ID: ${{ secrets.CWS_EXTENSION_ID }}
+          CWS_CLIENT_ID: ${{ secrets.CWS_CLIENT_ID }}
+          CWS_CLIENT_SECRET: ${{ secrets.CWS_CLIENT_SECRET }}
+          CWS_REFRESH_TOKEN: ${{ secrets.CWS_REFRESH_TOKEN }}
+        shell: bash
+        run: |
+          if [[ -z "${CWS_PUBLISHER_ID}" || -z "${CWS_EXTENSION_ID}" || -z "${CWS_CLIENT_ID}" || -z "${CWS_CLIENT_SECRET}" || -z "${CWS_REFRESH_TOKEN}" ]]; then
+            echo "Chrome Web Store API secrets not configured; skipping automated store submission."
+            exit 0
+          fi
+
+          CHROME_ZIP=$(ls release-assets/*-chrome-full.zip | head -n 1)
+          echo "Requesting Google OAuth access token..."
+          TOKEN=$(curl -sSf -X POST "https://oauth2.googleapis.com/token" \
+            --data-urlencode "client_id=${CWS_CLIENT_ID}" \
+            --data-urlencode "client_secret=${CWS_CLIENT_SECRET}" \
+            --data-urlencode "refresh_token=${CWS_REFRESH_TOKEN}" \
+            --data-urlencode "grant_type=refresh_token" | jq -r '.access_token // empty')
+
+          if [[ -z "${TOKEN}" ]]; then
+            echo "::error::Failed to obtain Google OAuth access token."
+            exit 1
+          fi
+
+          echo "Uploading ${CHROME_ZIP} to Chrome Web Store Publish API v2..."
+          UPLOAD_RAW=$(curl -sS -w "\n%{http_code}" -X POST \
+            -H "Authorization: Bearer ${TOKEN}" \
+            -T "${CHROME_ZIP}" \
+            "https://chromewebstore.googleapis.com/upload/v2/publishers/${CWS_PUBLISHER_ID}/items/${CWS_EXTENSION_ID}:upload")
+          UPLOAD_CODE=$(echo "${UPLOAD_RAW}" | tail -n 1)
+          UPLOAD_BODY=$(echo "${UPLOAD_RAW}" | sed '$d')
+          echo "Chrome upload HTTP status: ${UPLOAD_CODE}"
+          if [[ "${UPLOAD_CODE}" -lt 200 || "${UPLOAD_CODE}" -ge 300 ]]; then
+            echo "::error::Chrome Web Store API upload failed with HTTP ${UPLOAD_CODE}"
+            echo "${UPLOAD_BODY}"
+            exit 1
+          fi
+
+          UPLOAD_STATE=$(echo "${UPLOAD_BODY}" | jq -r '.uploadState // empty')
+          if [[ "${UPLOAD_STATE}" == "IN_PROGRESS" ]]; then
+            for i in $(seq 1 12); do
+              sleep 5
+              STATUS_BODY=$(curl -sSf -H "Authorization: Bearer ${TOKEN}" \
+                "https://chromewebstore.googleapis.com/v2/publishers/${CWS_PUBLISHER_ID}/items/${CWS_EXTENSION_ID}:fetchStatus")
+              UPLOAD_STATE=$(echo "${STATUS_BODY}" | jq -r '.lastAsyncUploadState // empty')
+              echo "Poll #${i} upload state: ${UPLOAD_STATE}"
+              [[ "${UPLOAD_STATE}" != "IN_PROGRESS" ]] && break
+            done
+          fi
+
+          if [[ "${UPLOAD_STATE}" != "SUCCEEDED" ]]; then
+            echo "::error::Chrome Web Store upload did not succeed (state: ${UPLOAD_STATE:-unknown})."
+            echo "${UPLOAD_BODY}"
+            exit 1
+          fi
+
+          echo "Submitting item for review with DEFAULT_PUBLISH..."
+          PUB_RAW=$(curl -sS -w "\n%{http_code}" -X POST \
+            -H "Authorization: Bearer ${TOKEN}" \
+            -H "Content-Type: application/json" \
+            -d '{"publishType": "DEFAULT_PUBLISH"}' \
+            "https://chromewebstore.googleapis.com/v2/publishers/${CWS_PUBLISHER_ID}/items/${CWS_EXTENSION_ID}:publish")
+          PUB_CODE=$(echo "${PUB_RAW}" | tail -n 1)
+          PUB_BODY=$(echo "${PUB_RAW}" | sed '$d')
+          echo "Chrome publish HTTP status: ${PUB_CODE}"
+          if [[ "${PUB_CODE}" -lt 200 || "${PUB_CODE}" -ge 300 ]]; then
+            echo "::error::Chrome Web Store API publish failed with HTTP ${PUB_CODE}"
+            echo "${PUB_BODY}"
+            exit 1
+          fi
+          echo "Chrome Web Store publish response: ${PUB_BODY}"
